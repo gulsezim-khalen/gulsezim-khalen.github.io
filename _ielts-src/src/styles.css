@@ -396,3 +396,8 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .lc-tasks i svg{width:11px;height:11px}
 .lesson-card > .btn{margin-left:56px}
 @media (max-width:700px){.lc-block{padding-left:0}.lesson-card > .btn{margin-left:0}}
+
+/* web-page guides open almost full screen, with their own page-flip bar */
+.modal.wide:has(.viewer-frame.book){width:min(1000px,100%);height:94vh}
+.modal.wide:has(.viewer-frame.book) .modal-body{background:var(--paper)}
+@media (max-width:700px){.overlay:has(.viewer-frame.book){padding:0}.modal.wide:has(.viewer-frame.book){height:100dvh;max-height:100dvh;border:0}}

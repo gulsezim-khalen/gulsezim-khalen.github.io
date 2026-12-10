@@ -4,6 +4,7 @@
 //   create_student – admin creates a student login (username + password)
 //   set_password   – admin resets a student's password
 //   delete_student – admin removes a student
+//   create_admin / delete_admin – manage other admin (teacher) accounts
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const LOGIN_DOMAIN = "students.julie-ielts.app"; // usernames become <username>@this-domain
@@ -81,11 +82,39 @@ Deno.serve(async (req) => {
       return json({ ok: true, id, username });
     }
 
+    if (action === "create_admin") {
+      const email = (body.email ?? "").trim().toLowerCase();
+      const { password, full_name } = body;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Enter a valid email" }, 400);
+      if (email.endsWith(`@${LOGIN_DOMAIN}`)) return json({ error: "Use a real email for admin accounts" }, 400);
+      if (!password || password.length < 8) return json({ error: "Admin password must be at least 8 characters" }, 400);
+      const { data, error } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        app_metadata: { role: "admin" }, user_metadata: { full_name: full_name ?? "" },
+      });
+      if (error) return json({ error: error.message.includes("already") ? "This email already has an account" : error.message }, 400);
+      await admin.from("profiles").update({ role: "admin", full_name: full_name ?? "" }).eq("id", data.user.id);
+      return json({ ok: true, id: data.user.id });
+    }
+
+    if (action === "delete_admin") {
+      const { admin_id } = body;
+      if (admin_id === caller.id) return json({ error: "You can't delete your own account" }, 400);
+      const { data: p } = await admin.from("profiles").select("role").eq("id", admin_id).single();
+      if (p?.role !== "admin") return json({ error: "Not an admin" }, 400);
+      const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+      if ((count ?? 0) <= 1) return json({ error: "At least one admin must remain" }, 400);
+      const { error } = await admin.auth.admin.deleteUser(admin_id);
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+
     if (action === "set_password") {
       const { student_id, password } = body;
-      if (!password || password.length < 6) return json({ error: "Password must be at least 6 characters" }, 400);
       const { data: p } = await admin.from("profiles").select("role").eq("id", student_id).single();
-      if (p?.role !== "student") return json({ error: "Not a student" }, 400);
+      if (!p || p.role === "none") return json({ error: "Account not found" }, 400);
+      const min = p.role === "admin" ? 8 : 6;
+      if (!password || password.length < min) return json({ error: `Password must be at least ${min} characters` }, 400);
       const { error } = await admin.auth.admin.updateUserById(student_id, { password });
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });

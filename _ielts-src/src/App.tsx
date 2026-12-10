@@ -16,6 +16,7 @@ import WritingPage from "./pages/WritingPage";
 import Profile from "./pages/Profile";
 import Calendar from "./pages/Calendar";
 import MyCourse from "./pages/MyCourse";
+import Team from "./pages/Team";
 import { MyWriting, Results } from "./pages/StudentPages";
 
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -46,6 +47,7 @@ function Gate() {
         <Route path="students" element={<AdminOnly><Students /></AdminOnly>} />
         <Route path="students/:id" element={<AdminOnly><StudentDetail /></AdminOnly>} />
         <Route path="reviews" element={<AdminOnly><Reviews /></AdminOnly>} />
+        <Route path="team" element={<AdminOnly><Team /></AdminOnly>} />
         <Route path="writing/:id" element={<WritingPage />} />
         <Route path="my-writing" element={<MyWriting />} />
         <Route path="results" element={<Results />} />

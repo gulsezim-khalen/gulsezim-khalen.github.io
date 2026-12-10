@@ -38,6 +38,7 @@ export default function Layout() {
             <NavLink to="/library">{Icon.folder} Library</NavLink>
             <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
+            <NavLink to="/team">{Icon.key} Team</NavLink>
           </> : <>
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
             <NavLink to="/library">{Icon.folder} Materials</NavLink>

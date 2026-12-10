@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import type { Profile, MaterialKind } from "../lib/types";
 
@@ -70,14 +71,14 @@ export function Deadline({ date, done }: { date: string | null; done?: boolean }
 }
 
 export function Modal({ title, onClose, children, foot, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
-  return (
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? "wide" : ""}`}>
         <div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}>{Icon.x}</button></div>
         <div className="modal-body">{children}</div>
         {foot && <div className="modal-foot">{foot}</div>}
       </div>
-    </div>
+    </div>, document.body
   );
 }
 

@@ -7,6 +7,8 @@ import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast 
 import { genPassword } from "./Students";
 import CoursePlan from "../components/CoursePlan";
 import ScheduleTable from "../components/ScheduleTable";
+import MyCourse from "./MyCourse";
+import MockList from "../components/MockList";
 
 export default function StudentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -20,7 +22,7 @@ export default function StudentDetail() {
   const [la, setLa] = useState<Set<string>>(new Set());
   const [ma, setMa] = useState<Set<string>>(new Set());
   const [work, setWork] = useState<StudentWork | null>(null);
-  const [tab, setTab] = useState<"table" | "plan" | "access" | "work">("table");
+  const [tab, setTab] = useState<"course" | "table" | "plan" | "access" | "work" | "mock">("course");
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -69,7 +71,7 @@ export default function StudentDetail() {
 
   if (!s || !work) return <Spinner />;
   const docs = work.docs as WritingDoc[];
-  const notebook = docs.find((d) => !d.task_id);
+  const notebook = docs.find((d: any) => !d.task_id && !d.mock_id);
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
 
   return (
@@ -98,15 +100,17 @@ export default function StudentDetail() {
 
       <div className="row between" style={{ marginBottom: 20 }}>
         <div className="tabs">
+          <button className={tab === "course" ? "on" : ""} onClick={() => setTab("course")}>Course</button>
           <button className={tab === "table" ? "on" : ""} onClick={() => setTab("table")}>Schedule</button>
           <button className={tab === "plan" ? "on" : ""} onClick={() => setTab("plan")}>Course plan</button>
           <button className={tab === "access" ? "on" : ""} onClick={() => setTab("access")}>Access</button>
-          <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Work & progress</button>
+          <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Writing</button>
+          <button className={tab === "mock" ? "on" : ""} onClick={() => setTab("mock")}>Mock tests{s.mock_enabled ? " ✓" : ""}</button>
         </div>
         {tab === "access" && <button className="btn fill" disabled={!dirty || saving} onClick={saveAccess}>{saving ? "Saving…" : dirty ? "Save access" : "Saved"}</button>}
       </div>
 
-      {tab === "table" ? <ScheduleTable key={reload} student={s} editable /> : tab === "plan" ? <CoursePlan student={s} onChanged={() => setReload((x) => x + 1)} /> : tab === "access" ? (
+      {tab === "course" ? <MyCourse key={reload} student={s} /> : tab === "mock" ? <MockList student={s} onChanged={async () => { const { data } = await supabase.from("profiles").select("*").eq("id", s.id).single(); setS(data as Profile); }} /> : tab === "table" ? <ScheduleTable key={reload} student={s} editable /> : tab === "plan" ? <CoursePlan student={s} onChanged={() => setReload((x) => x + 1)} /> : tab === "access" ? (
         <div className="grid g2" style={{ alignItems: "start" }}>
           <div className="card">
             <h3 style={{ marginBottom: 4 }}>Lessons</h3>
@@ -179,7 +183,7 @@ export default function StudentDetail() {
               {docs.map((d) => (
                 <Link key={d.id} to={`/writing/${d.id}`}>
                   {Icon.pen}
-                  <span className="grow"><b>{d.task_id ? tasks.find((t) => t.id === d.task_id)?.title ?? d.title : "Writing notebook"}</b>
+                  <span className="grow"><b>{d.task_id ? tasks.find((t) => t.id === d.task_id)?.title ?? d.title : d.title}</b>
                     <span className="muted small">{d.word_count} words · updated {fmtDate(d.updated_at)}</span></span>
                   <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "submitted" ? "To check" : d.status === "reviewed" ? "Checked" : "Draft"}</span>
                 </Link>

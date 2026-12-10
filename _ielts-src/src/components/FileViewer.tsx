@@ -10,6 +10,7 @@ function youtubeEmbed(url: string) {
 }
 
 export async function materialUrl(m: Material) {
+  if (m.kind === "page") return "page";
   if (m.kind === "url") return m.url ?? "";
   return m.storage_path ? signedUrl(m.storage_path) : "";
 }
@@ -22,7 +23,8 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
   let body = <div className="center" style={{ minHeight: 0, flex: 1 }}><div className="spin" /></div>;
   if (err) body = <div className="center" style={{ flex: 1, color: "#fff" }}>{err}</div>;
   else if (url) {
-    if (m.kind === "image") body = <img className="viewer-img" src={url} alt={m.name} />;
+    if (m.kind === "page") body = <iframe className="viewer-frame" title={m.name} srcDoc={m.html ?? ""} sandbox="allow-scripts allow-popups" />;
+    else if (m.kind === "image") body = <img className="viewer-img" src={url} alt={m.name} />;
     else if (m.kind === "pdf") body = <iframe className="viewer-frame" src={url} title={m.name} />;
     else if (["pptx", "xlsx", "docx"].includes(m.kind))
       body = <iframe className="viewer-frame" title={m.name} src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`} />;
@@ -36,7 +38,7 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
     <Modal wide title={m.name} onClose={onClose}
       foot={<>
         {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>{googleEmbed(m.url ?? "") ? "Not showing? The file must be shared as “Anyone with the link”." : "Some websites block previews — open them in a new tab."}</span>}
-        {url && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
+        {url && m.kind !== "page" && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
         <button className="btn sm quiet" onClick={onClose}>Close</button>
       </>}>
       {body}

@@ -7,6 +7,7 @@ import FileViewer from "../components/FileViewer";
 import ClassBar from "../components/ClassBar";
 import { TaskImages } from "../components/TaskImages";
 import VocabStudy from "../components/VocabStudy";
+import { QuizRunner } from "../components/Quiz";
 import { dueFor, loadSchedule, sessionForLesson } from "../lib/sessions";
 import { googleEmbed, googleKind } from "../lib/google";
 import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
@@ -155,8 +156,9 @@ export default function LessonView() {
                 <div className="task" key={t.id}>
                   <div className="row between" style={{ marginBottom: 8 }}>
                     <div className="row"><span className="pill">Task {i + 1}</span><h3>{t.title}</h3></div>
+                    {!isAdmin && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? `Done · ${a.score ?? 0}%` : "To do"}</span>}
                     {!isAdmin && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? `Passed · ${a.answers?.[0] ?? ""}%` : "To do"}</span>}
-                    {!isAdmin && t.kind !== "vocab" && (t.kind === "writing"
+                    {!isAdmin && t.kind !== "vocab" && t.kind !== "quiz" && (t.kind === "writing"
                       ? <span className={`pill ${d?.status === "reviewed" ? "ok" : d?.status === "submitted" ? "warn" : "ghost"}`}>{d?.status === "reviewed" ? "Checked" : d?.status === "submitted" ? "Submitted" : d ? "Draft" : "Not started"}</span>
                       : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
                   </div>
@@ -168,6 +170,11 @@ export default function LessonView() {
                       <button className="btn fill sm" onClick={() => openWriting(t)}>{Icon.pen} {d ? (d.status === "draft" ? "Continue writing" : "Open my work") : "Start writing"}</button>
                       {t.min_words ? <span className="muted small">Minimum {t.min_words} words{d ? ` · you have ${d.word_count}` : ""}</span> : null}
                     </div>
+                  )}
+
+                  {t.kind === "quiz" && (
+                    <QuizRunner key={a?.id ?? "new"} task={t} answer={a} readOnly={isAdmin}
+                      onSubmit={(vals, score) => saveAnswer(t, { answers: vals, score, done: score >= 80, submitted_at: new Date().toISOString() })} />
                   )}
 
                   {t.kind === "vocab" && (

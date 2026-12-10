@@ -42,6 +42,14 @@ export default function WritingPage() {
         setDue(dueFor(t.lesson_id, await loadSchedule(d.student_id)));
       }
     }
+    if ((d as any).mock_id) {
+      const { data: mk } = await supabase.from("mock_tests").select("*").eq("id", (d as any).mock_id).single();
+      if (mk) {
+        const isT1 = mk.task1_doc === d.id;
+        setTask({ id: "mock", lesson_id: "", kind: "writing", title: d.title, instructions: `<p style="white-space:pre-wrap">${String(isT1 ? mk.task1_prompt : mk.task2_prompt).replace(/</g, "&lt;")}</p>`,
+          questions: [], min_words: isT1 ? 150 : 250, position: 0, images: isT1 ? mk.task1_images : [], quiz: [] });
+      }
+    }
     const { data: r } = await supabase.from("writing_reviews").select("*").eq("doc_id", id).maybeSingle();
     if (r) setReview(r as WritingReview);
     if (isAdmin) { const { data: s } = await supabase.from("profiles").select("*").eq("id", d.student_id).single(); setStudent(s as Profile); }
@@ -92,7 +100,7 @@ export default function WritingPage() {
   const header = (
     <div className="page-head" style={{ marginBottom: 20 }}>
       <div>
-        <div className="eyebrow">{lesson ? `${lesson.section} · ${lesson.title}` : "Writing notebook"}</div>
+        <div className="eyebrow">{lesson ? `${lesson.section} · ${lesson.title}` : (doc as any).mock_id ? "Mock test" : "Writing notebook"}</div>
         <h1 style={{ fontSize: 40 }}>{task?.title ?? doc.title}</h1>
         <div className="row" style={{ marginTop: 8 }}>
           {isAdmin && student && <span className="row" style={{ gap: 8 }}><Avatar p={student} /><b>{student.full_name || student.username}</b></span>}

@@ -39,9 +39,19 @@ export function speak(text: string, accent: "uk" | "us", recording?: string, rat
 /** Parse pasted lines like "word — translation", "word - translation", "word: translation" or tab-separated. */
 export function parseList(text: string) {
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const m = l.match(/^(.+?)\s*(?:\t|\s[—–-]\s|:\s|=\s)\s*(.+)$/);
-    return m ? { word: m[1].trim(), translation: m[2].trim() } : { word: l, translation: "" };
+    const parts = l.split(/\t|\s[—–]\s|\s-\s|:\s|=\s/).map((x) => x.trim()).filter(Boolean);
+    return { word: parts[0] ?? l, translation: parts[1] ?? "", translation_kk: parts[2] ?? "" };
   });
+}
+
+/** Free machine translation (MyMemory) for the personal dictionary: English → Russian / Kazakh. */
+export async function translate(word: string, to: "ru" | "kk") {
+  try {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${to}`);
+    const d = await r.json();
+    const t: string = d?.responseData?.translatedText ?? "";
+    return t && t.toLowerCase() !== word.toLowerCase() && !/MYMEMORY|INVALID/i.test(t) ? t : "";
+  } catch { return ""; }
 }
 
 export const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };

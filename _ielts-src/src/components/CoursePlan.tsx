@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import type { ClassSession, Lesson, LessonAccess, Profile, Section } from "../lib/types";
 import { loadSchedule, shortDate, weekRange, currentWeek, type Schedule } from "../lib/sessions";
 import ClassBar from "./ClassBar";
+import { applyProgram } from "../lib/program";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -54,6 +55,10 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     setBusy(false);
     if (error) return toast(error.message);
     toast(`${rows.length} classes planned over ${f.weeks} weeks`);
+    try {
+      const fresh = await supabase.from("class_sessions").select("*").eq("student_id", student.id);
+      await applyProgram({ ...student, course_weeks: f.weeks, course_start: start }, (fresh.data ?? []) as ClassSession[]);
+    } catch { /* programme may be empty — fine */ }
     setSetup(false); onChanged(); load();
   }
 
@@ -119,6 +124,10 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
         </div>
       ) : (
         <div className="row between">
+          <button className="btn fill sm" onClick={async () => {
+            try { const n = await applyProgram(student, sch?.sessions ?? []); toast(`Programme opened: ${n} lessons placed into weeks`); load(); onChanged(); }
+            catch (e: any) { toast(e.message); }
+          }}>Open the weekly programme to this student</button>
           <p className="muted">{weeks} weeks from {shortDate(`${student.course_start}T00:00`)} · now in week {cw}. Single classes can be moved in the <Link to="/calendar">Calendar</Link>.</p>
           <button className="btn quiet sm" onClick={() => setSetup(true)}>Rebuild plan</button>
         </div>

@@ -6,8 +6,8 @@ import { uploadMaterial, addLink, deleteMaterial, fmtSize } from "../lib/materia
 import FileViewer from "../components/FileViewer";
 import { Empty, FileIcon, Icon, Modal, Spinner, fmtDate, useToast } from "../components/ui";
 
-const FILTERS: (MaterialKind | "all")[] = ["all", "pdf", "image", "pptx", "xlsx", "docx", "url"];
-const LABEL: Record<string, string> = { all: "All", pdf: "PDF", image: "Images", pptx: "Slides", xlsx: "Sheets", docx: "Docs", url: "Links" };
+const FILTERS: (MaterialKind | "all")[] = ["all", "page", "pdf", "image", "pptx", "xlsx", "docx", "url"];
+const LABEL: Record<string, string> = { page: "Pages", all: "All", pdf: "PDF", image: "Images", pptx: "Slides", xlsx: "Sheets", docx: "Docs", url: "Links" };
 
 export default function Library() {
   const { isAdmin } = useAuth();

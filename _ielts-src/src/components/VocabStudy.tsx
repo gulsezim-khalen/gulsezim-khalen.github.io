@@ -10,7 +10,7 @@ const PASS = 0.8;
 type Q = { item: VocabItem; type: "choose" | "type" | "listen"; options: string[] };
 
 /** Student vocabulary: list with pronunciation, flashcards, and a test that completes the "learn the words" task. */
-export default function VocabStudy({ items, task, onPassed }: { items: VocabItem[]; task?: Task | null; onPassed?: () => void }) {
+export default function VocabStudy({ items, task, onPassed, personal }: { items: VocabItem[]; task?: Task | null; onPassed?: () => void; personal?: boolean }) {
   const { profile, isAdmin } = useAuth();
   const toast = useToast();
   const [mode, setMode] = useState<"list" | "cards" | "test">("list");
@@ -18,6 +18,7 @@ export default function VocabStudy({ items, task, onPassed }: { items: VocabItem
 
   useEffect(() => {
     if (isAdmin || !profile || !items.length) return;
+    if (personal) { setKnown(new Set(items.filter((x: any) => x.known).map((x) => x.id))); return; }
     supabase.from("vocab_progress").select("item_id,known").eq("student_id", profile.id).in("item_id", items.map((x) => x.id))
       .then(({ data }) => setKnown(new Set((data ?? []).filter((x: any) => x.known).map((x: any) => x.item_id))));
   }, [items.map((x) => x.id).join(), profile?.id]);
@@ -25,6 +26,7 @@ export default function VocabStudy({ items, task, onPassed }: { items: VocabItem
   async function mark(it: VocabItem, k: boolean) {
     const s = new Set(known); k ? s.add(it.id) : s.delete(it.id); setKnown(s);
     if (isAdmin || !profile) return;
+    if (personal) { await supabase.from("student_words").update({ known: k }).eq("id", it.id); return; }
     await supabase.from("vocab_progress").upsert({ student_id: profile.id, item_id: it.id, known: k, updated_at: new Date().toISOString() });
   }
 
@@ -39,7 +41,7 @@ export default function VocabStudy({ items, task, onPassed }: { items: VocabItem
         </div>
         {!isAdmin && <span className="muted small">{known.size} / {items.length} known</span>}
       </div>
-      {mode === "list" && <WordList items={items} known={known} onMark={mark} />}
+      {mode === "list" && <WordList items={items} known={known} onMark={mark} personal={personal} />}
       {mode === "cards" && <Cards items={items} known={known} onMark={mark} />}
       {mode === "test" && <Test items={items} onDone={async (score) => {
         if (score >= PASS && task && profile && !isAdmin) {
@@ -62,7 +64,24 @@ function Say({ it, small }: { it: VocabItem; small?: boolean }) {
   );
 }
 
-function WordList({ items, known, onMark }: { items: VocabItem[]; known: Set<string>; onMark: (it: VocabItem, k: boolean) => void }) {
+/** Bookmark a lesson word into the student's own dictionary. */
+function SaveWord({ it }: { it: VocabItem }) {
+  const { profile } = useAuth();
+  const toast = useToast();
+  const [saved, setSaved] = useState(false);
+  return (
+    <button className={`bookmark ${saved ? "on" : ""}`} title="Save to my dictionary" disabled={saved} onClick={async () => {
+      if (!profile) return;
+      const { error } = await supabase.from("student_words").insert({ student_id: profile.id, word: it.word, ru: it.translation, kk: it.translation_kk ?? "" });
+      if (error) return toast(error.message);
+      setSaved(true); toast("Saved to My dictionary");
+    }}>
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
+    </button>
+  );
+}
+
+function WordList({ items, known, onMark, personal }: { items: VocabItem[]; known: Set<string>; onMark: (it: VocabItem, k: boolean) => void; personal?: boolean }) {
   const { isAdmin } = useAuth();
   return (
     <div className="vocab-list">
@@ -73,8 +92,9 @@ function WordList({ items, known, onMark }: { items: VocabItem[]; known: Set<str
             {it.ipa && <span className="ipa">{it.ipa}</span>}
             <Say it={it} small />
           </div>
-          <div className="vt">{it.translation}</div>
+          <div className="vt">{it.translation}{it.translation_kk ? <span className="kk"> · {it.translation_kk}</span> : null}</div>
           {it.example && <div className="vx">“{it.example}”</div>}
+          {!isAdmin && !personal && <SaveWord it={it} />}
           {!isAdmin && <label className="check vk"><input type="checkbox" checked={known.has(it.id)} onChange={(e) => onMark(it, e.target.checked)} /> <span className="small">I know it</span></label>}
         </div>
       ))}
@@ -107,6 +127,7 @@ function Cards({ items, known, onMark }: { items: VocabItem[]; known: Set<string
         </div>
         <div className="face back">
           <div className="ft">{it.translation || "—"}</div>
+          {it.translation_kk && <div className="ft kk" style={{ marginTop: 0, fontSize: 19 }}>{it.translation_kk}</div>}
           {it.example && <div className="vx">“{it.example}”</div>}
           <span className="muted small" style={{ marginTop: "auto" }}>{it.word}</span>
         </div>

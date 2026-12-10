@@ -31,7 +31,11 @@ export const Icon = {
   upload: svg("M12 16V4", "M7 9l5-5 5 5", "M4 16v4h16v-4"),
   ext: svg("M14 4h6v6", "M20 4l-9 9", "M18 14v6H4V6h6"),
 };
-export const sectionIcon = { Writing: Icon.pen, Speaking: Icon.mic, Listening: Icon.ear, Reading: Icon.read };
+export const sectionIcon = {
+  Vocabulary: svg("M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z", "M9 9h6", "M9 13h4"),
+  Grammar: svg("M4 19 9 5l5 14", "M6 14h6", "M16 9h4M18 7v4"),
+  Writing: Icon.pen, Speaking: Icon.mic, Listening: Icon.ear, Reading: Icon.read,
+};
 
 export function Spinner() { return <div className="center"><div className="spin" /></div>; }
 
@@ -44,7 +48,7 @@ export function Avatar({ p, lg }: { p: Pick<Profile, "full_name" | "avatar_url" 
 export function SectionPill({ s }: { s: string }) { return <span className={`pill ${s}`}>{s}</span>; }
 
 export function FileIcon({ kind }: { kind: MaterialKind }) {
-  const t: Record<MaterialKind, string> = { pdf: "PDF", image: "IMG", url: "URL", pptx: "PPT", xlsx: "XLS", docx: "DOC", other: "FILE" };
+  const t: Record<MaterialKind, string> = { pdf: "PDF", image: "IMG", url: "URL", pptx: "PPT", xlsx: "XLS", docx: "DOC", other: "FILE", page: "WEB" };
   return <div className={`ficon ${kind}`}>{t[kind]}</div>;
 }
 

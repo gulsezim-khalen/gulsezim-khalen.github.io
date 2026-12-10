@@ -18,6 +18,9 @@ import Calendar from "./pages/Calendar";
 import MyCourse from "./pages/MyCourse";
 import Team from "./pages/Team";
 import MyVocab from "./pages/MyVocab";
+import Program from "./pages/Program";
+import MockPage from "./pages/MockPage";
+import MyMocks from "./pages/MyMocks";
 import { MyWriting, Results } from "./pages/StudentPages";
 
 function AdminOnly({ children }: { children: ReactNode }) {
@@ -46,10 +49,13 @@ function Gate() {
         <Route path="calendar" element={<Calendar />} />
         <Route path="course" element={<MyCourse />} />
         <Route path="vocabulary" element={<MyVocab />} />
+        <Route path="mocks" element={<MyMocks />} />
+        <Route path="mock/:id" element={<MockPage />} />
         <Route path="students" element={<AdminOnly><Students /></AdminOnly>} />
         <Route path="students/:id" element={<AdminOnly><StudentDetail /></AdminOnly>} />
         <Route path="reviews" element={<AdminOnly><Reviews /></AdminOnly>} />
         <Route path="team" element={<AdminOnly><Team /></AdminOnly>} />
+        <Route path="program" element={<AdminOnly><Program /></AdminOnly>} />
         <Route path="writing/:id" element={<WritingPage />} />
         <Route path="my-writing" element={<MyWriting />} />
         <Route path="results" element={<Results />} />

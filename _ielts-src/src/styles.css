@@ -323,3 +323,51 @@ button.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--ba
 .vocab-ed td:nth-child(1) .input{min-width:140px}
 .vocab-ed td:nth-child(4) .input{min-width:190px}
 .vocab-ed td:nth-child(5) .input{min-width:240px}
+.pill.Vocabulary{background:#e8f1fb;color:#2f5f9f}
+.pill.Grammar{background:#eef6e9;color:#3e7a2f}
+.cal-ev.Vocabulary{background:#e8f1fb;color:#2f5f9f}.cal-ev.Grammar{background:#eef6e9;color:#3e7a2f}
+.ficon.page{background:linear-gradient(135deg,var(--plum),var(--magenta))}
+.quiz-q{border:1px solid var(--line);padding:12px 14px;background:#fff}
+.quiz-q.ok{border-color:#cfe9da;background:#f6fbf8}
+.quiz-q.bad{border-color:#f0c9d3;background:#fdf6f8}
+button.opt.sm{padding:7px 12px;font-size:14px}
+button.opt.picked{border-color:var(--violet);background:#f6eefb;font-weight:600}
+.vocab-ed td:nth-child(5) .input{min-width:170px}
+.vocab-ed td:nth-child(6) .input{min-width:220px}
+.vt .kk{color:var(--ink-2);font-weight:500}
+.bookmark{all:unset;cursor:pointer;position:absolute;right:10px;bottom:10px;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--paper-2);color:var(--plum)}
+.bookmark svg{width:16px;height:16px}
+.bookmark.on{background:var(--plum);color:#fff}
+/* course week accordion */
+.course-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+.week-acc{border:1px solid var(--line);background:#fff;margin-bottom:14px;transition:box-shadow .3s,border-color .3s}
+.week-acc.cur{border-color:var(--orchid);box-shadow:0 0 0 1px var(--orchid),var(--shadow)}
+.week-acc > button{all:unset;cursor:pointer;display:flex;align-items:center;gap:16px;width:100%;box-sizing:border-box;padding:18px 20px}
+.week-num{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-family:var(--serif);font-size:22px;font-weight:600;color:var(--plum);flex:none;font-variant-numeric:lining-nums}
+.week-acc.cur .week-num{border-color:var(--orchid)}
+.week-acc.done .week-num{background:linear-gradient(135deg,var(--plum),var(--magenta));color:#fff;border-color:transparent}
+.week-acc h3{font-size:22px}
+.week-acc .chev{margin-left:auto;transition:transform .3s;color:var(--plum)}
+.week-acc.open .chev{transform:rotate(180deg)}
+.week-body{padding:0 20px 18px;display:flex;flex-direction:column;gap:8px}
+.course-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);background:#fdfbfe;text-decoration:none;color:inherit;transition:background .2s,border-color .2s;flex-wrap:wrap}
+a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
+.course-item .grow{flex:1;min-width:200px;display:flex;flex-direction:column}
+.course-item.done{background:#f3faf6;border-color:#d4ecdf}
+.ci-icon{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(135deg,var(--violet),var(--orchid))}
+.ci-icon svg{width:20px;height:20px}
+.ci-icon.Vocabulary{background:linear-gradient(135deg,#3b6fb8,#6aa0e0)}
+.ci-icon.Grammar{background:linear-gradient(135deg,#3e7a2f,#7fb86a)}
+.ci-icon.Writing{background:linear-gradient(135deg,#7c2a8a,#c065cf)}
+.ci-icon.Speaking{background:linear-gradient(135deg,#a42777,#e06aa9)}
+.ci-icon.Listening{background:linear-gradient(135deg,#5b3aa6,#9a7fe0)}
+.ci-icon.Reading{background:linear-gradient(135deg,#8a2f55,#d0709a)}
+.ci-icon.Class{background:linear-gradient(135deg,#2e1248,#5b2384)}
+@media (max-width:1100px){.course-layout{grid-template-columns:1fr}}
+.mock-score{border:1px solid var(--line);background:#fff;padding:10px 16px;min-width:96px;text-align:center}
+.mock-score span{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.mock-score b{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--plum);font-variant-numeric:lining-nums}
+.mock-score.overall{background:linear-gradient(135deg,var(--plum),var(--magenta));border-color:transparent}
+.mock-score.overall span,.mock-score.overall b{color:#fff}
+.cue-card{white-space:pre-wrap;border:1px dashed #cdb6dc;background:#fdfaff;padding:14px 18px;font-size:15px;line-height:1.7}
+.rec-dot{width:12px;height:12px;border-radius:50%;background:#e0245e;animation:pulse 1.2s infinite;display:inline-block}

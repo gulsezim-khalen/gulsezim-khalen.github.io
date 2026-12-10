@@ -1,38 +1,129 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import type { Lesson, VocabItem } from "../lib/types";
+import { useAuth } from "../auth";
+import type { Lesson, StudentWord, VocabItem } from "../lib/types";
+import { translate } from "../lib/vocab";
 import VocabStudy from "../components/VocabStudy";
-import { Empty, Spinner } from "../components/ui";
+import { Empty, Icon, Spinner, useToast } from "../components/ui";
 
-/** All words from the lessons a student can open, to review any time. */
+/** Topic words from lessons + the student's own dictionary (English → Russian / Kazakh). */
 export default function MyVocab() {
+  const [tab, setTab] = useState<"mine" | "topics">("mine");
+  return (
+    <div style={{ maxWidth: 980 }}>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Vocabulary</div>
+          <h1>My <em>words</em></h1>
+          <p className="lede">Your own dictionary of new words with Russian and Kazakh translations, plus every topic word from your lessons. Learn them with flashcards.</p>
+        </div>
+        <div className="tabs">
+          <button className={tab === "mine" ? "on" : ""} onClick={() => setTab("mine")}>My dictionary</button>
+          <button className={tab === "topics" ? "on" : ""} onClick={() => setTab("topics")}>Topic words</button>
+        </div>
+      </div>
+      {tab === "mine" ? <MyDictionary /> : <TopicWords />}
+    </div>
+  );
+}
+
+function TopicWords() {
   const [items, setItems] = useState<VocabItem[] | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [pick, setPick] = useState("all");
   useEffect(() => {
-    Promise.all([supabase.from("vocab_items").select("*").order("position"), supabase.from("lessons").select("*").order("created_at", { ascending: false })])
+    Promise.all([supabase.from("vocab_items").select("*").order("position"), supabase.from("lessons").select("*").order("created_at")])
       .then(([v, l]) => { setItems((v.data ?? []) as VocabItem[]); setLessons((l.data ?? []) as Lesson[]); });
   }, []);
   if (!items) return <Spinner />;
   const withWords = lessons.filter((l) => items.some((x) => x.lesson_id === l.id));
   const shown = pick === "all" ? items : items.filter((x) => x.lesson_id === pick);
+  if (!items.length) return <Empty title="No topic words yet">They appear when your teacher opens a vocabulary lesson for you.</Empty>;
   return (
-    <div style={{ maxWidth: 940 }}>
-      <div className="page-head">
-        <div>
-          <div className="eyebrow">Vocabulary</div>
-          <h1>My <em>words</em></h1>
-          <p className="lede">Every topic word from your lessons. Listen, learn with flashcards, test yourself — before each speaking class.</p>
+    <div className="stack">
+      <select className="input" style={{ width: "auto", alignSelf: "flex-start" }} value={pick} onChange={(e) => setPick(e.target.value)}>
+        <option value="all">All topics ({items.length} words)</option>
+        {withWords.map((l) => <option key={l.id} value={l.id}>{l.title} ({items.filter((x) => x.lesson_id === l.id).length})</option>)}
+      </select>
+      <VocabStudy key={pick} items={shown} />
+    </div>
+  );
+}
+
+function MyDictionary() {
+  const { profile } = useAuth();
+  const toast = useToast();
+  const [words, setWords] = useState<StudentWord[] | null>(null);
+  const [f, setF] = useState({ word: "", ru: "", kk: "", note: "" });
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"edit" | "learn">("edit");
+
+  const load = () => profile && supabase.from("student_words").select("*").eq("student_id", profile.id).order("created_at", { ascending: false })
+    .then(({ data }) => setWords((data ?? []) as StudentWord[]));
+  useEffect(() => { load(); }, [profile?.id]);
+
+  async function autoTranslate() {
+    if (!f.word.trim()) return;
+    setBusy(true);
+    const [ru, kk] = await Promise.all([f.ru ? f.ru : translate(f.word, "ru"), f.kk ? f.kk : translate(f.word, "kk")]);
+    setF({ ...f, ru, kk }); setBusy(false);
+    if (!ru && !kk) toast("No translation found — type it yourself");
+  }
+  async function add() {
+    if (!f.word.trim() || !profile) return;
+    const { error } = await supabase.from("student_words").insert({ student_id: profile.id, word: f.word.trim(), ru: f.ru.trim(), kk: f.kk.trim(), note: f.note.trim() });
+    if (error) return toast(error.message);
+    setF({ word: "", ru: "", kk: "", note: "" }); load();
+  }
+  async function save(w: StudentWord, patch: Partial<StudentWord>) {
+    setWords((words ?? []).map((x) => (x.id === w.id ? { ...x, ...patch } : x)));
+    await supabase.from("student_words").update(patch).eq("id", w.id);
+  }
+
+  if (!words) return <Spinner />;
+  const asItems: VocabItem[] = words.map((w) => ({ id: w.id, lesson_id: "", word: w.word, translation: w.ru, translation_kk: w.kk, ipa: "", example: w.note, audio_uk: "", audio_us: "", position: 0, known: w.known } as any));
+  return (
+    <div className="stack lg">
+      <div className="card">
+        <h3 style={{ marginBottom: 12 }}>Add a new word</h3>
+        <div className="grid g4" style={{ gap: 10 }}>
+          <input className="input" placeholder="English word or phrase" value={f.word} onChange={(e) => setF({ ...f, word: e.target.value })} onBlur={() => !f.ru && !f.kk && f.word && autoTranslate()} />
+          <input className="input" placeholder="Русский" value={f.ru} onChange={(e) => setF({ ...f, ru: e.target.value })} />
+          <input className="input" placeholder="Қазақша" value={f.kk} onChange={(e) => setF({ ...f, kk: e.target.value })} />
+          <input className="input" placeholder="Note / example (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         </div>
-        {withWords.length > 0 && (
-          <select className="input" style={{ width: "auto" }} value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="all">All topics ({items.length} words)</option>
-            {withWords.map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title} ({items.filter((x) => x.lesson_id === l.id).length})</option>)}
-          </select>
-        )}
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="btn fill sm" disabled={!f.word.trim()} onClick={add}>{Icon.plus} Add to dictionary</button>
+          <button className="btn quiet sm" disabled={!f.word.trim() || busy} onClick={autoTranslate}>{busy ? "Translating…" : "Translate automatically"}</button>
+          <span className="muted small">Automatic translation is a hint — check it.</span>
+        </div>
       </div>
-      {items.length === 0 ? <Empty title="No words yet">Words appear here when your teacher opens a lesson with vocabulary.</Empty>
-        : <VocabStudy key={pick} items={shown} />}
+
+      <div className="row between">
+        <h2 style={{ margin: 0 }}>{words.length} word{words.length === 1 ? "" : "s"}</h2>
+        {words.length > 0 && <div className="tabs">
+          <button className={mode === "edit" ? "on" : ""} onClick={() => setMode("edit")}>List</button>
+          <button className={mode === "learn" ? "on" : ""} onClick={() => setMode("learn")}>Learn</button>
+        </div>}
+      </div>
+      {words.length === 0 ? <Empty title="Your dictionary is empty">Add words you don't know — or tap the bookmark next to a topic word.</Empty>
+        : mode === "learn" ? <VocabStudy items={asItems} personal /> : (
+          <div className="table-wrap">
+            <table className="sched vocab-ed">
+              <thead><tr><th>English</th><th>Русский</th><th>Қазақша</th><th>Note</th><th className="c">Known</th><th></th></tr></thead>
+              <tbody>{words.map((w) => (
+                <tr key={w.id} className={w.known ? "done" : ""}>
+                  <td><input className="input" value={w.word} onChange={(e) => save(w, { word: e.target.value })} /></td>
+                  <td><input className="input" value={w.ru} onChange={(e) => save(w, { ru: e.target.value })} /></td>
+                  <td><input className="input" value={w.kk} onChange={(e) => save(w, { kk: e.target.value })} /></td>
+                  <td><input className="input" value={w.note} onChange={(e) => save(w, { note: e.target.value })} /></td>
+                  <td className="c"><label className="check" style={{ justifyContent: "center", padding: 4 }}><input type="checkbox" checked={w.known} onChange={(e) => save(w, { known: e.target.checked })} /></label></td>
+                  <td><button className="icon-btn danger" onClick={async () => { await supabase.from("student_words").delete().eq("id", w.id); load(); }}>{Icon.x}</button></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
     </div>
   );
 }

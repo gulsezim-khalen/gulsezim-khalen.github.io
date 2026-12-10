@@ -8,6 +8,8 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { dueFor, loadSchedule, weekOf, type Schedule } from "../lib/sessions";
 
 const intro: Record<Section, string> = {
+  Vocabulary: "Topic words for each week: pronunciation, translation, flashcards and a test before speaking class.",
+  Grammar: "Essential grammar for IELTS — explanation with examples and an auto-checked exercise.",
   Writing: "Task 1 reports and Task 2 essays — plan, draft and get band feedback.",
   Speaking: "Parts 1–3: ideas, vocabulary and fluent answers before we meet.",
   Listening: "Recordings, note-taking and question types to practise at home.",

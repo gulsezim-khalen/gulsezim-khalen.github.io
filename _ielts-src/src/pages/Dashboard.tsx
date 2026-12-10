@@ -122,7 +122,7 @@ function StudentDash() {
   const nextLesson = next?.lesson_id ? lessonMap.get(next.lesson_id) : null;
   const todo = lessons.flatMap((l) => tasks.filter((t) => t.lesson_id === l.id && !taskDone(t, work)).map((t) => ({ t, l, d: dueFor(l.id, sch) })))
     .sort((a, b) => (a.d ? new Date(a.d).getTime() : 9e15) - (b.d ? new Date(b.d).getTime() : 9e15));
-  const notebook = work.docs.find((d) => !d.task_id);
+  const notebook = work.docs.find((d: any) => !d.task_id && !d.mock_id);
   const hasCourse = !!profile.course_weeks && !!profile.course_start;
   const cw = currentWeek(profile.course_start, profile.course_weeks);
 

@@ -12,7 +12,7 @@ export function MyWriting() {
   useEffect(() => {
     if (!profile) return;
     Promise.all([
-      supabase.from("writing_docs").select("id,task_id,title,status,word_count,updated_at,submitted_at").eq("student_id", profile.id).order("updated_at", { ascending: false }),
+      supabase.from("writing_docs").select("id,task_id,mock_id,title,status,word_count,updated_at,submitted_at").eq("student_id", profile.id).order("updated_at", { ascending: false }),
       supabase.from("tasks").select("*"),
     ]).then(([d, t]) => {
       setDocs((d.data ?? []) as WritingDoc[]);
@@ -20,8 +20,8 @@ export function MyWriting() {
     });
   }, [profile]);
   if (!docs) return <Spinner />;
-  const notebook = docs.find((d) => !d.task_id);
-  const rest = docs.filter((d) => d.task_id);
+  const notebook = docs.find((d: any) => !d.task_id && !d.mock_id);
+  const rest = docs.filter((d: any) => d.task_id || d.mock_id);
   return (
     <div style={{ maxWidth: 900 }}>
       <div className="page-head"><div><div className="eyebrow">Writing</div><h1>My <em>writing</em></h1>
@@ -37,7 +37,7 @@ export function MyWriting() {
         <div className="list">{rest.map((d) => (
           <Link key={d.id} to={`/writing/${d.id}`}>
             {Icon.pen}
-            <span className="grow"><b>{tasks[d.task_id!]?.title ?? d.title}</b><span className="muted small">{d.word_count} words · {fmtDate(d.updated_at)}</span></span>
+            <span className="grow"><b>{(d.task_id && tasks[d.task_id]?.title) || d.title}</b><span className="muted small">{d.word_count} words · {fmtDate(d.updated_at)}</span></span>
             <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "reviewed" ? "Checked" : d.status === "submitted" ? "Submitted" : "Draft"}</span>
           </Link>
         ))}</div>

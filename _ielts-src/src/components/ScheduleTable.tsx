@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import type { ClassSession, Lesson, LessonAccess, Profile, Task } from "../lib/types";
+import type { ClassSession, Lesson, LessonAccess, PracticeResult, Profile, Task } from "../lib/types";
+import { engnovateUrl, testForWeek } from "../lib/practice";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
@@ -9,7 +10,8 @@ import { camIcon } from "./ClassBar";
 
 type Row =
   | { kind: "class"; week: number | null; date: string; s: ClassSession; lesson: Lesson | null }
-  | { kind: "self"; week: number | null; date: string | null; a: LessonAccess; lesson: Lesson };
+  | { kind: "self"; week: number | null; date: string | null; a: LessonAccess; lesson: Lesson }
+  | { kind: "practice"; week: number; date: string | null; skill: "reading" | "listening"; book: number; test: number; r?: PracticeResult; lesson: null };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -21,10 +23,13 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [rec, setRec] = useState<Record<string, string>>({});
+  const [practice, setPractice] = useState<PracticeResult[]>([]);
 
   async function load() {
     const [s, l, t, w] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id)]);
     setSch(s);
+    const { data: pr } = await supabase.from("practice_results").select("*").eq("student_id", student.id);
+    setPractice((pr ?? []) as PracticeResult[]);
     setLessons(new Map((l.data ?? []).map((x: any) => [x.id, x])));
     setTasks((t.data ?? []) as Task[]); setWork(w);
   }
@@ -36,13 +41,21 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
     ...sch.sessions.map((s): Row => ({ kind: "class", week: s.week, date: s.starts_at, s, lesson: s.lesson_id ? lessons.get(s.lesson_id) ?? null : null })),
     ...sch.access.filter((a) => !inClass.has(a.lesson_id) && lessons.has(a.lesson_id))
       .map((a): Row => ({ kind: "self", week: a.week, date: a.due_at, a, lesson: lessons.get(a.lesson_id)! })),
+    ...(student.course_weeks && student.course_start ? Array.from({ length: student.course_weeks }, (_, i) => i + 1).flatMap((w) => {
+      const ct = testForWeek(w);
+      const end = weekRange(student.course_start!, w).end.toISOString();
+      return (["reading", "listening"] as const).map((skill): Row => ({ kind: "practice", week: w, date: end, skill, book: ct.book, test: ct.test, lesson: null,
+        r: practice.find((p) => p.book === ct.book && p.test === ct.test && p.skill === skill) }));
+    }) : []),
   ].sort((x, y) => (x.week ?? 999) - (y.week ?? 999) || (x.date ? +new Date(x.date) : 9e15) - (y.date ? +new Date(y.date) : 9e15));
 
   const weeks = [...new Set(rows.map((r) => r.week))];
   const cw = currentWeek(student.course_start, student.course_weeks);
-  const doneCount = rows.filter((r) => (r.kind === "class" ? r.s.completed : r.a.completed)).length;
+  const isDone = (r: Row) => r.kind === "class" ? r.s.completed : r.kind === "practice" ? !!r.r : r.a.completed;
+  const doneCount = rows.filter(isDone).length;
 
   async function toggle(r: Row, v: boolean) {
+    if (r.kind === "practice") return;
     const { error } = r.kind === "class"
       ? await supabase.from("class_sessions").update({ completed: v }).eq("id", r.s.id)
       : await supabase.from("lesson_access").update({ completed: v }).eq("student_id", r.a.student_id).eq("lesson_id", r.a.lesson_id);
@@ -68,7 +81,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
       </div>
       <div className="table-wrap">
         <table className="sched">
-          <thead><tr><th>Week</th><th>Date</th><th>Type</th><th>Lesson</th><th>Homework</th><th>Recording</th><th className="c">Done</th></tr></thead>
+          <thead><tr><th>Week</th><th>Date</th><th>Type</th><th>Lesson</th><th>Homework / score</th><th>Recording</th><th className="c">Done</th></tr></thead>
           <tbody>
             {weeks.map((w) => {
               const items = rows.filter((r) => r.week === w);
@@ -76,7 +89,18 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
               return items.map((r, i) => {
                 const l = r.lesson;
                 const pr = l ? lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work) : null;
-                const done = r.kind === "class" ? r.s.completed : r.a.completed;
+                const done = isDone(r);
+                if (r.kind === "practice") return (
+                  <tr key={`p${r.week}${r.skill}`} className={`${done ? "done" : ""} ${w === cw ? "cur" : ""} ${i === 0 ? "first" : ""}`}>
+                    {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}
+                    <td className="nowrap"><span className="muted">due {shortDate(r.date!)}</span></td>
+                    <td><span className="row" style={{ gap: 6 }}><SectionPill s={r.skill === "reading" ? "Reading" : "Listening"} /><span className="muted small">practice</span></span></td>
+                    <td><a href={engnovateUrl(r.skill, r.book, r.test)} target="_blank" rel="noreferrer">Cambridge {r.book} · Test {r.test}</a></td>
+                    <td className="nowrap">{r.r ? <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><span className="pill ok">{r.r.raw}/40</span><b>{Number(r.r.band).toFixed(1)}</b></span> : <span className="muted">—</span>}</td>
+                    <td><span className="muted">—</span></td>
+                    <td className="c">{done ? <span className="tick">{Icon.check}</span> : <span className="muted">—</span>}</td>
+                  </tr>
+                );
                 return (
                   <tr key={r.kind === "class" ? r.s.id : r.a.lesson_id} className={`${done ? "done" : ""} ${w === cw ? "cur" : ""} ${i === 0 ? "first" : ""}`}>
                     {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}

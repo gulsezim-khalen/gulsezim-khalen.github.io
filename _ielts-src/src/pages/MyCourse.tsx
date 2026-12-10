@@ -2,113 +2,170 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
-import type { Lesson, Task } from "../lib/types";
+import type { Lesson, PracticeResult, Profile, Task } from "../lib/types";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
-import ClassBar from "../components/ClassBar";
+import { testForWeek } from "../lib/practice";
+import ClassBar, { camIcon } from "../components/ClassBar";
 import ScheduleTable from "../components/ScheduleTable";
-import { Deadline, Empty, SectionPill, Spinner } from "../components/ui";
+import { PracticeItem } from "../components/Practice";
+import Radar from "../components/Radar";
+import { Deadline, Empty, Icon, Spinner, sectionIcon } from "../components/ui";
 
-export default function MyCourse() {
+const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
+
+/** The student's course, week by week (also used by the teacher on a student's page). */
+export default function MyCourse({ student: forStudent }: { student?: Profile }) {
   const { profile } = useAuth();
+  const student = forStudent ?? profile;
   const [sch, setSch] = useState<Schedule | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
-  const [week, setWeek] = useState(1);
-  const [view, setView] = useState<"week" | "table">("week");
+  const [practice, setPractice] = useState<PracticeResult[]>([]);
+  const [skills, setSkills] = useState<{ writing: number | null; speaking: number | null; vocab: number | null; grammar: number | null }>({ writing: null, speaking: null, vocab: null, grammar: null });
+  const [open, setOpen] = useState<Set<number>>(new Set());
+  const [view, setView] = useState<"weeks" | "table">("weeks");
 
-  useEffect(() => {
-    if (!profile) return;
-    (async () => {
-      const [s, l, t, w] = await Promise.all([loadSchedule(profile.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(profile.id)]);
-      setSch(s); setLessons((l.data ?? []) as Lesson[]); setTasks((t.data ?? []) as Task[]); setWork(w);
-      setWeek(currentWeek(profile.course_start, profile.course_weeks));
-    })();
-  }, [profile?.id]);
+  async function load() {
+    if (!student) return;
+    const [s, l, t, w, p, rev, mock] = await Promise.all([
+      loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id),
+      supabase.from("practice_results").select("*").eq("student_id", student.id).order("created_at"),
+      supabase.from("writing_reviews").select("band, published_at, writing_docs!inner(student_id)").eq("published", true).eq("writing_docs.student_id", student.id).order("published_at"),
+      supabase.from("mock_tests").select("speaking_band, created_at").eq("student_id", student.id).eq("published", true).order("created_at"),
+    ]);
+    const ts = (t.data ?? []) as Task[];
+    setSch(s); setLessons((l.data ?? []) as Lesson[]); setTasks(ts); setWork(w); setPractice((p.data ?? []) as PracticeResult[]);
+    const pct = (kind: string) => {
+      const ids = new Set(ts.filter((x) => x.kind === kind).map((x) => x.id));
+      const sc = w.answers.filter((a) => ids.has(a.task_id) && a.submitted_at).map((a) => Number(a.score ?? (a.answers?.[0] ?? 0)));
+      return sc.length ? Math.round((sc.reduce((x, y) => x + y, 0) / sc.length / 100) * 9 * 2) / 2 : null;
+    };
+    const lastRev = (rev.data ?? []).at(-1) as any;
+    const lastMock = (mock.data ?? []).filter((m: any) => m.speaking_band != null).at(-1) as any;
+    setSkills({ writing: lastRev ? Number(lastRev.band) : null, speaking: lastMock ? Number(lastMock.speaking_band) : null, vocab: pct("vocab"), grammar: pct("quiz") });
+    const cw = currentWeek(student.course_start, student.course_weeks);
+    setOpen((o) => (o.size ? o : new Set([cw])));
+  }
+  useEffect(() => { load(); }, [student?.id]);
 
-  if (!sch || !work || !profile) return <Spinner />;
-  const weeks = profile.course_weeks ?? 0;
-  const toggle = (
-    <div className="tabs"><button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>Week</button>
-      <button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>Full schedule</button></div>
-  );
-  if (view === "table") return (
-    <div><div className="page-head"><div><div className="eyebrow">Course</div><h1>My <em>schedule</em></h1>
-      <p className="lede">All your weeks, lessons, class recordings and what's done.</p></div>{toggle}</div>
-      <ScheduleTable student={profile} editable={false} /></div>
-  );
-  if (!weeks || !profile.course_start) return (
+  if (!sch || !work || !student) return <Spinner />;
+  const weeks = student.course_weeks ?? 0;
+  const staff = !!forStudent;
+  if (!weeks || !student.course_start) return (
     <div><div className="page-head"><div><div className="eyebrow">Course</div><h1>My <em>course</em></h1></div></div>
-      <Empty title="Your course plan isn't ready yet">Your teacher will set up your weeks soon. Meanwhile your lessons are in the sections on the left.</Empty></div>
+      <Empty title="The course plan isn't ready yet">{staff ? "Set up the course plan first." : "Your teacher will set up your weeks soon."}</Empty></div>
   );
-  const lessonMap = new Map(lessons.map((l) => [l.id, l]));
-  const progress = (id: string) => lessonProgress(tasks.filter((t) => t.lesson_id === id), work);
-  const cw = currentWeek(profile.course_start, weeks);
-  const { start, end } = weekRange(profile.course_start, week);
-  const classes = sch.sessions.filter((s) => s.week === week);
-  const self = sch.access.filter((a) => a.week === week && ["Listening", "Reading"].includes(lessonMap.get(a.lesson_id)?.section ?? ""));
 
-  const LessonRow = ({ l, due }: { l: Lesson; due: string | null }) => {
-    const p = progress(l.id);
-    const done = p.total > 0 && p.done === p.total;
-    return (
-      <Link to={`/lessons/${l.id}`} className="row" style={{ textDecoration: "none", color: "inherit", marginTop: 8 }}>
-        <b style={{ flex: 1 }}>{l.title}</b>
-        {p.total > 0 && <span className="small muted">{p.done}/{p.total} tasks</span>}
-        <Deadline date={due} done={done} />
-      </Link>
-    );
+  const lessonMap = new Map(lessons.map((l) => [l.id, l]));
+  const cw = currentWeek(student.course_start, weeks);
+  const lastBand = (skill: string) => { const r = practice.filter((x) => x.skill === skill).at(-1); return r ? Number(r.band) : null; };
+  const progress = (id: string) => lessonProgress(tasks.filter((t) => t.lesson_id === id), work);
+
+  const weekData = (w: number) => {
+    const acc = sch.access.filter((a) => a.week === w && lessonMap.has(a.lesson_id))
+      .sort((a, b) => ORDER.indexOf(lessonMap.get(a.lesson_id)!.section) - ORDER.indexOf(lessonMap.get(b.lesson_id)!.section));
+    const classes = sch.sessions.filter((s) => s.week === w);
+    const ct = testForWeek(w);
+    const pr = (skill: string) => practice.find((p) => p.book === ct.book && p.test === ct.test && p.skill === skill);
+    const lessonDone = (id: string) => { const p = progress(id); return p.total > 0 ? p.done === p.total : !!sch.access.find((a) => a.lesson_id === id)?.completed; };
+    const total = acc.length + 2;
+    const done = acc.filter((a) => lessonDone(a.lesson_id)).length + (pr("reading") ? 1 : 0) + (pr("listening") ? 1 : 0);
+    return { acc, classes, ct, pr, lessonDone, total, done };
   };
+  const all = Array.from({ length: weeks }, (_, i) => weekData(i + 1)).reduce((s, d) => ({ t: s.t + d.total, d: s.d + d.done }), { t: 0, d: 0 });
+  const title = (l: Lesson) => l.title.replace(/^W\d+\.\s*/, "").replace(new RegExp(`^${l.section}:\\s*`), "");
 
   return (
-    <div style={{ maxWidth: 940 }}>
-      <div className="page-head">
-        <div>
-          <div className="eyebrow">Course · {weeks} weeks</div>
-          <h1>Week <em>{week}</em></h1>
-          <p className="lede">{shortDate(start)} – {shortDate(end)}. Classes alternate Writing and Speaking; Listening and Reading you study on your own with the explanations and tips in each lesson.</p>
-        </div>
-        {toggle}
-      </div>
-      <div className="week-strip">
-        {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => (
-          <button key={w} className={`${w === week ? "on" : ""} ${w === cw ? "cur" : ""} ${w < cw ? "past" : ""}`} onClick={() => setWeek(w)}>
-            <small>Week</small>{w}
-          </button>
-        ))}
-      </div>
-
-      <h2 style={{ marginTop: 26 }}>Classes with your teacher</h2>
-      {classes.length === 0 ? <Empty title="No classes this week" /> : (
-        <div className="stack">
-          {classes.map((s) => {
-            const l = s.lesson_id ? lessonMap.get(s.lesson_id) : null;
-            return (
-              <div key={s.id} className="card plain">
-                <div className="row between">
-                  <div className="row"><SectionPill s={l?.section ?? s.section ?? "Writing"} /><b>{new Date(s.starts_at).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</b></div>
-                </div>
-                {l ? <LessonRow l={l} due={s.starts_at} /> : <p className="muted small" style={{ marginTop: 8 }}>Your teacher will add the lesson for this class.</p>}
-                {s.note && <p className="muted small">{s.note}</p>}
-                {s.recording_url && <a className="btn sm quiet" style={{ marginTop: 10 }} href={s.recording_url} target="_blank" rel="noreferrer">Watch class recording</a>}
-                <ClassBar session={s} lesson={l} />
-              </div>
-            );
-          })}
+    <div>
+      {!staff && (
+        <div className="page-head">
+          <div>
+            <div className="eyebrow">Course · {weeks} weeks</div>
+            <h1>My <em>course</em></h1>
+            <div className="row" style={{ marginTop: 8 }}>
+              <span className="muted">{all.d}/{all.t} done</span>
+              <div className="progress" style={{ width: 220 }}><i style={{ width: `${(all.d / Math.max(1, all.t)) * 100}%` }} /></div>
+              <span className="muted small">{Math.round((all.d / Math.max(1, all.t)) * 100)}%</span>
+            </div>
+          </div>
+          <div className="tabs">
+            <button className={view === "weeks" ? "on" : ""} onClick={() => setView("weeks")}>Weeks</button>
+            <button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>Table</button>
+          </div>
         </div>
       )}
-
-      <h2 style={{ marginTop: 30 }}>Self-study</h2>
-      {self.length === 0 ? <Empty title="No self-study this week" /> : (
-        <div className="grid g2">
-          {self.map((a) => { const l = lessonMap.get(a.lesson_id)!; return (
-            <div key={a.lesson_id} className="card plain">
-              <SectionPill s={l.section} />
-              <LessonRow l={l} due={a.due_at} />
-              {l.summary && <p className="muted small" style={{ marginTop: 6 }}>{l.summary}</p>}
+      {view === "table" && !staff ? <ScheduleTable student={student} editable={false} /> : (
+        <div className="course-layout">
+          <div>
+            {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => {
+              const d = weekData(w);
+              const { start, end } = weekRange(student.course_start!, w);
+              const isOpen = open.has(w);
+              return (
+                <div key={w} className={`week-acc ${w === cw ? "cur" : ""} ${isOpen ? "open" : ""} ${d.done === d.total ? "done" : ""}`}>
+                  <button onClick={() => { const o = new Set(open); o.has(w) ? o.delete(w) : o.add(w); setOpen(o); }}>
+                    <span className="week-num">{w}</span>
+                    <div><h3>Week {w}</h3><span className="muted small">{shortDate(start)} – {shortDate(end)} · {d.done} of {d.total} done</span></div>
+                    <span className="row" style={{ marginLeft: "auto", gap: 10, flexWrap: "nowrap" }}>
+                      {w === cw && <span className="pill warn">This week</span>}
+                      <div className="progress" style={{ width: 80 }}><i style={{ width: `${(d.done / d.total) * 100}%` }} /></div>
+                      <span className="small" style={{ width: 34 }}>{d.done}/{d.total}</span>
+                      <span className="chev">{Icon.down}</span>
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="week-body">
+                      {d.acc.map((a) => {
+                        const l = lessonMap.get(a.lesson_id)!;
+                        const p = progress(l.id);
+                        const done = d.lessonDone(l.id);
+                        return (
+                          <Link key={l.id} to={`/lessons/${l.id}`} className={`course-item ${done ? "done" : ""}`}>
+                            <span className={`ci-icon ${l.section}`}>{sectionIcon[l.section]}</span>
+                            <div className="grow"><b>W{w}. {l.section}: {title(l)}</b>
+                              <span className="muted small">{p.total ? `${p.done}/${p.total} tasks` : l.summary || l.topic}</span></div>
+                            {done ? <span className="pill ok">Done</span> : <Deadline date={a.due_at} />}
+                          </Link>
+                        );
+                      })}
+                      {(["reading", "listening"] as const).map((sk) => (
+                        <PracticeItem key={sk} studentId={student.id} week={w} skill={sk} book={d.ct.book} test={d.ct.test} result={d.pr(sk)} readOnly={staff} onSaved={load} />
+                      ))}
+                      {d.classes.map((s) => {
+                        const l = s.lesson_id ? lessonMap.get(s.lesson_id) : null;
+                        return (
+                          <div key={s.id} className={`course-item ${s.completed ? "done" : ""}`}>
+                            <span className="ci-icon Class">{camIcon}</span>
+                            <div className="grow"><b>Class with teacher{s.section ? ` · ${s.section}` : ""}</b>
+                              <span className="muted small">{new Date(s.starts_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{l ? ` · ${l.title}` : ""}</span></div>
+                            {s.recording_url ? <a className="btn sm quiet" href={s.recording_url} target="_blank" rel="noreferrer">Recording</a> : <ClassBar session={s} lesson={l} compact />}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <aside className="stack">
+            <div className="card" style={{ textAlign: "center" }}>
+              <h3 style={{ marginBottom: 4 }}>Progress</h3>
+              <p className="muted small">Latest band in each skill</p>
+              <Radar values={[
+                { label: "Listening", value: lastBand("listening") }, { label: "Reading", value: lastBand("reading") },
+                { label: "Writing", value: skills.writing }, { label: "Speaking", value: skills.speaking },
+                { label: "Grammar", value: skills.grammar }, { label: "Vocabulary", value: skills.vocab },
+              ]} />
+              <p className="muted small">Grammar and Vocabulary: test results on a 0–9 scale.</p>
             </div>
-          ); })}
+            <div className="grid g2" style={{ gap: 10 }}>
+              <div className="stat"><b>{cw}</b><span>Week now</span></div>
+              <div className="stat"><b>{practice.length}</b><span>Practice tests</span></div>
+            </div>
+          </aside>
         </div>
       )}
     </div>

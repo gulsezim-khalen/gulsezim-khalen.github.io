@@ -34,14 +34,17 @@ export default function Layout() {
           {SECTIONS.map((s) => <NavLink key={s} to={`/section/${s}`}>{sectionIcon[s]} {s}</NavLink>)}
           <div className="nav-label">{isAdmin ? "Studio" : "My work"}</div>
           {isAdmin ? <>
+            <NavLink to="/program">{Icon.clock} Programme</NavLink>
             <NavLink to="/lessons">{Icon.book} All lessons</NavLink>
             <NavLink to="/library">{Icon.folder} Library</NavLink>
             <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
+            <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>
             <NavLink to="/team">{Icon.key} Team</NavLink>
           </> : <>
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
             <NavLink to="/vocabulary">{Icon.read} My words</NavLink>
+            {profile?.mock_enabled && <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>}
             <NavLink to="/library">{Icon.folder} Materials</NavLink>
             <NavLink to="/results">{Icon.check} Feedback</NavLink>
           </>}

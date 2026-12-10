@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { SECTIONS, type Lesson, type Task, type Section } from "../lib/types";
 import { Deadline, Empty, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+import { dueFor, loadSchedule, weekOf, type Schedule } from "../lib/sessions";
 
 const intro: Record<Section, string> = {
   Writing: "Task 1 reports and Task 2 essays — plan, draft and get band feedback.",
@@ -21,18 +22,19 @@ export default function Lessons() {
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
+  const [sch, setSch] = useState<Schedule>({ sessions: [], access: [] });
   const [filter, setFilter] = useState<Section | "All">(section ?? "All");
   useEffect(() => setFilter(section ?? "All"), [section]);
 
   useEffect(() => {
     (async () => {
       const [l, t] = await Promise.all([
-        supabase.from("lessons").select("*").order("class_date", { ascending: false, nullsFirst: true }),
+        supabase.from("lessons").select("*").order("created_at", { ascending: false }),
         supabase.from("tasks").select("*"),
       ]);
       setLessons((l.data ?? []) as Lesson[]);
       setTasks((t.data ?? []) as Task[]);
-      if (!isAdmin && profile) setWork(await loadWork(profile.id));
+      if (!isAdmin && profile) { setWork(await loadWork(profile.id)); setSch(await loadSchedule(profile.id)); }
     })();
   }, [isAdmin, profile]);
 
@@ -69,14 +71,17 @@ export default function Lessons() {
             const lt = tasks.filter((t) => t.lesson_id === l.id);
             const pr = work ? lessonProgress(lt, work) : null;
             const done = !!pr && pr.total > 0 && pr.done === pr.total;
+            const due = isAdmin ? null : dueFor(l.id, sch);
+            const wk = isAdmin ? null : weekOf(l.id, sch);
             return (
               <Link key={l.id} to={isAdmin ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`} className="lesson-card">
-                <div className="row between"><SectionPill s={l.section} />{!isAdmin && <Deadline date={l.class_date} done={done} />}</div>
+                <div className="row between"><SectionPill s={l.section} />{!isAdmin && <Deadline date={due} done={done} />}</div>
                 <h3>{l.title}</h3>
                 {l.topic && <div className="muted small">{l.topic}</div>}
                 {pr && pr.total > 0 && <div className="progress" title={`${pr.done}/${pr.total} tasks`}><i style={{ width: `${(pr.done / pr.total) * 100}%` }} /></div>}
                 <div className="meta">
-                  <span className="pill ghost">{Icon.clock} {fmtDate(l.class_date)}</span>
+                  {!isAdmin && <span className="pill ghost">{Icon.clock} {due ? fmtDate(due) : "No date"}</span>}
+                  {wk && <span className="pill">Week {wk}</span>}
                   <span className="muted small">{lt.length} task{lt.length === 1 ? "" : "s"}</span>
                 </div>
               </Link>

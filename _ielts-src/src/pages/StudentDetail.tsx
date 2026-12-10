@@ -5,6 +5,7 @@ import { SECTIONS, type Lesson, type Material, type Profile, type Task, type Wri
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 import { genPassword } from "./Students";
+import CoursePlan from "../components/CoursePlan";
 
 export default function StudentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -18,7 +19,8 @@ export default function StudentDetail() {
   const [la, setLa] = useState<Set<string>>(new Set());
   const [ma, setMa] = useState<Set<string>>(new Set());
   const [work, setWork] = useState<StudentWork | null>(null);
-  const [tab, setTab] = useState<"access" | "work">("access");
+  const [tab, setTab] = useState<"plan" | "access" | "work">("plan");
+  const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export default function StudentDetail() {
       setMa(new Set((a2.data ?? []).map((x: any) => x.material_id)));
       setWork(await loadWork(id!));
     })();
-  }, [id]);
+  }, [id, reload]);
 
   const toggle = (set: Set<string>, fn: (s: Set<string>) => void, k: string, on?: boolean) => {
     const n = new Set(set); (on ?? !n.has(k)) ? n.add(k) : n.delete(k); fn(n); setDirty(true);
@@ -95,13 +97,14 @@ export default function StudentDetail() {
 
       <div className="row between" style={{ marginBottom: 20 }}>
         <div className="tabs">
+          <button className={tab === "plan" ? "on" : ""} onClick={() => setTab("plan")}>Course plan</button>
           <button className={tab === "access" ? "on" : ""} onClick={() => setTab("access")}>Access</button>
           <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Work & progress</button>
         </div>
         {tab === "access" && <button className="btn fill" disabled={!dirty || saving} onClick={saveAccess}>{saving ? "Saving…" : dirty ? "Save access" : "Saved"}</button>}
       </div>
 
-      {tab === "access" ? (
+      {tab === "plan" ? <CoursePlan student={s} onChanged={() => setReload((x) => x + 1)} /> : tab === "access" ? (
         <div className="grid g2" style={{ alignItems: "start" }}>
           <div className="card">
             <h3 style={{ marginBottom: 4 }}>Lessons</h3>

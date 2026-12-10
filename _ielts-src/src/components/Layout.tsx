@@ -28,6 +28,8 @@ export default function Layout() {
         <div className="mark-sub">IELTS Studio</div>
         <nav className="nav">
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}</NavLink>
+          {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
+          <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Calendar" : "My classes"}</NavLink>
           <div className="nav-label">Sections</div>
           {SECTIONS.map((s) => <NavLink key={s} to={`/section/${s}`}>{sectionIcon[s]} {s}</NavLink>)}
           <div className="nav-label">{isAdmin ? "Studio" : "My work"}</div>

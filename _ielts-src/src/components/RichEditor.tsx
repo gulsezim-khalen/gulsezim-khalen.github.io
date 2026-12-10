@@ -4,7 +4,7 @@ import Highlight from "@tiptap/extension-highlight";
 import { Placeholder } from "@tiptap/extensions";
 import { useEffect } from "react";
 
-export const HL = { yellow: "#fde68a", red: "#fca5a5" };
+export const HL = { yellow: "#fde68a", red: "#fca5a5", green: "#bbf7d0" };
 
 export function Toolbar({ editor, highlight }: { editor: Editor | null; highlight?: boolean }) {
   if (!editor) return null;
@@ -38,6 +38,9 @@ export function Toolbar({ editor, highlight }: { editor: Editor | null; highligh
         <button type="button" title="Highlight red" className={editor.isActive("highlight", { color: HL.red }) ? "on" : ""}
           onMouseDown={(e) => { e.preventDefault(); c().toggleHighlight({ color: HL.red }).run(); }}>
           <span className="sw" style={{ background: HL.red }} /></button>
+        <button type="button" title="Highlight green (praise)" className={editor.isActive("highlight", { color: HL.green }) ? "on" : ""}
+          onMouseDown={(e) => { e.preventDefault(); c().toggleHighlight({ color: HL.green }).run(); }}>
+          <span className="sw" style={{ background: HL.green }} /></button>
         <button type="button" title="Remove highlight" onMouseDown={(e) => { e.preventDefault(); c().unsetHighlight().run(); }}>⌫</button>
       </>}
     </div>

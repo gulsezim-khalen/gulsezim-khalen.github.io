@@ -5,18 +5,11 @@ import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, ty
 import RichEditor from "../components/RichEditor";
 import MaterialPicker from "../components/MaterialPicker";
 import FileViewer from "../components/FileViewer";
-import ClassBar from "../components/ClassBar";
 import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
 
 type DraftTask = Omit<Task, "id" | "lesson_id"> & { id?: string; key: string };
 type DraftLink = Omit<LessonLink, "id" | "lesson_id"> & { id?: string; key: string };
 const key = () => Math.random().toString(36).slice(2);
-
-const toLocal = (d: string | null) => {
-  if (!d) return "";
-  const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
-  return x.toISOString().slice(0, 16);
-};
 
 const KIND_LABEL: Record<TaskKind, string> = {
   writing: "Writing in live editor",
@@ -40,6 +33,7 @@ export default function LessonEditor() {
   const [picker, setPicker] = useState(false);
   const [view, setView] = useState<Material | null>(null);
   const [saving, setSaving] = useState(false);
+  const [sessions, setSessions] = useState<any[]>([]);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
@@ -52,6 +46,8 @@ export default function LessonEditor() {
         supabase.from("profiles").select("*").eq("role", "student").order("full_name"),
         supabase.from("lesson_access").select("student_id").eq("lesson_id", id),
       ]);
+      const { data: ss } = await supabase.from("class_sessions").select("id,starts_at,student_id").eq("lesson_id", id).order("starts_at");
+      setSessions(ss ?? []);
       if (l.error) { toast("Lesson not found"); nav("/lessons"); return; }
       setLesson(l.data as Lesson);
       setLinks((ln.data ?? []).map((x: any) => ({ ...x, key: key() })));
@@ -132,7 +128,6 @@ export default function LessonEditor() {
         <div>
           <div className="eyebrow">Lesson builder</div>
           <h1>{lesson.title || "Untitled"}</h1>
-          {lesson.class_date && <ClassBar lesson={lesson} />}
         </div>
         <div className="row">
           <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
@@ -146,17 +141,9 @@ export default function LessonEditor() {
       <div className="card">
         <div className="step-label"><i>01</i><h3>About the lesson</h3></div>
         <div className="grid g2">
-          <label className="f">Section
+          <label className="f" style={{ gridColumn: "1 / -1" }}>Section
             <select className="input" value={lesson.section} onChange={(e) => upd("section", e.target.value as Lesson["section"])}>
               {SECTIONS.map((s) => <option key={s}>{s}</option>)}
-            </select></label>
-          <label className="f">Class date & time<span className="hint">Homework is due before this moment</span>
-            <input className="input" type="datetime-local" value={toLocal(lesson.class_date)} onChange={(e) => upd("class_date", e.target.value ? new Date(e.target.value).toISOString() : null)} /></label>
-          <label className="f">Google Meet link<span className="hint">Students get a “Join class” button 15 min before start</span>
-            <input className="input" placeholder="https://meet.google.com/abc-defg-hij" value={lesson.meet_url ?? ""} onChange={(e) => upd("meet_url", e.target.value.trim())} /></label>
-          <label className="f">Class length<span className="hint">Used for the calendar event</span>
-            <select className="input" value={lesson.duration_min || 60} onChange={(e) => upd("duration_min", +e.target.value)}>
-              {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
             </select></label>
           <label className="f">Title<input className="input" value={lesson.title} onChange={(e) => upd("title", e.target.value)} /></label>
           <label className="f">Topic<input className="input" placeholder="e.g. Hometown, Environment, Task 1 line graphs" value={lesson.topic ?? ""} onChange={(e) => upd("topic", e.target.value)} /></label>
@@ -167,8 +154,10 @@ export default function LessonEditor() {
 
       {/* 2. before class */}
       <div className="card">
-        <div className="step-label"><i>02</i><h3>Before class — study notes</h3></div>
-        <p className="muted small" style={{ marginBottom: 12 }}>What students read and learn at home before the lesson (flipped classroom).</p>
+        <div className="step-label"><i>02</i><h3>{["Listening", "Reading"].includes(lesson.section) ? "Explanation & lifehacks" : "Before class — study notes"}</h3></div>
+        <p className="muted small" style={{ marginBottom: 12 }}>{["Listening", "Reading"].includes(lesson.section)
+          ? "Self-study lesson: explain the question type, strategies and lifehacks — students work through it on their own."
+          : "What students read and learn at home before the lesson (flipped classroom)."}</p>
         <RichEditor value={lesson.body ?? ""} onChange={(v) => upd("body", v)} placeholder="Explain the topic, add vocabulary, model answers, tips…" />
       </div>
 
@@ -253,7 +242,9 @@ export default function LessonEditor() {
 
       {/* 5. access */}
       <div className="card">
-        <div className="step-label"><i>05</i><h3>Who can see this lesson</h3></div>
+        <div className="step-label"><i>05</i><h3>Who can see this lesson</h3><span className="spacer" /><Link className="btn quiet sm" to="/calendar">Calendar</Link></div>
+        <p className="muted small" style={{ marginBottom: 12 }}>Class times are set per student in the Calendar. Opening the lesson here attaches it to the student's next “auto” class.
+          {sessions.length > 0 && <> Scheduled: {sessions.map((x) => `${students.find((st) => st.id === x.student_id)?.full_name ?? "student"} — ${new Date(x.starts_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`).join(" · ")}</>}</p>
         {students.length === 0 ? <div className="muted small">No students yet — create them on the <Link to="/students">Students</Link> page.</div> : (
           <>
             <div className="grid g3" style={{ gap: 6 }}>

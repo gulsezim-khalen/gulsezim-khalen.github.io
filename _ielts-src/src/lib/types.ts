@@ -5,7 +5,7 @@ export type Section = (typeof SECTIONS)[number];
 export interface Profile {
   id: string; role: Role; username: string | null; full_name: string; email: string | null;
   avatar_url: string | null; bio: string | null; target_band: number | null; current_band: number | null;
-  phone: string | null; created_at: string;
+  phone: string | null; created_at: string; course_weeks: number | null; course_start: string | null;
 }
 export interface Lesson {
   id: string; section: Section; title: string; topic: string; summary: string; body: string;
@@ -46,3 +46,10 @@ export function kindFromName(name: string, mime = ""): MaterialKind {
   if (["doc", "docx"].includes(ext)) return "docx";
   return "other";
 }
+
+export interface ClassSession {
+  id: string; student_id: string; lesson_id: string | null; auto_link: boolean;
+  starts_at: string; duration_min: number; meet_url: string | null; note: string | null; created_at: string;
+  section: Section | null; week: number | null;
+}
+export interface LessonAccess { student_id: string; lesson_id: string; week: number | null; due_at: string | null }

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Editor } from "@tiptap/react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import { dueFor, loadSchedule } from "../lib/sessions";
 import { BANDS, type Lesson, type Profile, type Task, type WritingDoc, type WritingReview } from "../lib/types";
 import CollabEditor from "../components/CollabEditor";
 import type { SupabaseYProvider } from "../lib/yprovider";
@@ -24,6 +25,7 @@ export default function WritingPage() {
   const [student, setStudent] = useState<Profile | null>(null);
   const [review, setReview] = useState<Partial<WritingReview>>({ feedback: "" });
   const [missing, setMissing] = useState(false);
+  const [due, setDue] = useState<string | null>(null);
   const [words, setWords] = useState(0);
   const api = useRef<{ editor: Editor; provider: SupabaseYProvider } | null>(null);
 
@@ -34,7 +36,10 @@ export default function WritingPage() {
     if (d.task_id) {
       const { data: t } = await supabase.from("tasks").select("*").eq("id", d.task_id).single();
       setTask(t as Task);
-      if (t) { const { data: l } = await supabase.from("lessons").select("*").eq("id", t.lesson_id).single(); setLesson(l as Lesson); }
+      if (t) {
+        const { data: l } = await supabase.from("lessons").select("*").eq("id", t.lesson_id).single(); setLesson(l as Lesson);
+        setDue(dueFor(t.lesson_id, await loadSchedule(d.student_id)));
+      }
     }
     const { data: r } = await supabase.from("writing_reviews").select("*").eq("doc_id", id).maybeSingle();
     if (r) setReview(r as WritingReview);
@@ -92,7 +97,7 @@ export default function WritingPage() {
           {isAdmin && student && <span className="row" style={{ gap: 8 }}><Avatar p={student} /><b>{student.full_name || student.username}</b></span>}
           <span className={`pill ${doc.status === "reviewed" ? "ok" : doc.status === "submitted" ? "warn" : "ghost"}`}>
             {doc.status === "reviewed" ? "Checked" : doc.status === "submitted" ? `Submitted ${fmtDate(doc.submitted_at)}` : "Draft"}</span>
-          {lesson && doc.status === "draft" && <Deadline date={lesson.class_date} />}
+          {due && doc.status === "draft" && <Deadline date={due} />}
         </div>
       </div>
       <div className="row">
@@ -121,6 +126,7 @@ export default function WritingPage() {
             <div className="legend" style={{ marginBottom: 10 }}>
               <span><i style={{ background: HL.yellow }} />Yellow — word choice / style</span>
               <span><i style={{ background: HL.red }} />Red — grammar / spelling errors</span>
+              <span><i style={{ background: HL.green }} />Green — well done</span>
               <span className="muted">Select text, then click a colour in the toolbar.</span>
             </div>
             <CollabEditor docId={doc.id} me={me} editable highlight onReady={(a) => (api.current = a)} onWords={setWords} />
@@ -188,6 +194,7 @@ export default function WritingPage() {
       <div className="legend" style={{ marginBottom: 10 }}>
         <span><i style={{ background: HL.yellow }} />Word choice / style</span>
         <span><i style={{ background: HL.red }} />Errors to fix</span>
+        <span><i style={{ background: HL.green }} />Well done</span>
       </div>
       <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: review.reviewed_html || doc.content_html }} /></div>
     </div>

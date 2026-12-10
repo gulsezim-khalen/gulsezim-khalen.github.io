@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
-import type { Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
+import type { ClassSession, Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
 import FileViewer from "../components/FileViewer";
 import ClassBar from "../components/ClassBar";
+import { dueFor, loadSchedule, sessionForLesson } from "../lib/sessions";
 import { googleEmbed, googleKind } from "../lib/google";
 import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 
@@ -22,6 +23,8 @@ export default function LessonView() {
   const [docs, setDocs] = useState<Record<string, WritingDoc>>({});
   const [view, setView] = useState<Material | null>(null);
   const [missing, setMissing] = useState(false);
+  const [session, setSession] = useState<ClassSession | null>(null);
+  const [due, setDue] = useState<string | null>(null);
 
   async function load() {
     const { data: l } = await supabase.from("lessons").select("*").eq("id", id).maybeSingle();
@@ -36,6 +39,7 @@ export default function LessonView() {
     setMats((lm.data ?? []).map((x: any) => x.materials).filter(Boolean));
     const ts = (t.data ?? []) as Task[];
     setTasks(ts);
+    if (!isAdmin && profile) { const sch = await loadSchedule(profile.id); setSession(sessionForLesson(id!, sch.sessions)); setDue(dueFor(id!, sch)); }
     if (!isAdmin && profile && ts.length) {
       const ids = ts.map((x) => x.id);
       const [a, d] = await Promise.all([
@@ -92,18 +96,18 @@ export default function LessonView() {
       <div className="lesson-hero">
         <div className="row between">
           <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
-          {isAdmin ? <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link> : <Deadline date={lesson.class_date} done={allDone} />}
+          {isAdmin ? <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link> : <Deadline date={due} done={allDone} />}
         </div>
         <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>
         {lesson.summary && <p className="lede">{lesson.summary}</p>}
-        <ClassBar lesson={lesson} />
-        {tasks.length > 0 && !isAdmin && <p className="muted small" style={{ marginTop: 10 }}>Complete all homework before class starts.</p>}
+        {session && <ClassBar session={session} lesson={lesson} />}
+        {tasks.length > 0 && !isAdmin && <p className="muted small" style={{ marginTop: 10 }}>{session ? "Complete all homework before class starts." : due ? "Self-study: finish it before the due date." : "Complete the homework before your next class."}</p>}
       </div>
 
       <div className="stack lg">
         {lesson.body && (
           <section className="card plain">
-            <div className="step-label"><i>01</i><h3>Study before class</h3></div>
+            <div className="step-label"><i>01</i><h3>{["Listening", "Reading"].includes(lesson.section) ? "Explanation & lifehacks" : "Study before class"}</h3></div>
             <div className="prose" dangerouslySetInnerHTML={{ __html: lesson.body }} />
           </section>
         )}

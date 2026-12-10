@@ -293,3 +293,31 @@ create policy st_av_del on storage.objects for delete to authenticated
 -- ============ Google Meet / Calendar (added later) ============
 alter table public.lessons add column meet_url text default '';
 alter table public.lessons add column duration_min int not null default 60 check (duration_min between 10 and 300);
+
+-- ============ Later changes (applied as separate migrations) ============
+-- fix: student file access policy must compare with storage.objects.name
+drop policy if exists st_mat_student on storage.objects;
+create policy st_mat_student on storage.objects for select to authenticated using (
+  bucket_id = 'materials' and exists(select 1 from public.materials m
+    where m.storage_path = storage.objects.name and public.can_see_material(m.id)));
+
+-- calendar sessions per student + course weeks
+create table public.class_sessions (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  lesson_id uuid references public.lessons(id) on delete set null,
+  auto_link boolean not null default true,
+  starts_at timestamptz not null,
+  duration_min int not null default 60 check (duration_min between 10 and 300),
+  meet_url text default '', note text default '',
+  section text check (section in ('Writing','Speaking','Listening','Reading')), week int,
+  created_at timestamptz not null default now()
+);
+alter table public.profiles add column course_weeks int check (course_weeks between 1 and 52);
+alter table public.profiles add column course_start date;
+alter table public.lesson_access add column week int;
+alter table public.lesson_access add column due_at timestamptz;
+-- + RLS policies p_admin_all_sessions / p_sessions_sel and triggers
+--   session_grants_access (session with lesson opens it + its files, records week)
+--   access_autolinks_session (opened Writing/Speaking lesson fills next free class of same section)
+--   guard_profile also protects course_weeks, course_start, current_band

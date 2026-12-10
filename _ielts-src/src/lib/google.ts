@@ -1,33 +1,33 @@
-import type { Lesson } from "./types";
+import type { ClassSession, Lesson } from "./types";
 
 const gcalDate = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 /** Link that opens Google Calendar with the class pre-filled. */
-export function calendarLink(l: Lesson) {
-  if (!l.class_date) return null;
-  const start = new Date(l.class_date);
-  const end = new Date(start.getTime() + (l.duration_min || 60) * 60000);
-  const page = `${location.origin}${location.pathname}#/lessons/${l.id}`;
+export function calendarLink(s: ClassSession, lesson?: Lesson | null, who?: string) {
+  const start = new Date(s.starts_at);
+  const end = new Date(start.getTime() + (s.duration_min || 60) * 60000);
+  const base = `${location.origin}${location.pathname}`;
   const details = [
-    l.summary,
-    l.meet_url ? `Google Meet: ${l.meet_url}` : "",
-    `Homework before class: ${page}`,
+    lesson?.summary,
+    s.meet_url ? `Google Meet: ${s.meet_url}` : "",
+    lesson ? `Homework before class: ${base}#/lessons/${lesson.id}` : `IELTS Studio: ${base}`,
+    s.note,
   ].filter(Boolean).join("\n\n");
   const p = new URLSearchParams({
     action: "TEMPLATE",
-    text: `IELTS ${l.section}: ${l.title}`,
+    text: `IELTS${lesson ? ` ${lesson.section}: ${lesson.title}` : " class"}${who ? ` · ${who}` : ""}`,
     dates: `${gcalDate(start)}/${gcalDate(end)}`,
     details,
-    location: l.meet_url || "",
+    location: s.meet_url || "",
   });
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
 
 /** "soon" = from 15 min before start until the end of class. */
-export function classState(l: Lesson): "none" | "later" | "soon" | "over" {
-  if (!l.class_date) return "none";
-  const start = new Date(l.class_date).getTime();
-  const end = start + (l.duration_min || 60) * 60000;
+export function classState(s: ClassSession | null): "none" | "later" | "soon" | "over" {
+  if (!s) return "none";
+  const start = new Date(s.starts_at).getTime();
+  const end = start + (s.duration_min || 60) * 60000;
   const now = Date.now();
   if (now > end) return "over";
   if (now >= start - 15 * 60000) return "soon";

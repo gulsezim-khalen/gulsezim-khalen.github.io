@@ -290,3 +290,6 @@ table.sched{width:100%;border-collapse:collapse;font-size:13.5px}
 .task-imgs img:hover{box-shadow:var(--shadow)}
 .task-imgs.large img{max-height:420px}
 .task-img-ph{width:160px;height:110px;background:var(--paper-2)}
+/* modern (lining) digits in the serif font: "1" must not look like "I" */
+h1,h2,h3,.h1,.h2,.h3,.stat b,.band,.step-label i,.week-strip button,.sched td.wk b,.avatar.lg,.lesson-card h3{font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+@media (max-width:860px){.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:14px 16px}.stat b{font-size:32px}}

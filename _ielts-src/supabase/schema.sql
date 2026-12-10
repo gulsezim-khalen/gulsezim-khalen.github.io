@@ -241,7 +241,9 @@ create policy p_admin_all_docs on public.writing_docs for all to authenticated u
 create policy p_docs_sel on public.writing_docs for select to authenticated using (student_id = auth.uid());
 create policy p_docs_ins on public.writing_docs for insert to authenticated
   with check (student_id = auth.uid() and status = 'draft' and (task_id is null or public.can_see_task(task_id)));
-create policy p_docs_upd on public.writing_docs for update to authenticated using (student_id = auth.uid() and status = 'draft');
+create policy p_docs_upd on public.writing_docs for update to authenticated
+  using (student_id = auth.uid() and status = 'draft')
+  with check (student_id = auth.uid() and status in ('draft','submitted'));
 
 create policy p_admin_all_rev on public.writing_reviews for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy p_rev_sel on public.writing_reviews for select to authenticated
@@ -250,7 +252,8 @@ create policy p_rev_sel on public.writing_reviews for select to authenticated
 create policy p_admin_all_ans on public.task_answers for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy p_ans_sel on public.task_answers for select to authenticated using (student_id = auth.uid());
 create policy p_ans_ins on public.task_answers for insert to authenticated with check (student_id = auth.uid() and public.can_see_task(task_id));
-create policy p_ans_upd on public.task_answers for update to authenticated using (student_id = auth.uid());
+create policy p_ans_upd on public.task_answers for update to authenticated
+  using (student_id = auth.uid()) with check (student_id = auth.uid() and public.can_see_task(task_id));
 
 alter table public.answer_reviews enable row level security;
 create policy p_admin_all_arev on public.answer_reviews for all to authenticated using (public.is_admin()) with check (public.is_admin());

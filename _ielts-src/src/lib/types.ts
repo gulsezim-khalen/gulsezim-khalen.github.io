@@ -12,7 +12,7 @@ export interface Lesson {
   class_date: string | null; meet_url: string | null; duration_min: number; position: number; created_at: string; updated_at: string;
 }
 export interface LessonLink { id: string; lesson_id: string; title: string; url: string; position: number }
-export type TaskKind = "writing" | "questions" | "check";
+export type TaskKind = "writing" | "questions" | "check" | "vocab";
 export interface Task {
   id: string; lesson_id: string; kind: TaskKind; title: string; instructions: string;
   questions: string[]; min_words: number | null; position: number; images: string[];
@@ -53,3 +53,8 @@ export interface ClassSession {
   section: Section | null; week: number | null; recording_url: string | null; completed: boolean;
 }
 export interface LessonAccess { student_id: string; lesson_id: string; week: number | null; due_at: string | null; completed: boolean }
+
+export interface VocabItem {
+  id: string; lesson_id: string; word: string; translation: string; ipa: string; example: string;
+  audio_uk: string; audio_us: string; position: number;
+}

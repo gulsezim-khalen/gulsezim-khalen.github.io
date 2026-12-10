@@ -5,6 +5,7 @@ import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, ty
 import RichEditor from "../components/RichEditor";
 import MaterialPicker from "../components/MaterialPicker";
 import { TaskImagesEditor } from "../components/TaskImages";
+import VocabEditor from "../components/VocabEditor";
 import FileViewer from "../components/FileViewer";
 import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
 
@@ -16,6 +17,7 @@ const KIND_LABEL: Record<TaskKind, string> = {
   writing: "Writing in live editor",
   questions: "Questions to answer",
   check: "Mark as done (watch / read / practise)",
+  vocab: "Vocabulary test (pass with 80%)",
 };
 
 export default function LessonEditor() {
@@ -35,6 +37,7 @@ export default function LessonEditor() {
   const [view, setView] = useState<Material | null>(null);
   const [saving, setSaving] = useState(false);
   const [sessions, setSessions] = useState<any[]>([]);
+  const [vocabCount, setVocabCount] = useState(0);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
@@ -194,9 +197,17 @@ export default function LessonEditor() {
         </div>
       </div>
 
-      {/* 4. homework */}
+      {/* 4. vocabulary */}
       <div className="card">
-        <div className="step-label"><i>04</i><h3>Homework — due before class</h3></div>
+        <div className="step-label"><i>04</i><h3>Vocabulary</h3><span className="spacer" />
+          {vocabCount > 0 && !tasks.some((t) => t.kind === "vocab") && <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "vocab", title: "Learn the vocabulary", instructions: "<p>Learn the words below: listen to the pronunciation, use the flashcards, then pass the test (80%).</p>", questions: [], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.plus} Add vocabulary test to homework</button>}</div>
+        <p className="muted small" style={{ marginBottom: 12 }}>Topic words students must learn before class. They see the word, transcription, UK/US pronunciation, translation and an example, and practise with flashcards and a test.</p>
+        <VocabEditor lessonId={lesson.id} onCount={setVocabCount} />
+      </div>
+
+      {/* 5. homework */}
+      <div className="card">
+        <div className="step-label"><i>05</i><h3>Homework — due before class</h3></div>
         <div className="stack">
           {tasks.length === 0 && <div className="muted small">No tasks yet. Add one below.</div>}
           {tasks.map((t, i) => (
@@ -238,6 +249,7 @@ export default function LessonEditor() {
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing Task 1", instructions: "<p>You should spend about 20 minutes on this task.</p><p>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.</p>", questions: [], min_words: 150, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.pen} Task 1 (with picture)</button>
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing task", instructions: "", questions: [], min_words: 250, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.pen} Writing task 2 / essay</button>
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "questions", title: "Answer the questions", instructions: "", questions: [""], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.plus} Questions</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "vocab", title: "Learn the vocabulary", instructions: "<p>Learn the words: listen to the pronunciation, use the flashcards, then pass the test (80%).</p>", questions: [], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.check} Vocabulary test</button>
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "check", title: "Watch / read before class", instructions: "", questions: [], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.check} Checklist item</button>
           </div>
         </div>
@@ -245,7 +257,7 @@ export default function LessonEditor() {
 
       {/* 5. access */}
       <div className="card">
-        <div className="step-label"><i>05</i><h3>Who can see this lesson</h3><span className="spacer" /><Link className="btn quiet sm" to="/calendar">Calendar</Link></div>
+        <div className="step-label"><i>06</i><h3>Who can see this lesson</h3><span className="spacer" /><Link className="btn quiet sm" to="/calendar">Calendar</Link></div>
         <p className="muted small" style={{ marginBottom: 12 }}>Class times are set per student in the Calendar. Opening the lesson here attaches it to the student's next “auto” class.
           {sessions.length > 0 && <> Scheduled: {sessions.map((x) => `${students.find((st) => st.id === x.student_id)?.full_name ?? "student"} — ${new Date(x.starts_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`).join(" · ")}</>}</p>
         {students.length === 0 ? <div className="muted small">No students yet — create them on the <Link to="/students">Students</Link> page.</div> : (

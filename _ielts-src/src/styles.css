@@ -293,3 +293,30 @@ table.sched{width:100%;border-collapse:collapse;font-size:13.5px}
 /* modern (lining) digits in the serif font: "1" must not look like "I" */
 h1,h2,h3,.h1,.h2,.h3,.stat b,.band,.step-label i,.week-strip button,.sched td.wk b,.avatar.lg,.lesson-card h3{font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
 @media (max-width:860px){.grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:14px 16px}.stat b{font-size:32px}}
+/* ---------- vocabulary ---------- */
+.say{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--plum);background:#fff;transition:background .2s,border-color .2s}
+.say:hover{background:var(--paper-2);border-color:#d6c2e2}
+.say svg{width:14px;height:14px}
+.say.lg{padding:7px 13px;font-size:12px}.say.lg svg{width:17px;height:17px}
+.vocab-ed .input{padding:6px 8px;font-size:13.5px}
+.vocab-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vocab-row{border:1px solid var(--line);background:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:5px;position:relative;transition:border-color .2s,background .2s}
+.vocab-row.known{background:#f3faf6;border-color:#cfe9da}
+.vocab-row .vw{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vocab-row .vw b{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--plum)}
+.ipa{font-family:'Lucida Sans Unicode','Arial Unicode MS',sans-serif;font-size:13.5px;color:var(--muted)}
+.vocab-row .vt{font-weight:600;color:var(--ink)}
+.vx{font-size:13.5px;color:var(--ink-2);font-style:italic}
+.vocab-row .vk{position:absolute;top:8px;right:8px;padding:4px 6px}
+.flash{width:min(460px,100%);height:280px;perspective:1200px;cursor:pointer;position:relative}
+.flash .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px;text-align:center;transition:transform .55s var(--ease)}
+.flash .back{transform:rotateY(180deg);background:linear-gradient(135deg,#fff,var(--paper-2))}
+.flash.flipped .front{transform:rotateY(-180deg)}
+.flash.flipped .back{transform:rotateY(0)}
+.flash .fw{font-family:var(--serif);font-size:44px;font-weight:600;color:var(--plum);margin-top:18px;line-height:1.1}
+.flash .ft{font-size:24px;font-weight:600;margin-top:40px}
+button.opt{all:unset;cursor:pointer;padding:13px 16px;border:1px solid var(--line);background:#fff;font-size:15px;transition:background .2s,border-color .2s;text-align:left}
+button.opt:hover:not(:disabled){border-color:var(--violet);background:#fbf6fd}
+button.opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
+button.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+@media (max-width:860px){.vocab-list{grid-template-columns:1fr}.flash .fw{font-size:34px}}

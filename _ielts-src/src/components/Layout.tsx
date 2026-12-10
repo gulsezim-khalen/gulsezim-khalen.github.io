@@ -41,6 +41,7 @@ export default function Layout() {
             <NavLink to="/team">{Icon.key} Team</NavLink>
           </> : <>
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
+            <NavLink to="/vocabulary">{Icon.read} My words</NavLink>
             <NavLink to="/library">{Icon.folder} Materials</NavLink>
             <NavLink to="/results">{Icon.check} Feedback</NavLink>
           </>}

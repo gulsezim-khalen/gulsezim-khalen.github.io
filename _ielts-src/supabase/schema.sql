@@ -333,3 +333,18 @@ create policy st_timg_admin on storage.objects for all to authenticated
 create policy st_timg_student on storage.objects for select to authenticated using (
   bucket_id = 'task-images' and exists(select 1 from public.tasks t
     where storage.objects.name = any(t.images) and public.can_see_task(t.id)));
+-- vocabulary per lesson + personal progress + vocab test task kind
+create table public.vocab_items (
+  id uuid primary key default gen_random_uuid(),
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  word text not null, translation text not null default '', ipa text default '', example text default '',
+  audio_uk text default '', audio_us text default '', position int not null default 0,
+  created_at timestamptz not null default now());
+create table public.vocab_progress (
+  student_id uuid not null references public.profiles(id) on delete cascade,
+  item_id uuid not null references public.vocab_items(id) on delete cascade,
+  known boolean not null default false, reviews int not null default 0, updated_at timestamptz not null default now(),
+  primary key (student_id, item_id));
+-- RLS: admin all; students read vocab of lessons they can see; students manage their own progress
+alter table public.tasks drop constraint tasks_kind_check;
+alter table public.tasks add constraint tasks_kind_check check (kind in ('writing','questions','check','vocab'));

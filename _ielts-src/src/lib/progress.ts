@@ -14,7 +14,7 @@ export async function loadWork(studentId: string): Promise<StudentWork> {
 export function taskDone(t: Task, w: StudentWork) {
   if (t.kind === "writing") return w.docs.some((d) => d.task_id === t.id && d.status !== "draft");
   const a = w.answers.find((x) => x.task_id === t.id);
-  return t.kind === "check" ? !!a?.done : !!a?.submitted_at;
+  return t.kind === "check" || t.kind === "vocab" ? !!a?.done : !!a?.submitted_at;
 }
 
 export function lessonProgress(tasks: Task[], w: StudentWork) {

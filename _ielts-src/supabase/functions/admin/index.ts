@@ -1,0 +1,107 @@
+// Admin API for the IELTS platform.
+// Actions:
+//   setup          – create the first admin account (only works while no admin exists)
+//   create_student – admin creates a student login (username + password)
+//   set_password   – admin resets a student's password
+//   delete_student – admin removes a student
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const LOGIN_DOMAIN = "students.julie-ielts.app"; // usernames become <username>@this-domain
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+async function callerIsAdmin(req: Request) {
+  const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+  if (!token) return null;
+  const { data } = await admin.auth.getUser(token);
+  if (!data?.user) return null;
+  const { data: p } = await admin.from("profiles").select("role").eq("id", data.user.id).single();
+  return p?.role === "admin" ? data.user : null;
+}
+
+const cleanUsername = (u: string) => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  let body: Record<string, string>;
+  try { body = await req.json(); } catch { return json({ error: "Bad JSON" }, 400); }
+  const action = body.action;
+
+  try {
+    if (action === "status") {
+      const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+      return json({ hasAdmin: (count ?? 0) > 0 });
+    }
+
+    if (action === "setup") {
+      const { count } = await admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin");
+      if ((count ?? 0) > 0) return json({ error: "Admin already exists" }, 403);
+      const { data: sc } = await admin.from("app_secrets").select("value").eq("key", "setup_code").maybeSingle();
+      const code = sc?.value;
+      if (!code || body.setup_code !== code) return json({ error: "Wrong setup code" }, 403);
+      const { email, password, full_name } = body;
+      if (!email || !password || password.length < 8) return json({ error: "Email and a password of 8+ characters are required" }, 400);
+      const { data, error } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        app_metadata: { role: "admin" }, user_metadata: { full_name: full_name ?? "" },
+      });
+      if (error) return json({ error: error.message }, 400);
+      await admin.from("profiles").update({ role: "admin", full_name: full_name ?? "" }).eq("id", data.user.id);
+      return json({ ok: true });
+    }
+
+    const caller = await callerIsAdmin(req);
+    if (!caller) return json({ error: "Admins only" }, 403);
+
+    if (action === "create_student") {
+      const username = cleanUsername(body.username ?? "");
+      const { password, full_name } = body;
+      if (username.length < 3) return json({ error: "Username must be at least 3 letters/digits" }, 400);
+      if (!password || password.length < 6) return json({ error: "Password must be at least 6 characters" }, 400);
+      const email = `${username}@${LOGIN_DOMAIN}`;
+      const { data, error } = await admin.auth.admin.createUser({
+        email, password, email_confirm: true,
+        app_metadata: { role: "student", username }, user_metadata: { full_name: full_name ?? "" },
+      });
+      if (error) return json({ error: error.message.includes("already") ? "This username is taken" : error.message }, 400);
+      const id = data.user.id;
+      await admin.from("profiles").update({ role: "student", username, full_name: full_name ?? "" }).eq("id", id);
+      // every student gets a personal writing document the moment the account is created
+      await admin.from("writing_docs").insert({ student_id: id, task_id: null, title: "My writing notebook" });
+      return json({ ok: true, id, username });
+    }
+
+    if (action === "set_password") {
+      const { student_id, password } = body;
+      if (!password || password.length < 6) return json({ error: "Password must be at least 6 characters" }, 400);
+      const { data: p } = await admin.from("profiles").select("role").eq("id", student_id).single();
+      if (p?.role !== "student") return json({ error: "Not a student" }, 400);
+      const { error } = await admin.auth.admin.updateUserById(student_id, { password });
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+
+    if (action === "delete_student") {
+      const { student_id } = body;
+      const { data: p } = await admin.from("profiles").select("role").eq("id", student_id).single();
+      if (p?.role !== "student") return json({ error: "Not a student" }, 400);
+      const { error } = await admin.auth.admin.deleteUser(student_id);
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+
+    return json({ error: "Unknown action" }, 400);
+  } catch (e) {
+    return json({ error: String(e) }, 500);
+  }
+});

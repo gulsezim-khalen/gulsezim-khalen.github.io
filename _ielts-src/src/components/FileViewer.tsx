@@ -1,0 +1,44 @@
+import { useEffect, useState } from "react";
+import type { Material } from "../lib/types";
+import { signedUrl } from "../lib/supabase";
+import { Icon, Modal } from "./ui";
+
+function youtubeEmbed(url: string) {
+  const m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+}
+
+export async function materialUrl(m: Material) {
+  if (m.kind === "url") return m.url ?? "";
+  return m.storage_path ? signedUrl(m.storage_path) : "";
+}
+
+export default function FileViewer({ m, onClose }: { m: Material; onClose: () => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { materialUrl(m).then(setUrl).catch((e) => setErr(e.message)); }, [m]);
+
+  let body = <div className="center" style={{ minHeight: 0, flex: 1 }}><div className="spin" /></div>;
+  if (err) body = <div className="center" style={{ flex: 1, color: "#fff" }}>{err}</div>;
+  else if (url) {
+    if (m.kind === "image") body = <img className="viewer-img" src={url} alt={m.name} />;
+    else if (m.kind === "pdf") body = <iframe className="viewer-frame" src={url} title={m.name} />;
+    else if (["pptx", "xlsx", "docx"].includes(m.kind))
+      body = <iframe className="viewer-frame" title={m.name} src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`} />;
+    else if (m.kind === "url") {
+      const yt = youtubeEmbed(url);
+      body = <iframe className="viewer-frame" title={m.name} src={yt ?? url} allow="autoplay; encrypted-media; fullscreen" />;
+    } else body = <div className="center" style={{ flex: 1, color: "#fff" }}>No preview for this file type. Use “Open”.</div>;
+  }
+
+  return (
+    <Modal wide title={m.name} onClose={onClose}
+      foot={<>
+        {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>Some websites block previews — open them in a new tab.</span>}
+        {url && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
+        <button className="btn sm quiet" onClick={onClose}>Close</button>
+      </>}>
+      {body}
+    </Modal>
+  );
+}

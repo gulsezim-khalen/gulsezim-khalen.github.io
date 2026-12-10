@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import type { Editor } from "@tiptap/react";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import { BANDS, type Lesson, type Profile, type Task, type WritingDoc, type WritingReview } from "../lib/types";
+import CollabEditor from "../components/CollabEditor";
+import type { SupabaseYProvider } from "../lib/yprovider";
+import { HL } from "../components/RichEditor";
+import { Avatar, Deadline, Icon, Spinner, fmtDate, useToast } from "../components/ui";
+
+const CRITERIA: [keyof WritingReview, string][] = [
+  ["task_response", "Task response / achievement"], ["coherence", "Coherence & cohesion"],
+  ["lexical", "Lexical resource"], ["grammar", "Grammatical range & accuracy"],
+];
+
+export default function WritingPage() {
+  const { id } = useParams<{ id: string }>();
+  const { profile, isAdmin } = useAuth();
+  const toast = useToast();
+  const [doc, setDoc] = useState<WritingDoc | null>(null);
+  const [task, setTask] = useState<Task | null>(null);
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [student, setStudent] = useState<Profile | null>(null);
+  const [review, setReview] = useState<Partial<WritingReview>>({ feedback: "" });
+  const [missing, setMissing] = useState(false);
+  const [words, setWords] = useState(0);
+  const api = useRef<{ editor: Editor; provider: SupabaseYProvider } | null>(null);
+
+  async function load() {
+    const { data: d } = await supabase.from("writing_docs").select("*").eq("id", id).maybeSingle();
+    if (!d) { setMissing(true); return; }
+    setDoc(d as WritingDoc);
+    if (d.task_id) {
+      const { data: t } = await supabase.from("tasks").select("*").eq("id", d.task_id).single();
+      setTask(t as Task);
+      if (t) { const { data: l } = await supabase.from("lessons").select("*").eq("id", t.lesson_id).single(); setLesson(l as Lesson); }
+    }
+    const { data: r } = await supabase.from("writing_reviews").select("*").eq("doc_id", id).maybeSingle();
+    if (r) setReview(r as WritingReview);
+    if (isAdmin) { const { data: s } = await supabase.from("profiles").select("*").eq("id", d.student_id).single(); setStudent(s as Profile); }
+  }
+  useEffect(() => { load(); }, [id, isAdmin]);
+
+  if (missing) return <div className="empty"><h3>Document not found</h3><Link to="/">Back</Link></div>;
+  if (!doc || !profile) return <Spinner />;
+  const me = { name: profile.full_name || profile.username || "User", role: isAdmin ? "teacher" : "student" };
+
+  async function submit() {
+    if (!api.current) return;
+    if (task?.min_words && words < task.min_words && !confirm(`You have ${words} words — the minimum is ${task.min_words}. Submit anyway?`)) return;
+    if (!confirm("Submit for checking? You won't be able to edit after this.")) return;
+    const err = await api.current.provider.save({ status: "submitted" });
+    if (err) return toast(err.message);
+    toast("Submitted — your teacher will check it");
+    load();
+  }
+
+  async function saveReview(publish: boolean) {
+    if (!api.current) return;
+    if (publish && !review.band) return toast("Choose an overall band first");
+    await api.current.provider.save();
+    const row = {
+      doc_id: doc!.id, band: review.band ?? null, task_response: review.task_response ?? null, coherence: review.coherence ?? null,
+      lexical: review.lexical ?? null, grammar: review.grammar ?? null, feedback: review.feedback ?? "",
+      reviewed_html: api.current.editor.getHTML(), updated_at: new Date().toISOString(),
+      ...(publish ? { published: true, published_at: new Date().toISOString() } : {}),
+    };
+    const { error } = await supabase.from("writing_reviews").upsert(row);
+    if (error) return toast(error.message);
+    if (publish) {
+      await supabase.from("writing_docs").update({ status: "reviewed" }).eq("id", doc!.id);
+      if (student) await supabase.from("profiles").update({ current_band: review.band }).eq("id", student.id);
+      toast("Check published — the student can see it now");
+    } else toast("Review draft saved (not visible to the student)");
+    load();
+  }
+
+  async function reopen() {
+    if (!confirm("Return this work to the student for rewriting? Your published check will be hidden until you publish again.")) return;
+    await supabase.from("writing_docs").update({ status: "draft" }).eq("id", doc!.id);
+    await supabase.from("writing_reviews").update({ published: false }).eq("doc_id", doc!.id);
+    toast("Returned to the student"); load();
+  }
+
+  const header = (
+    <div className="page-head" style={{ marginBottom: 20 }}>
+      <div>
+        <div className="eyebrow">{lesson ? `${lesson.section} · ${lesson.title}` : "Writing notebook"}</div>
+        <h1 style={{ fontSize: 40 }}>{task?.title ?? doc.title}</h1>
+        <div className="row" style={{ marginTop: 8 }}>
+          {isAdmin && student && <span className="row" style={{ gap: 8 }}><Avatar p={student} /><b>{student.full_name || student.username}</b></span>}
+          <span className={`pill ${doc.status === "reviewed" ? "ok" : doc.status === "submitted" ? "warn" : "ghost"}`}>
+            {doc.status === "reviewed" ? "Checked" : doc.status === "submitted" ? `Submitted ${fmtDate(doc.submitted_at)}` : "Draft"}</span>
+          {lesson && doc.status === "draft" && <Deadline date={lesson.class_date} />}
+        </div>
+      </div>
+      <div className="row">
+        {lesson && <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.book} Lesson</Link>}
+        {!isAdmin && doc.status === "draft" && <button className="btn fill" onClick={submit}>{Icon.check} Submit for checking</button>}
+        {isAdmin && doc.status !== "draft" && <button className="btn quiet sm" onClick={reopen}>Return for rewrite</button>}
+      </div>
+    </div>
+  );
+
+  const instructions = task?.instructions ? (
+    <details className="card plain tight" style={{ marginBottom: 18 }} open={doc.status === "draft"}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>Task instructions{task.min_words ? ` · min ${task.min_words} words` : ""}</summary>
+      <div className="prose" style={{ marginTop: 10 }} dangerouslySetInnerHTML={{ __html: task.instructions }} />
+    </details>
+  ) : null;
+
+  // ---------------- teacher view ----------------
+  if (isAdmin) {
+    return (
+      <div>
+        {header}
+        {instructions}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 320px", gap: 24, alignItems: "start" }} className="review-grid">
+          <div>
+            <div className="legend" style={{ marginBottom: 10 }}>
+              <span><i style={{ background: HL.yellow }} />Yellow — word choice / style</span>
+              <span><i style={{ background: HL.red }} />Red — grammar / spelling errors</span>
+              <span className="muted">Select text, then click a colour in the toolbar.</span>
+            </div>
+            <CollabEditor docId={doc.id} me={me} editable highlight onReady={(a) => (api.current = a)} onWords={setWords} />
+          </div>
+          <aside className="card" style={{ position: "sticky", top: 20 }}>
+            <h3 style={{ marginBottom: 14 }}>Band score</h3>
+            <div className="stack">
+              <label className="f">Overall band
+                <select className="input" value={review.band ?? ""} onChange={(e) => setReview({ ...review, band: e.target.value ? +e.target.value : null })}>
+                  <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
+                </select></label>
+              {CRITERIA.map(([k, label]) => (
+                <label className="f" key={k}><span style={{ fontSize: 10 }}>{label}</span>
+                  <select className="input" value={(review[k] as number) ?? ""} onChange={(e) => setReview({ ...review, [k]: e.target.value ? +e.target.value : null })}>
+                    <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
+                  </select></label>
+              ))}
+              <label className="f">Comment for the student
+                <textarea className="input" style={{ minHeight: 140 }} value={review.feedback ?? ""} onChange={(e) => setReview({ ...review, feedback: e.target.value })} /></label>
+              <button className="btn quiet sm" onClick={() => saveReview(false)}>Save draft</button>
+              <button className="btn fill" onClick={() => saveReview(true)}>{review.published ? "Update published check" : "Publish check"}</button>
+              <p className="muted small">{review.published ? `Published ${fmtDate(review.published_at ?? null)}. The student sees the highlights, band and comment.` : "Nothing is visible to the student until you publish."}</p>
+            </div>
+          </aside>
+        </div>
+        <style>{`@media (max-width:1000px){.review-grid{grid-template-columns:1fr!important}}`}</style>
+      </div>
+    );
+  }
+
+  // ---------------- student view ----------------
+  if (doc.status === "draft") {
+    return (
+      <div>
+        {header}
+        {instructions}
+        <CollabEditor docId={doc.id} me={me} editable onReady={(a) => (api.current = a)} onWords={setWords} />
+        <p className="muted small" style={{ marginTop: 10, textAlign: "center" }}>Saved automatically. Your teacher can see your writing live.</p>
+      </div>
+    );
+  }
+  if (doc.status === "submitted" || !review.published) {
+    return (
+      <div>
+        {header}
+        <div className="note" style={{ marginBottom: 18 }}>Submitted. Your teacher will check it — the band score and corrections will appear here.</div>
+        <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: doc.submitted_html || doc.content_html }} /></div>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {header}
+      <div className="card" style={{ marginBottom: 22 }}>
+        <div className="row" style={{ gap: 22, alignItems: "flex-start" }}>
+          <div className="band">{review.band?.toFixed(1)}</div>
+          <div className="stack" style={{ flex: 1, gap: 10 }}>
+            <div className="row" style={{ gap: 8 }}>
+              {CRITERIA.filter(([k]) => review[k] != null).map(([k, label]) => <span key={k} className="pill ghost">{label}: {(review[k] as number).toFixed(1)}</span>)}
+            </div>
+            {review.feedback && <div className="prose" style={{ whiteSpace: "pre-wrap" }}>{review.feedback}</div>}
+          </div>
+        </div>
+      </div>
+      <div className="legend" style={{ marginBottom: 10 }}>
+        <span><i style={{ background: HL.yellow }} />Word choice / style</span>
+        <span><i style={{ background: HL.red }} />Errors to fix</span>
+      </div>
+      <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: review.reviewed_html || doc.content_html }} /></div>
+    </div>
+  );
+}

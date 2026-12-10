@@ -1,0 +1,280 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, type Task, type TaskKind } from "../lib/types";
+import RichEditor from "../components/RichEditor";
+import MaterialPicker from "../components/MaterialPicker";
+import FileViewer from "../components/FileViewer";
+import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
+
+type DraftTask = Omit<Task, "id" | "lesson_id"> & { id?: string; key: string };
+type DraftLink = Omit<LessonLink, "id" | "lesson_id"> & { id?: string; key: string };
+const key = () => Math.random().toString(36).slice(2);
+
+const toLocal = (d: string | null) => {
+  if (!d) return "";
+  const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset());
+  return x.toISOString().slice(0, 16);
+};
+
+const KIND_LABEL: Record<TaskKind, string> = {
+  writing: "Writing in live editor",
+  questions: "Questions to answer",
+  check: "Mark as done (watch / read / practise)",
+};
+
+export default function LessonEditor() {
+  const { id } = useParams<{ id: string }>();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [links, setLinks] = useState<DraftLink[]>([]);
+  const [tasks, setTasks] = useState<DraftTask[]>([]);
+  const [mats, setMats] = useState<Material[]>([]);
+  const [students, setStudents] = useState<Profile[]>([]);
+  const [access, setAccess] = useState<Set<string>>(new Set());
+  const [grantMats, setGrantMats] = useState(true);
+  const [removedTasks, setRemovedTasks] = useState<string[]>([]);
+  const [removedLinks, setRemovedLinks] = useState<string[]>([]);
+  const [picker, setPicker] = useState(false);
+  const [view, setView] = useState<Material | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const [l, ln, t, lm, st, la] = await Promise.all([
+        supabase.from("lessons").select("*").eq("id", id).single(),
+        supabase.from("lesson_links").select("*").eq("lesson_id", id).order("position"),
+        supabase.from("tasks").select("*").eq("lesson_id", id).order("position"),
+        supabase.from("lesson_materials").select("position, materials(*)").eq("lesson_id", id).order("position"),
+        supabase.from("profiles").select("*").eq("role", "student").order("full_name"),
+        supabase.from("lesson_access").select("student_id").eq("lesson_id", id),
+      ]);
+      if (l.error) { toast("Lesson not found"); nav("/lessons"); return; }
+      setLesson(l.data as Lesson);
+      setLinks((ln.data ?? []).map((x: any) => ({ ...x, key: key() })));
+      setTasks((t.data ?? []).map((x: any) => ({ ...x, key: key() })));
+      setMats((lm.data ?? []).map((x: any) => x.materials).filter(Boolean));
+      setStudents((st.data ?? []) as Profile[]);
+      setAccess(new Set((la.data ?? []).map((x: any) => x.student_id)));
+    })();
+  }, [id]);
+
+  const upd = <K extends keyof Lesson>(k: K, v: Lesson[K]) => { setLesson((l) => l && { ...l, [k]: v }); setDirty(true); };
+  const updTask = (k: string, patch: Partial<DraftTask>) => { setTasks((ts) => ts.map((t) => (t.key === k ? { ...t, ...patch } : t))); setDirty(true); };
+  const move = <T,>(arr: T[], i: number, d: number) => { const a = [...arr]; const j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; };
+
+  async function save() {
+    if (!lesson) return;
+    setSaving(true);
+    try {
+      const { error: e1 } = await supabase.from("lessons").update({
+        section: lesson.section, title: lesson.title, topic: lesson.topic, summary: lesson.summary,
+        body: lesson.body, class_date: lesson.class_date, updated_at: new Date().toISOString(),
+      }).eq("id", lesson.id);
+      if (e1) throw e1;
+      if (removedTasks.length) await supabase.from("tasks").delete().in("id", removedTasks);
+      if (removedLinks.length) await supabase.from("lesson_links").delete().in("id", removedLinks);
+      for (const [i, t] of tasks.entries()) {
+        const row = { lesson_id: lesson.id, kind: t.kind, title: t.title, instructions: t.instructions,
+          questions: t.questions.filter((q) => q.trim()), min_words: t.min_words, position: i };
+        const r = t.id ? await supabase.from("tasks").update(row).eq("id", t.id) : await supabase.from("tasks").insert(row).select().single();
+        if (r.error) throw r.error;
+        if (!t.id && r.data) t.id = (r.data as Task).id;
+      }
+      for (const [i, l] of links.entries()) {
+        if (!l.url.trim()) continue;
+        const row = { lesson_id: lesson.id, title: l.title, url: l.url.trim(), position: i };
+        const r = l.id ? await supabase.from("lesson_links").update(row).eq("id", l.id) : await supabase.from("lesson_links").insert(row).select().single();
+        if (r.error) throw r.error;
+        if (!l.id && r.data) l.id = (r.data as LessonLink).id;
+      }
+      await supabase.from("lesson_materials").delete().eq("lesson_id", lesson.id);
+      if (mats.length) await supabase.from("lesson_materials").insert(mats.map((m, i) => ({ lesson_id: lesson.id, material_id: m.id, position: i })));
+      // access
+      await supabase.from("lesson_access").delete().eq("lesson_id", lesson.id).not("student_id", "in", `(${[...access].join(",") || "00000000-0000-0000-0000-000000000000"})`);
+      if (access.size) {
+        await supabase.from("lesson_access").upsert([...access].map((s) => ({ student_id: s, lesson_id: lesson.id })), { ignoreDuplicates: true });
+        if (grantMats && mats.length)
+          await supabase.from("material_access").upsert([...access].flatMap((s) => mats.map((m) => ({ student_id: s, material_id: m.id }))), { ignoreDuplicates: true });
+      }
+      setTasks([...tasks]); setLinks([...links]); setRemovedTasks([]); setRemovedLinks([]); setDirty(false);
+      toast("Lesson saved");
+    } catch (e: any) { toast(e.message ?? "Could not save"); }
+    setSaving(false);
+  }
+
+  async function duplicate() {
+    if (!lesson) return;
+    const { data, error } = await supabase.from("lessons").insert({
+      section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, summary: lesson.summary, body: lesson.body,
+    }).select().single();
+    if (error || !data) return toast(error?.message ?? "Error");
+    if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i })));
+    if (links.length) await supabase.from("lesson_links").insert(links.filter((l) => l.url).map((l, i) => ({ lesson_id: data.id, title: l.title, url: l.url, position: i })));
+    if (mats.length) await supabase.from("lesson_materials").insert(mats.map((m, i) => ({ lesson_id: data.id, material_id: m.id, position: i })));
+    toast("Copy created — set its date and students");
+    nav(`/lessons/${data.id}/edit`);
+  }
+
+  async function remove() {
+    if (!lesson || !confirm(`Delete “${lesson.title}”? Students' answers for it will be deleted too.`)) return;
+    await supabase.from("lessons").delete().eq("id", lesson.id);
+    nav("/lessons");
+  }
+
+  if (!lesson) return <Spinner />;
+  return (
+    <div className="stack lg" style={{ maxWidth: 980 }}>
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <div>
+          <div className="eyebrow">Lesson builder</div>
+          <h1>{lesson.title || "Untitled"}</h1>
+        </div>
+        <div className="row">
+          <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
+          <button className="btn quiet sm" onClick={duplicate}>{Icon.copy} Duplicate</button>
+          <button className="btn danger sm" onClick={remove}>{Icon.trash} Delete</button>
+          <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save changes" : "Saved"}</button>
+        </div>
+      </div>
+
+      {/* 1. basics */}
+      <div className="card">
+        <div className="step-label"><i>01</i><h3>About the lesson</h3></div>
+        <div className="grid g2">
+          <label className="f">Section
+            <select className="input" value={lesson.section} onChange={(e) => upd("section", e.target.value as Lesson["section"])}>
+              {SECTIONS.map((s) => <option key={s}>{s}</option>)}
+            </select></label>
+          <label className="f">Class date & time<span className="hint">Homework is due before this moment</span>
+            <input className="input" type="datetime-local" value={toLocal(lesson.class_date)} onChange={(e) => upd("class_date", e.target.value ? new Date(e.target.value).toISOString() : null)} /></label>
+          <label className="f">Title<input className="input" value={lesson.title} onChange={(e) => upd("title", e.target.value)} /></label>
+          <label className="f">Topic<input className="input" placeholder="e.g. Hometown, Environment, Task 1 line graphs" value={lesson.topic ?? ""} onChange={(e) => upd("topic", e.target.value)} /></label>
+        </div>
+        <label className="f" style={{ marginTop: 16 }}>Short summary<span className="hint">One or two lines shown at the top of the lesson</span>
+          <textarea className="input" style={{ minHeight: 60 }} value={lesson.summary ?? ""} onChange={(e) => upd("summary", e.target.value)} /></label>
+      </div>
+
+      {/* 2. before class */}
+      <div className="card">
+        <div className="step-label"><i>02</i><h3>Before class — study notes</h3></div>
+        <p className="muted small" style={{ marginBottom: 12 }}>What students read and learn at home before the lesson (flipped classroom).</p>
+        <RichEditor value={lesson.body ?? ""} onChange={(v) => upd("body", v)} placeholder="Explain the topic, add vocabulary, model answers, tips…" />
+      </div>
+
+      {/* 3. materials & links */}
+      <div className="card">
+        <div className="step-label"><i>03</i><h3>Materials & links</h3><span className="spacer" />
+          <button className="btn sm" onClick={() => setPicker(true)}>{Icon.folder} From library</button></div>
+        <div className="list" style={{ marginBottom: 14 }}>
+          {mats.length === 0 && <div className="muted small">No files attached.</div>}
+          {mats.map((m, i) => (
+            <div key={m.id}>
+              <FileIcon kind={m.kind} />
+              <span className="grow"><b>{m.name}</b></span>
+              <button className="icon-btn" onClick={() => setView(m)}>{Icon.eye}</button>
+              <button className="icon-btn" onClick={() => { setMats(move(mats, i, -1)); setDirty(true); }}>{Icon.up}</button>
+              <button className="icon-btn" onClick={() => { setMats(move(mats, i, 1)); setDirty(true); }}>{Icon.down}</button>
+              <button className="icon-btn danger" onClick={() => { setMats(mats.filter((x) => x.id !== m.id)); setDirty(true); }}>{Icon.x}</button>
+            </div>
+          ))}
+        </div>
+        <div className="stack" style={{ gap: 8 }}>
+          {links.map((l, i) => (
+            <div className="row" key={l.key}>
+              <input className="input" style={{ flex: 1 }} placeholder="Title (e.g. Wordwall game)" value={l.title}
+                onChange={(e) => { setLinks(links.map((x) => x.key === l.key ? { ...x, title: e.target.value } : x)); setDirty(true); }} />
+              <input className="input" style={{ flex: 2 }} placeholder="https://…" value={l.url}
+                onChange={(e) => { setLinks(links.map((x) => x.key === l.key ? { ...x, url: e.target.value } : x)); setDirty(true); }} />
+              <button className="icon-btn" onClick={() => setLinks(move(links, i, -1))}>{Icon.up}</button>
+              <button className="icon-btn danger" onClick={() => { if (l.id) setRemovedLinks([...removedLinks, l.id]); setLinks(links.filter((x) => x.key !== l.key)); setDirty(true); }}>{Icon.x}</button>
+            </div>
+          ))}
+          <div><button className="btn quiet sm" onClick={() => setLinks([...links, { key: key(), title: "", url: "", position: links.length }])}>{Icon.link} Add link</button></div>
+        </div>
+      </div>
+
+      {/* 4. homework */}
+      <div className="card">
+        <div className="step-label"><i>04</i><h3>Homework — due before class</h3></div>
+        <div className="stack">
+          {tasks.length === 0 && <div className="muted small">No tasks yet. Add one below.</div>}
+          {tasks.map((t, i) => (
+            <div className="task" key={t.key}>
+              <div className="row" style={{ marginBottom: 12 }}>
+                <span className="pill">Task {i + 1}</span>
+                <select className="input" style={{ width: "auto" }} value={t.kind} onChange={(e) => updTask(t.key, { kind: e.target.value as TaskKind })}>
+                  {(Object.keys(KIND_LABEL) as TaskKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+                </select>
+                <span className="spacer" />
+                <button className="icon-btn" onClick={() => { setTasks(move(tasks, i, -1)); setDirty(true); }}>{Icon.up}</button>
+                <button className="icon-btn" onClick={() => { setTasks(move(tasks, i, 1)); setDirty(true); }}>{Icon.down}</button>
+                <button className="icon-btn danger" onClick={() => { if (t.id) setRemovedTasks([...removedTasks, t.id]); setTasks(tasks.filter((x) => x.key !== t.key)); setDirty(true); }}>{Icon.trash}</button>
+              </div>
+              <div className="stack">
+                <label className="f">Task title<input className="input" value={t.title} onChange={(e) => updTask(t.key, { title: e.target.value })} /></label>
+                <div className="f" style={{ display: "flex", flexDirection: "column", gap: 6 }}><span className="f" style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Instructions</span>
+                  <RichEditor value={t.instructions ?? ""} onChange={(v) => updTask(t.key, { instructions: v })} placeholder="What exactly should the student do?" /></div>
+                {t.kind === "writing" && (
+                  <label className="f" style={{ maxWidth: 220 }}>Minimum words<input className="input" type="number" min={0} value={t.min_words ?? ""} onChange={(e) => updTask(t.key, { min_words: e.target.value ? +e.target.value : null })} /></label>
+                )}
+                {t.kind === "questions" && (
+                  <div className="stack" style={{ gap: 8 }}>
+                    {t.questions.map((q, qi) => (
+                      <div className="row" key={qi}>
+                        <span className="muted small" style={{ width: 22 }}>{qi + 1}.</span>
+                        <input className="input" style={{ flex: 1 }} value={q} onChange={(e) => updTask(t.key, { questions: t.questions.map((x, j) => (j === qi ? e.target.value : x)) })} />
+                        <button className="icon-btn danger" onClick={() => updTask(t.key, { questions: t.questions.filter((_, j) => j !== qi) })}>{Icon.x}</button>
+                      </div>
+                    ))}
+                    <div><button className="btn quiet sm" onClick={() => updTask(t.key, { questions: [...t.questions, ""] })}>{Icon.plus} Add question</button></div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+          <div className="row">
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing task", instructions: "", questions: [], min_words: 250, position: tasks.length }]); setDirty(true); }}>{Icon.pen} Writing task</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "questions", title: "Answer the questions", instructions: "", questions: [""], min_words: null, position: tasks.length }]); setDirty(true); }}>{Icon.plus} Questions</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "check", title: "Watch / read before class", instructions: "", questions: [], min_words: null, position: tasks.length }]); setDirty(true); }}>{Icon.check} Checklist item</button>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. access */}
+      <div className="card">
+        <div className="step-label"><i>05</i><h3>Who can see this lesson</h3></div>
+        {students.length === 0 ? <div className="muted small">No students yet — create them on the <Link to="/students">Students</Link> page.</div> : (
+          <>
+            <div className="grid g3" style={{ gap: 6 }}>
+              {students.map((s) => (
+                <label key={s.id} className={`check ${access.has(s.id) ? "on" : ""}`}>
+                  <input type="checkbox" checked={access.has(s.id)} onChange={() => { const a = new Set(access); a.has(s.id) ? a.delete(s.id) : a.add(s.id); setAccess(a); setDirty(true); }} />
+                  <Avatar p={s} /> <span>{s.full_name || s.username}</span>
+                </label>
+              ))}
+            </div>
+            <label className="check" style={{ marginTop: 10 }}>
+              <input type="checkbox" checked={grantMats} onChange={(e) => setGrantMats(e.target.checked)} />
+              <span className="small">Also open this lesson's attached files to these students</span>
+            </label>
+          </>
+        )}
+      </div>
+
+      <div className="row" style={{ justifyContent: "flex-end" }}>
+        <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save lesson"}</button>
+      </div>
+
+      {picker && <MaterialPicker selected={mats.map((m) => m.id)} onClose={() => setPicker(false)}
+        onSave={async (ids) => {
+          const { data } = await supabase.from("materials").select("*").in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+          const byId = new Map((data ?? []).map((m: any) => [m.id, m]));
+          setMats(ids.map((i) => byId.get(i)).filter(Boolean) as Material[]); setDirty(true); setPicker(false);
+        }} />}
+      {view && <FileViewer m={view} onClose={() => setView(null)} />}
+    </div>
+  );
+}

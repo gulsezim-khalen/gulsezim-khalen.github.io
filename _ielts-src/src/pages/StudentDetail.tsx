@@ -1,0 +1,199 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { supabase, callAdmin } from "../lib/supabase";
+import { SECTIONS, type Lesson, type Material, type Profile, type Task, type WritingDoc } from "../lib/types";
+import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+import { genPassword } from "./Students";
+
+export default function StudentDetail() {
+  const { id } = useParams<{ id: string }>();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [s, setS] = useState<Profile | null>(null);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [mats, setMats] = useState<Material[]>([]);
+  const [lessonMats, setLessonMats] = useState<Record<string, string[]>>({});
+  const [la, setLa] = useState<Set<string>>(new Set());
+  const [ma, setMa] = useState<Set<string>>(new Set());
+  const [work, setWork] = useState<StudentWork | null>(null);
+  const [tab, setTab] = useState<"access" | "work">("access");
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pw, setPw] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const [p, l, t, m, lm, a1, a2] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", id).single(),
+        supabase.from("lessons").select("*").order("class_date", { ascending: false, nullsFirst: true }),
+        supabase.from("tasks").select("*"),
+        supabase.from("materials").select("*").order("folder").order("name"),
+        supabase.from("lesson_materials").select("lesson_id,material_id"),
+        supabase.from("lesson_access").select("lesson_id").eq("student_id", id),
+        supabase.from("material_access").select("material_id").eq("student_id", id),
+      ]);
+      setS(p.data as Profile);
+      setLessons((l.data ?? []) as Lesson[]);
+      setTasks((t.data ?? []) as Task[]);
+      setMats((m.data ?? []) as Material[]);
+      const lmm: Record<string, string[]> = {};
+      (lm.data ?? []).forEach((x: any) => (lmm[x.lesson_id] ??= []).push(x.material_id));
+      setLessonMats(lmm);
+      setLa(new Set((a1.data ?? []).map((x: any) => x.lesson_id)));
+      setMa(new Set((a2.data ?? []).map((x: any) => x.material_id)));
+      setWork(await loadWork(id!));
+    })();
+  }, [id]);
+
+  const toggle = (set: Set<string>, fn: (s: Set<string>) => void, k: string, on?: boolean) => {
+    const n = new Set(set); (on ?? !n.has(k)) ? n.add(k) : n.delete(k); fn(n); setDirty(true);
+  };
+
+  async function saveAccess() {
+    setSaving(true);
+    try {
+      const none = "00000000-0000-0000-0000-000000000000";
+      await supabase.from("lesson_access").delete().eq("student_id", id).not("lesson_id", "in", `(${[...la].join(",") || none})`);
+      if (la.size) await supabase.from("lesson_access").upsert([...la].map((l) => ({ student_id: id, lesson_id: l })), { ignoreDuplicates: true });
+      await supabase.from("material_access").delete().eq("student_id", id).not("material_id", "in", `(${[...ma].join(",") || none})`);
+      if (ma.size) await supabase.from("material_access").upsert([...ma].map((m) => ({ student_id: id, material_id: m })), { ignoreDuplicates: true });
+      setDirty(false); toast("Access saved");
+    } catch (e: any) { toast(e.message); }
+    setSaving(false);
+  }
+
+  if (!s || !work) return <Spinner />;
+  const docs = work.docs as WritingDoc[];
+  const notebook = docs.find((d) => !d.task_id);
+  const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
+
+  return (
+    <div style={{ maxWidth: 1060 }}>
+      <Link to="/students" className="small">← All students</Link>
+      <div className="page-head" style={{ marginTop: 10 }}>
+        <div className="row" style={{ gap: 20 }}>
+          <Avatar p={s} lg />
+          <div>
+            <div className="eyebrow">Student</div>
+            <h1 style={{ margin: "6px 0" }}>{s.full_name || s.username}</h1>
+            <div className="row muted small"><span>Login: <b>{s.username}</b></span>
+              {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
+              {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
+          </div>
+        </div>
+        <div className="row">
+          {notebook && <Link className="btn sm" to={`/writing/${notebook.id}`}>{Icon.pen} Writing notebook</Link>}
+          <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>
+          <button className="btn danger sm" onClick={async () => {
+            if (!confirm(`Delete ${s.full_name || s.username}? Their login and all their work will be removed.`)) return;
+            try { await callAdmin("delete_student", { student_id: s.id }); nav("/students"); } catch (e: any) { toast(e.message); }
+          }}>{Icon.trash}</button>
+        </div>
+      </div>
+
+      <div className="row between" style={{ marginBottom: 20 }}>
+        <div className="tabs">
+          <button className={tab === "access" ? "on" : ""} onClick={() => setTab("access")}>Access</button>
+          <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Work & progress</button>
+        </div>
+        {tab === "access" && <button className="btn fill" disabled={!dirty || saving} onClick={saveAccess}>{saving ? "Saving…" : dirty ? "Save access" : "Saved"}</button>}
+      </div>
+
+      {tab === "access" ? (
+        <div className="grid g2" style={{ alignItems: "start" }}>
+          <div className="card">
+            <h3 style={{ marginBottom: 4 }}>Lessons</h3>
+            <p className="muted small" style={{ marginBottom: 14 }}>Ticked lessons appear in the student's sections.</p>
+            {SECTIONS.map((sec) => {
+              const ls = lessons.filter((l) => l.section === sec);
+              if (!ls.length) return null;
+              const all = ls.every((l) => la.has(l.id));
+              return (
+                <div key={sec} style={{ marginBottom: 14 }}>
+                  <div className="row between" style={{ marginBottom: 4 }}>
+                    <SectionPill s={sec} />
+                    <button className="btn quiet sm" onClick={() => { const n = new Set(la); ls.forEach((l) => (all ? n.delete(l.id) : n.add(l.id))); setLa(n); setDirty(true); }}>{all ? "Untick all" : "Tick all"}</button>
+                  </div>
+                  {ls.map((l) => (
+                    <label key={l.id} className={`check ${la.has(l.id) ? "on" : ""}`}>
+                      <input type="checkbox" checked={la.has(l.id)} onChange={(e) => {
+                        toggle(la, setLa, l.id);
+                        // opening a lesson also opens its attached files
+                        if (e.target.checked && lessonMats[l.id]?.length) { const n = new Set(ma); lessonMats[l.id].forEach((m) => n.add(m)); setMa(n); }
+                      }} />
+                      <span style={{ flex: 1 }}>{l.title}</span><span className="muted small">{fmtDate(l.class_date, false)}</span>
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
+            {!lessons.length && <p className="muted small">No lessons yet.</p>}
+          </div>
+          <div className="card">
+            <h3 style={{ marginBottom: 4 }}>Files & links</h3>
+            <p className="muted small" style={{ marginBottom: 14 }}>Only ticked materials can be opened by the student — also inside lessons.</p>
+            {folders.map((fo) => {
+              const ms = mats.filter((m) => (m.folder || "") === fo);
+              return (
+                <div key={fo} style={{ marginBottom: 14 }}>
+                  {folders.length > 1 && <div className="eyebrow" style={{ margin: "6px 0" }}>{fo || "Unsorted"}</div>}
+                  {ms.map((m) => (
+                    <label key={m.id} className={`check ${ma.has(m.id) ? "on" : ""}`}>
+                      <input type="checkbox" checked={ma.has(m.id)} onChange={() => toggle(ma, setMa, m.id)} />
+                      <FileIcon kind={m.kind} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</span>
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
+            {!mats.length && <p className="muted small">The library is empty.</p>}
+          </div>
+        </div>
+      ) : (
+        <div className="stack lg">
+          <div className="list">
+            {lessons.filter((l) => la.has(l.id)).map((l) => {
+              const lt = tasks.filter((t) => t.lesson_id === l.id);
+              const pr = lessonProgress(lt, work);
+              return (
+                <Link key={l.id} to={`/lessons/${l.id}`}>
+                  <SectionPill s={l.section} />
+                  <span className="grow"><b>{l.title}</b><span className="muted small">Class {fmtDate(l.class_date)}</span></span>
+                  <div style={{ width: 140 }}><div className="progress"><i style={{ width: `${pr.total ? (pr.done / pr.total) * 100 : 0}%` }} /></div></div>
+                  <span className="small muted" style={{ width: 70, textAlign: "right" }}>{pr.done}/{pr.total} tasks</span>
+                </Link>
+              );
+            })}
+            {!la.size && <div className="muted">No lessons opened yet.</div>}
+          </div>
+          <div>
+            <h2>Writing</h2>
+            <div className="list">
+              {docs.map((d) => (
+                <Link key={d.id} to={`/writing/${d.id}`}>
+                  {Icon.pen}
+                  <span className="grow"><b>{d.task_id ? tasks.find((t) => t.id === d.task_id)?.title ?? d.title : "Writing notebook"}</b>
+                    <span className="muted small">{d.word_count} words · updated {fmtDate(d.updated_at)}</span></span>
+                  <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "submitted" ? "To check" : d.status === "reviewed" ? "Checked" : "Draft"}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pw !== null && (
+        <Modal title="Set a new password" onClose={() => setPw(null)}
+          foot={<><button className="btn quiet sm" onClick={() => setPw(null)}>Cancel</button>
+            <button className="btn fill sm" onClick={async () => {
+              try { await callAdmin("set_password", { student_id: s.id, password: pw }); navigator.clipboard?.writeText(`Login: ${s.username}\nPassword: ${pw}`); toast("Password changed and copied"); setPw(null); }
+              catch (e: any) { toast(e.message); }
+            }}>Save password</button></>}>
+          <label className="f">New password for {s.username}<input className="input" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        </Modal>
+      )}
+    </div>
+  );
+}

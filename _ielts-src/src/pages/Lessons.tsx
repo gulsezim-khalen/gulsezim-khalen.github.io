@@ -1,0 +1,89 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import { SECTIONS, type Lesson, type Task, type Section } from "../lib/types";
+import { Deadline, Empty, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+
+const intro: Record<Section, string> = {
+  Writing: "Task 1 reports and Task 2 essays — plan, draft and get band feedback.",
+  Speaking: "Parts 1–3: ideas, vocabulary and fluent answers before we meet.",
+  Listening: "Recordings, note-taking and question types to practise at home.",
+  Reading: "Passages, skimming and scanning strategies, question practice.",
+};
+
+export default function Lessons() {
+  const { section } = useParams<{ section?: Section }>();
+  const { isAdmin, profile } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [lessons, setLessons] = useState<Lesson[] | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [work, setWork] = useState<StudentWork | null>(null);
+  const [filter, setFilter] = useState<Section | "All">(section ?? "All");
+  useEffect(() => setFilter(section ?? "All"), [section]);
+
+  useEffect(() => {
+    (async () => {
+      const [l, t] = await Promise.all([
+        supabase.from("lessons").select("*").order("class_date", { ascending: false, nullsFirst: true }),
+        supabase.from("tasks").select("*"),
+      ]);
+      setLessons((l.data ?? []) as Lesson[]);
+      setTasks((t.data ?? []) as Task[]);
+      if (!isAdmin && profile) setWork(await loadWork(profile.id));
+    })();
+  }, [isAdmin, profile]);
+
+  async function create(sec: Section) {
+    const { data, error } = await supabase.from("lessons").insert({ section: sec, title: `New ${sec} lesson` }).select().single();
+    if (error) return toast(error.message);
+    nav(`/lessons/${data.id}/edit`);
+  }
+
+  if (!lessons) return <Spinner />;
+  const shown = lessons.filter((l) => filter === "All" || l.section === filter);
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">{section ? "Section" : "Lesson library"}</div>
+          <h1>{section ? <>{section} <em>lessons</em></> : <>All <em>lessons</em></>}</h1>
+          <p className="lede">{section ? intro[section] : "Every lesson follows one format: before-class study, materials, homework — then we meet."}</p>
+        </div>
+        {isAdmin && <button className="btn fill" onClick={() => create(filter === "All" ? "Writing" : filter)}>{Icon.plus} New lesson</button>}
+      </div>
+      {!section && (
+        <div className="tabs" style={{ marginBottom: 24 }}>
+          {(["All", ...SECTIONS] as const).map((s) => <button key={s} className={filter === s ? "on" : ""} onClick={() => setFilter(s)}>{s}</button>)}
+        </div>
+      )}
+      {shown.length === 0 ? (
+        <Empty title={isAdmin ? "No lessons yet" : "Nothing here yet"}>
+          {isAdmin ? <p>Create the first lesson — it takes a minute.</p> : <p>Your teacher will open lessons for you here.</p>}
+        </Empty>
+      ) : (
+        <div className="grid g3">
+          {shown.map((l) => {
+            const lt = tasks.filter((t) => t.lesson_id === l.id);
+            const pr = work ? lessonProgress(lt, work) : null;
+            const done = !!pr && pr.total > 0 && pr.done === pr.total;
+            return (
+              <Link key={l.id} to={isAdmin ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`} className="lesson-card">
+                <div className="row between"><SectionPill s={l.section} />{!isAdmin && <Deadline date={l.class_date} done={done} />}</div>
+                <h3>{l.title}</h3>
+                {l.topic && <div className="muted small">{l.topic}</div>}
+                {pr && pr.total > 0 && <div className="progress" title={`${pr.done}/${pr.total} tasks`}><i style={{ width: `${(pr.done / pr.total) * 100}%` }} /></div>}
+                <div className="meta">
+                  <span className="pill ghost">{Icon.clock} {fmtDate(l.class_date)}</span>
+                  <span className="muted small">{lt.length} task{lt.length === 1 ? "" : "s"}</span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

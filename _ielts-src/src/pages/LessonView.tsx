@@ -1,0 +1,200 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import type { Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
+import FileViewer from "../components/FileViewer";
+import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+
+export default function LessonView() {
+  const { id } = useParams<{ id: string }>();
+  const { profile, isAdmin } = useAuth();
+  const nav = useNavigate();
+  const toast = useToast();
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [links, setLinks] = useState<LessonLink[]>([]);
+  const [mats, setMats] = useState<Material[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [answers, setAnswers] = useState<Record<string, TaskAnswer>>({});
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
+  const [docs, setDocs] = useState<Record<string, WritingDoc>>({});
+  const [view, setView] = useState<Material | null>(null);
+  const [missing, setMissing] = useState(false);
+
+  async function load() {
+    const { data: l } = await supabase.from("lessons").select("*").eq("id", id).maybeSingle();
+    if (!l) { setMissing(true); return; }
+    const [ln, lm, t] = await Promise.all([
+      supabase.from("lesson_links").select("*").eq("lesson_id", id).order("position"),
+      supabase.from("lesson_materials").select("position, materials(*)").eq("lesson_id", id).order("position"),
+      supabase.from("tasks").select("*").eq("lesson_id", id).order("position"),
+    ]);
+    setLesson(l as Lesson);
+    setLinks((ln.data ?? []) as LessonLink[]);
+    setMats((lm.data ?? []).map((x: any) => x.materials).filter(Boolean));
+    const ts = (t.data ?? []) as Task[];
+    setTasks(ts);
+    if (!isAdmin && profile && ts.length) {
+      const ids = ts.map((x) => x.id);
+      const [a, d] = await Promise.all([
+        supabase.from("task_answers").select("*").eq("student_id", profile.id).in("task_id", ids),
+        supabase.from("writing_docs").select("id,task_id,status,word_count,submitted_at").eq("student_id", profile.id).in("task_id", ids),
+      ]);
+      const am: Record<string, TaskAnswer> = {};
+      (a.data ?? []).forEach((x: any) => (am[x.task_id] = x));
+      setAnswers(am);
+      const dm: Record<string, WritingDoc> = {};
+      (d.data ?? []).forEach((x: any) => (dm[x.task_id] = x));
+      setDocs(dm);
+      const aIds = (a.data ?? []).map((x: any) => x.id);
+      if (aIds.length) {
+        const { data: r } = await supabase.from("answer_reviews").select("answer_id,feedback").in("answer_id", aIds);
+        const fm: Record<string, string> = {};
+        (r ?? []).forEach((x: any) => { const ans = (a.data ?? []).find((y: any) => y.id === x.answer_id); if (ans) fm[ans.task_id] = x.feedback; });
+        setFeedback(fm);
+      }
+    }
+  }
+  useEffect(() => { load(); }, [id, profile?.id]);
+
+  async function openWriting(t: Task) {
+    if (isAdmin) return toast("Students write here. Open a student's work from “To review”.");
+    let doc = docs[t.id];
+    if (!doc) {
+      const { data, error } = await supabase.from("writing_docs").insert({ student_id: profile!.id, task_id: t.id, title: t.title }).select().single();
+      if (error) {
+        const { data: ex } = await supabase.from("writing_docs").select("*").eq("student_id", profile!.id).eq("task_id", t.id).single();
+        if (!ex) return toast(error.message);
+        doc = ex as WritingDoc;
+      } else doc = data as WritingDoc;
+    }
+    nav(`/writing/${doc.id}`);
+  }
+
+  async function saveAnswer(t: Task, patch: Partial<TaskAnswer>) {
+    const cur = answers[t.id];
+    const row = { task_id: t.id, student_id: profile!.id, answers: cur?.answers ?? [], done: cur?.done ?? false, submitted_at: cur?.submitted_at ?? null, ...patch };
+    const { data, error } = await supabase.from("task_answers").upsert(row, { onConflict: "task_id,student_id" }).select().single();
+    if (error) return toast(error.message);
+    setAnswers({ ...answers, [t.id]: data as TaskAnswer });
+    return true;
+  }
+
+  if (missing) return <div className="empty"><h3>This lesson isn't open for you yet</h3><p>Your teacher will give you access.</p><Link to="/">Back</Link></div>;
+  if (!lesson) return <Spinner />;
+  const allDone = tasks.length > 0 && tasks.every((t) =>
+    t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" ? answers[t.id]?.done : answers[t.id]?.submitted_at);
+
+  return (
+    <div style={{ maxWidth: 940 }}>
+      <div className="lesson-hero">
+        <div className="row between">
+          <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
+          {isAdmin ? <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link> : <Deadline date={lesson.class_date} done={allDone} />}
+        </div>
+        <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>
+        {lesson.summary && <p className="lede">{lesson.summary}</p>}
+        <div className="row" style={{ marginTop: 16 }}>
+          <span className="pill ghost">{Icon.clock} Class: {fmtDate(lesson.class_date)}</span>
+          {tasks.length > 0 && <span className="muted small">Complete all homework before class starts.</span>}
+        </div>
+      </div>
+
+      <div className="stack lg">
+        {lesson.body && (
+          <section className="card plain">
+            <div className="step-label"><i>01</i><h3>Study before class</h3></div>
+            <div className="prose" dangerouslySetInnerHTML={{ __html: lesson.body }} />
+          </section>
+        )}
+
+        {(mats.length > 0 || links.length > 0) && (
+          <section className="card plain">
+            <div className="step-label"><i>02</i><h3>Materials</h3></div>
+            <div className="list">
+              {mats.map((m) => (
+                <a key={m.id} href="#" onClick={(e) => { e.preventDefault(); setView(m); }}>
+                  <FileIcon kind={m.kind} /><span className="grow"><b>{m.name}</b><span className="muted small">Click to view</span></span>{Icon.eye}
+                </a>
+              ))}
+              {links.map((l) => (
+                <a key={l.id} href={l.url} target="_blank" rel="noreferrer">
+                  <FileIcon kind="url" /><span className="grow"><b>{l.title || l.url}</b><span className="muted small">{l.url}</span></span>{Icon.ext}
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {tasks.length > 0 && (
+          <section>
+            <div className="step-label"><i>03</i><h3>Homework</h3></div>
+            {tasks.map((t, i) => {
+              const a = answers[t.id];
+              const d = docs[t.id];
+              return (
+                <div className="task" key={t.id}>
+                  <div className="row between" style={{ marginBottom: 8 }}>
+                    <div className="row"><span className="pill">Task {i + 1}</span><h3>{t.title}</h3></div>
+                    {!isAdmin && (t.kind === "writing"
+                      ? <span className={`pill ${d?.status === "reviewed" ? "ok" : d?.status === "submitted" ? "warn" : "ghost"}`}>{d?.status === "reviewed" ? "Checked" : d?.status === "submitted" ? "Submitted" : d ? "Draft" : "Not started"}</span>
+                      : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
+                  </div>
+                  {t.instructions && <div className="prose" dangerouslySetInnerHTML={{ __html: t.instructions }} />}
+
+                  {t.kind === "writing" && (
+                    <div className="row" style={{ marginTop: 12 }}>
+                      <button className="btn fill sm" onClick={() => openWriting(t)}>{Icon.pen} {d ? (d.status === "draft" ? "Continue writing" : "Open my work") : "Start writing"}</button>
+                      {t.min_words ? <span className="muted small">Minimum {t.min_words} words{d ? ` · you have ${d.word_count}` : ""}</span> : null}
+                    </div>
+                  )}
+
+                  {t.kind === "check" && (
+                    <label className={`check ${a?.done ? "on" : ""}`} style={{ marginTop: 10 }}>
+                      <input type="checkbox" disabled={isAdmin} checked={!!a?.done} onChange={(e) => saveAnswer(t, { done: e.target.checked, submitted_at: e.target.checked ? new Date().toISOString() : null })} />
+                      <span>I've done this</span>
+                    </label>
+                  )}
+
+                  {t.kind === "questions" && (
+                    <QuestionsBlock t={t} a={a} readOnly={isAdmin} feedback={feedback[t.id]}
+                      onSave={(vals, submit) => saveAnswer(t, { answers: vals, ...(submit ? { submitted_at: new Date().toISOString() } : {}) })} />
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        )}
+      </div>
+      {view && <FileViewer m={view} onClose={() => setView(null)} />}
+    </div>
+  );
+}
+
+function QuestionsBlock({ t, a, readOnly, feedback, onSave }: {
+  t: Task; a?: TaskAnswer; readOnly: boolean; feedback?: string;
+  onSave: (v: string[], submit: boolean) => Promise<true | void>;
+}) {
+  const [vals, setVals] = useState<string[]>(() => t.questions.map((_, i) => a?.answers?.[i] ?? ""));
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  useEffect(() => { setVals(t.questions.map((_, i) => a?.answers?.[i] ?? "")); }, [a?.id]);
+  return (
+    <div className="stack" style={{ marginTop: 12 }}>
+      {t.questions.map((q, i) => (
+        <label className="f" key={i} style={{ textTransform: "none", letterSpacing: 0, fontSize: 14.5, fontWeight: 600, color: "var(--ink)" }}>
+          {i + 1}. {q}
+          <textarea className="input" disabled={readOnly} value={vals[i]} onChange={(e) => setVals(vals.map((v, j) => (j === i ? e.target.value : v)))} placeholder="Your answer…" />
+        </label>
+      ))}
+      {!readOnly && (
+        <div className="row">
+          <button className="btn quiet sm" disabled={busy} onClick={async () => { setBusy(true); if (await onSave(vals, false)) toast("Draft saved"); setBusy(false); }}>Save draft</button>
+          <button className="btn fill sm" disabled={busy} onClick={async () => { setBusy(true); if (await onSave(vals, true)) toast("Answers submitted"); setBusy(false); }}>{a?.submitted_at ? "Update answers" : "Submit answers"}</button>
+          {a?.submitted_at && <span className="muted small">Submitted {fmtDate(a.submitted_at)}</span>}
+        </div>
+      )}
+      {feedback && <div className="note"><b>Teacher's feedback:</b> {feedback}</div>}
+    </div>
+  );
+}

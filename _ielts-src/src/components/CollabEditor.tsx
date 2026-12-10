@@ -1,0 +1,81 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import Highlight from "@tiptap/extension-highlight";
+import Collaboration from "@tiptap/extension-collaboration";
+import { Placeholder } from "@tiptap/extensions";
+import * as Y from "yjs";
+import { SupabaseYProvider, type Peer } from "../lib/yprovider";
+import { Toolbar } from "./RichEditor";
+import { wordCount } from "./ui";
+
+interface Props {
+  docId: string;
+  me: { name: string; role: string };
+  editable: boolean;          // can type
+  highlight?: boolean;        // show yellow/red highlighter (admin)
+  onReady?: (api: { editor: Editor; provider: SupabaseYProvider }) => void;
+  onWords?: (n: number) => void;
+}
+
+const COLORS = ["#7c3aa6", "#b2328f", "#2f6f9f", "#c2551f", "#2f7d5b"];
+
+export default function CollabEditor({ docId, me, editable, highlight, onReady, onWords }: Props) {
+  const ydoc = useMemo(() => new Y.Doc(), [docId]);
+  const providerRef = useRef<SupabaseYProvider | null>(null);
+  const [status, setStatus] = useState<"connecting" | "live" | "offline">("connecting");
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const [saved, setSaved] = useState<Date | null>(null);
+  const [words, setWords] = useState(0);
+
+  const editor = useEditor({
+    editable,
+    extensions: [
+      StarterKit.configure({ undoRedo: false, link: { openOnClick: false } }),
+      Highlight.configure({ multicolor: true }),
+      Collaboration.configure({ document: ydoc }),
+      Placeholder.configure({ placeholder: editable ? "Start writing your answer here…" : "" }),
+    ],
+    onUpdate: ({ editor }) => { const n = wordCount(editor.getText()); setWords(n); onWords?.(n); },
+  }, [ydoc]);
+
+  useEffect(() => { editor?.setEditable(editable); }, [editable, editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    const color = COLORS[me.name.length % COLORS.length];
+    const p = new SupabaseYProvider(ydoc, docId, { ...me, color }, !editable && !highlight);
+    p.getHtml = () => ({ html: editor.getHTML(), words: wordCount(editor.getText()) });
+    p.onStatus = setStatus;
+    p.onPeers = setPeers;
+    p.onSaved = setSaved;
+    providerRef.current = p;
+    const t = setTimeout(() => {
+      const n = wordCount(editor.getText()); setWords(n); onWords?.(n);
+      onReady?.({ editor, provider: p });
+    }, 50);
+    return () => { clearTimeout(t); p.destroy(); providerRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, docId]);
+
+  const others = peers.filter((x) => !(x.name === me.name && x.role === me.role));
+  return (
+    <div className="stack">
+      <div className="doc-status">
+        <span className="row" style={{ gap: 7 }}><span className={`dot ${status === "live" ? "live" : ""}`} />
+          {status === "live" ? "Live" : status === "connecting" ? "Connecting…" : "Offline – changes will sync when back"}</span>
+        <span>{words} words</span>
+        {saved && <span>Saved {saved.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+        <span className="spacer" />
+        {others.length > 0 && <span className="row" style={{ gap: 8 }}>
+          <span className="peers">{others.map((o) => <span key={o.key} style={{ background: o.color }} title={`${o.name} (${o.role})`}>{o.name.slice(0, 1).toUpperCase()}</span>)}</span>
+          <span>{others.map((o) => o.name).join(", ")} {others.length > 1 ? "are" : "is"} here</span>
+        </span>}
+      </div>
+      <div className="paper">
+        {(editable || highlight) && <Toolbar editor={editor} highlight={highlight} />}
+        <EditorContent editor={editor} />
+      </div>
+    </div>
+  );
+}

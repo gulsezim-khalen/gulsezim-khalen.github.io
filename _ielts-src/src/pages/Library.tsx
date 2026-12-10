@@ -1,0 +1,132 @@
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import type { Material, MaterialKind } from "../lib/types";
+import { uploadMaterial, addLink, deleteMaterial, fmtSize } from "../lib/materials";
+import FileViewer from "../components/FileViewer";
+import { Empty, FileIcon, Icon, Modal, Spinner, fmtDate, useToast } from "../components/ui";
+
+const FILTERS: (MaterialKind | "all")[] = ["all", "pdf", "image", "pptx", "xlsx", "docx", "url"];
+const LABEL: Record<string, string> = { all: "All", pdf: "PDF", image: "Images", pptx: "Slides", xlsx: "Sheets", docx: "Docs", url: "Links" };
+
+export default function Library() {
+  const { isAdmin } = useAuth();
+  const toast = useToast();
+  const [items, setItems] = useState<Material[] | null>(null);
+  const [usage, setUsage] = useState<Record<string, string[]>>({});
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<Material | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState({ name: "", url: "", folder: "" });
+  const [folder, setFolder] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function load() {
+    const { data } = await supabase.from("materials").select("*").order("created_at", { ascending: false });
+    setItems((data ?? []) as Material[]);
+    if (isAdmin) {
+      const { data: lm } = await supabase.from("lesson_materials").select("material_id, lessons(title)");
+      const u: Record<string, string[]> = {};
+      (lm ?? []).forEach((x: any) => { (u[x.material_id] ??= []).push(x.lessons?.title); });
+      setUsage(u);
+    }
+  }
+  useEffect(() => { load(); }, [isAdmin]);
+
+  async function upload(files: FileList | File[] | null) {
+    if (!files || !files.length) return;
+    const arr = Array.from(files);
+    try {
+      for (const [i, f] of arr.entries()) { setBusy(`Uploading ${i + 1}/${arr.length}: ${f.name}`); await uploadMaterial(f, folder.trim()); }
+      toast(`${arr.length} file${arr.length > 1 ? "s" : ""} uploaded`);
+    } catch (e: any) { toast(e.message); }
+    setBusy(null); load();
+  }
+
+  if (!items) return <Spinner />;
+  const folders = [...new Set(items.map((m) => m.folder).filter(Boolean))];
+  const shown = items.filter((m) => (filter === "all" || m.kind === filter) && m.name.toLowerCase().includes(q.toLowerCase()));
+  const groups = new Map<string, Material[]>();
+  shown.forEach((m) => { const k = m.folder || ""; groups.set(k, [...(groups.get(k) ?? []), m]); });
+
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">{isAdmin ? "Storage" : "Materials"}</div>
+          <h1>{isAdmin ? <>The <em>library</em></> : <>Your <em>materials</em></>}</h1>
+          <p className="lede">{isAdmin ? "Every file and link lives here. Attach them to lessons and open them to students on the Students page." : "Files your teacher has opened for you."}</p>
+        </div>
+        {isAdmin && <div className="row">
+          <button className="btn" onClick={() => setLinkOpen(true)}>{Icon.link} Add link</button>
+          <button className="btn fill" onClick={() => fileRef.current?.click()}>{Icon.upload} Upload files</button>
+          <input ref={fileRef} type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.pptx,.ppt,.xlsx,.xls,.docx,.doc" onChange={(e) => upload(e.target.files)} />
+        </div>}
+      </div>
+
+      {isAdmin && (
+        <div className={`drop ${over ? "over" : ""}`} style={{ marginBottom: 22 }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files); }}
+          onClick={() => fileRef.current?.click()}>
+          {busy ? <span>{busy}</span> : <><b>Drop files here</b> <span className="muted">— PDF, PNG, JPEG, PPTX, XLSX, DOCX (up to 50 MB)</span></>}
+          <div className="row" style={{ justifyContent: "center", marginTop: 10 }} onClick={(e) => e.stopPropagation()}>
+            <span className="muted small">Folder:</span>
+            <input className="input" list="folders" style={{ width: 220, padding: "6px 10px" }} placeholder="optional, e.g. Writing Task 2" value={folder} onChange={(e) => setFolder(e.target.value)} />
+            <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+          </div>
+        </div>
+      )}
+
+      <div className="row between" style={{ marginBottom: 18 }}>
+        <div className="tabs">{FILTERS.map((f) => <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>{LABEL[f]}</button>)}</div>
+        <input className="input" style={{ width: 260 }} placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+
+      {shown.length === 0 ? <Empty title={isAdmin ? "Nothing here yet" : "No materials yet"}>{!isAdmin && <p>Your teacher will open files for you.</p>}</Empty> : (
+        <div className="stack lg">
+          {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([g, ms]) => (
+            <div key={g}>
+              {groups.size > 1 && <div className="eyebrow" style={{ marginBottom: 10 }}>{g || "Unsorted"}</div>}
+              <div className="list">
+                {ms.map((m) => (
+                  <div key={m.id}>
+                    <FileIcon kind={m.kind} />
+                    <span className="grow" style={{ cursor: "pointer" }} onClick={() => setView(m)}>
+                      <b>{m.name}</b>
+                      <span className="muted small">{[fmtSize(m.size), fmtDate(m.created_at, false), isAdmin && usage[m.id]?.length ? `in: ${usage[m.id].join(", ")}` : ""].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <button className="icon-btn" title="View" onClick={() => setView(m)}>{Icon.eye}</button>
+                    {isAdmin && <button className="icon-btn danger" title="Delete" onClick={async () => {
+                      if (!confirm(`Delete “${m.name}”? It will disappear from all lessons.`)) return;
+                      try { await deleteMaterial(m); load(); } catch (e: any) { toast(e.message); }
+                    }}>{Icon.trash}</button>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {view && <FileViewer m={view} onClose={() => setView(null)} />}
+      {linkOpen && (
+        <Modal title="Add a link" onClose={() => setLinkOpen(false)}
+          foot={<><button className="btn quiet sm" onClick={() => setLinkOpen(false)}>Cancel</button>
+            <button className="btn fill sm" onClick={async () => {
+              if (!link.url) return;
+              try { await addLink(link.name, link.url, link.folder); setLinkOpen(false); setLink({ name: "", url: "", folder: "" }); load(); } catch (e: any) { toast(e.message); }
+            }}>Add</button></>}>
+          <div className="stack">
+            <label className="f">Title<input className="input" value={link.name} onChange={(e) => setLink({ ...link, name: e.target.value })} /></label>
+            <label className="f">URL<input className="input" placeholder="https://" value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} /></label>
+            <label className="f">Folder<input className="input" list="folders" value={link.folder} onChange={(e) => setLink({ ...link, folder: e.target.value })} /></label>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}

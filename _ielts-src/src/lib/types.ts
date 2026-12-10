@@ -9,7 +9,7 @@ export interface Profile {
 }
 export interface Lesson {
   id: string; section: Section; title: string; topic: string; summary: string; body: string;
-  class_date: string | null; position: number; created_at: string; updated_at: string;
+  class_date: string | null; meet_url: string | null; duration_min: number; position: number; created_at: string; updated_at: string;
 }
 export interface LessonLink { id: string; lesson_id: string; title: string; url: string; position: number }
 export type TaskKind = "writing" | "questions" | "check";

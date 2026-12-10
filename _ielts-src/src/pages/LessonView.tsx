@@ -4,6 +4,8 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
 import FileViewer from "../components/FileViewer";
+import ClassBar from "../components/ClassBar";
+import { googleEmbed, googleKind } from "../lib/google";
 import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 
 export default function LessonView() {
@@ -94,10 +96,8 @@ export default function LessonView() {
         </div>
         <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>
         {lesson.summary && <p className="lede">{lesson.summary}</p>}
-        <div className="row" style={{ marginTop: 16 }}>
-          <span className="pill ghost">{Icon.clock} Class: {fmtDate(lesson.class_date)}</span>
-          {tasks.length > 0 && <span className="muted small">Complete all homework before class starts.</span>}
-        </div>
+        <ClassBar lesson={lesson} />
+        {tasks.length > 0 && !isAdmin && <p className="muted small" style={{ marginTop: 10 }}>Complete all homework before class starts.</p>}
       </div>
 
       <div className="stack lg">
@@ -117,7 +117,11 @@ export default function LessonView() {
                   <FileIcon kind={m.kind} /><span className="grow"><b>{m.name}</b><span className="muted small">Click to view</span></span>{Icon.eye}
                 </a>
               ))}
-              {links.map((l) => (
+              {links.map((l) => googleEmbed(l.url) ? (
+                <a key={l.id} href="#" onClick={(e) => { e.preventDefault(); setView({ id: l.id, name: l.title || googleKind(l.url) || "Link", kind: "url", url: l.url, storage_path: null, size: null, mime: null, folder: "", created_at: "" }); }}>
+                  <FileIcon kind="url" /><span className="grow"><b>{l.title || l.url}</b><span className="muted small">{googleKind(l.url)} · click to view</span></span>{Icon.eye}
+                </a>
+              ) : (
                 <a key={l.id} href={l.url} target="_blank" rel="noreferrer">
                   <FileIcon kind="url" /><span className="grow"><b>{l.title || l.url}</b><span className="muted small">{l.url}</span></span>{Icon.ext}
                 </a>

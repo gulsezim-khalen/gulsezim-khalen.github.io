@@ -122,7 +122,7 @@ export default function Library() {
             }}>Add</button></>}>
           <div className="stack">
             <label className="f">Title<input className="input" value={link.name} onChange={(e) => setLink({ ...link, name: e.target.value })} /></label>
-            <label className="f">URL<input className="input" placeholder="https://" value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} /></label>
+            <label className="f">URL<span className="hint">Google Docs / Slides / Sheets / Drive open right inside the platform — set sharing to “Anyone with the link”.</span><input className="input" placeholder="https://" value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} /></label>
             <label className="f">Folder<input className="input" list="folders" value={link.folder} onChange={(e) => setLink({ ...link, folder: e.target.value })} /></label>
           </div>
         </Modal>

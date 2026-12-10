@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Lesson, Profile, Task } from "../lib/types";
 import { loadWork, lessonProgress, taskDone, type StudentWork } from "../lib/progress";
+import ClassBar from "../components/ClassBar";
 import { Avatar, Deadline, Empty, Icon, SectionPill, Spinner, fmtDate } from "../components/ui";
 
 export default function Dashboard() {
@@ -51,7 +52,11 @@ function AdminDash() {
           <h2>Upcoming classes</h2>
           {d.upcoming.length === 0 ? <Empty title="No classes scheduled">Set a class date in a lesson.</Empty> : (
             <div className="list">{d.upcoming.map((l: Lesson) => (
-              <Link key={l.id} to={`/lessons/${l.id}/edit`}><SectionPill s={l.section} /><span className="grow"><b>{l.title}</b><span className="muted small">{fmtDate(l.class_date)}</span></span></Link>
+              <div key={l.id}>
+                <SectionPill s={l.section} />
+                <Link className="grow" to={`/lessons/${l.id}/edit`} style={{ textDecoration: "none", color: "inherit" }}><b>{l.title}</b><span className="muted small">{fmtDate(l.class_date)}</span></Link>
+                <ClassBar lesson={l} compact />
+              </div>
             ))}</div>
           )}
         </div>
@@ -104,6 +109,16 @@ function StudentDash() {
         </div>
         {notebook && <Link className="btn" to={`/writing/${notebook.id}`}>{Icon.pen} My notebook</Link>}
       </div>
+      {upcoming[0]?.class_date && (
+        <div className="lesson-hero" style={{ padding: "24px 28px" }}>
+          <div className="eyebrow">Next class</div>
+          <div className="row between" style={{ marginTop: 8 }}>
+            <Link to={`/lessons/${upcoming[0].id}`} style={{ textDecoration: "none", color: "inherit" }}><h2 style={{ margin: 0 }}>{upcoming[0].title}</h2></Link>
+            <SectionPill s={upcoming[0].section} />
+          </div>
+          <ClassBar lesson={upcoming[0]} />
+        </div>
+      )}
       <div className="grid g3" style={{ marginBottom: 30 }}>
         <div className="stat"><b>{todo.length}</b><span>Tasks to do</span></div>
         <div className="stat"><b>{upcoming.length}</b><span>Upcoming lessons</span></div>

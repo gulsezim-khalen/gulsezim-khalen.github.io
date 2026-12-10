@@ -5,6 +5,7 @@ import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, ty
 import RichEditor from "../components/RichEditor";
 import MaterialPicker from "../components/MaterialPicker";
 import FileViewer from "../components/FileViewer";
+import ClassBar from "../components/ClassBar";
 import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
 
 type DraftTask = Omit<Task, "id" | "lesson_id"> & { id?: string; key: string };
@@ -71,7 +72,7 @@ export default function LessonEditor() {
     try {
       const { error: e1 } = await supabase.from("lessons").update({
         section: lesson.section, title: lesson.title, topic: lesson.topic, summary: lesson.summary,
-        body: lesson.body, class_date: lesson.class_date, updated_at: new Date().toISOString(),
+        body: lesson.body, class_date: lesson.class_date, meet_url: lesson.meet_url ?? "", duration_min: lesson.duration_min || 60, updated_at: new Date().toISOString(),
       }).eq("id", lesson.id);
       if (e1) throw e1;
       if (removedTasks.length) await supabase.from("tasks").delete().in("id", removedTasks);
@@ -108,7 +109,7 @@ export default function LessonEditor() {
   async function duplicate() {
     if (!lesson) return;
     const { data, error } = await supabase.from("lessons").insert({
-      section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, summary: lesson.summary, body: lesson.body,
+      section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, meet_url: lesson.meet_url, duration_min: lesson.duration_min, summary: lesson.summary, body: lesson.body,
     }).select().single();
     if (error || !data) return toast(error?.message ?? "Error");
     if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i })));
@@ -131,6 +132,7 @@ export default function LessonEditor() {
         <div>
           <div className="eyebrow">Lesson builder</div>
           <h1>{lesson.title || "Untitled"}</h1>
+          {lesson.class_date && <ClassBar lesson={lesson} />}
         </div>
         <div className="row">
           <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
@@ -150,6 +152,12 @@ export default function LessonEditor() {
             </select></label>
           <label className="f">Class date & time<span className="hint">Homework is due before this moment</span>
             <input className="input" type="datetime-local" value={toLocal(lesson.class_date)} onChange={(e) => upd("class_date", e.target.value ? new Date(e.target.value).toISOString() : null)} /></label>
+          <label className="f">Google Meet link<span className="hint">Students get a “Join class” button 15 min before start</span>
+            <input className="input" placeholder="https://meet.google.com/abc-defg-hij" value={lesson.meet_url ?? ""} onChange={(e) => upd("meet_url", e.target.value.trim())} /></label>
+          <label className="f">Class length<span className="hint">Used for the calendar event</span>
+            <select className="input" value={lesson.duration_min || 60} onChange={(e) => upd("duration_min", +e.target.value)}>
+              {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
+            </select></label>
           <label className="f">Title<input className="input" value={lesson.title} onChange={(e) => upd("title", e.target.value)} /></label>
           <label className="f">Topic<input className="input" placeholder="e.g. Hometown, Environment, Task 1 line graphs" value={lesson.topic ?? ""} onChange={(e) => upd("topic", e.target.value)} /></label>
         </div>

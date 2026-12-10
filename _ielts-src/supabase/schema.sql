@@ -289,3 +289,7 @@ create policy st_av_upd on storage.objects for update to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy st_av_del on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ============ Google Meet / Calendar (added later) ============
+alter table public.lessons add column meet_url text default '';
+alter table public.lessons add column duration_min int not null default 60 check (duration_min between 10 and 300);

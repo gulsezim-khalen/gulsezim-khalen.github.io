@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Material } from "../lib/types";
 import { signedUrl } from "../lib/supabase";
 import { Icon, Modal } from "./ui";
+import { googleEmbed } from "../lib/google";
 
 function youtubeEmbed(url: string) {
   const m = url.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
@@ -26,15 +27,15 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
     else if (["pptx", "xlsx", "docx"].includes(m.kind))
       body = <iframe className="viewer-frame" title={m.name} src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`} />;
     else if (m.kind === "url") {
-      const yt = youtubeEmbed(url);
-      body = <iframe className="viewer-frame" title={m.name} src={yt ?? url} allow="autoplay; encrypted-media; fullscreen" />;
+      const embed = youtubeEmbed(url) ?? googleEmbed(url);
+      body = <iframe className="viewer-frame" title={m.name} src={embed ?? url} allow="autoplay; encrypted-media; fullscreen" />;
     } else body = <div className="center" style={{ flex: 1, color: "#fff" }}>No preview for this file type. Use “Open”.</div>;
   }
 
   return (
     <Modal wide title={m.name} onClose={onClose}
       foot={<>
-        {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>Some websites block previews — open them in a new tab.</span>}
+        {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>{googleEmbed(m.url ?? "") ? "Not showing? The file must be shared as “Anyone with the link”." : "Some websites block previews — open them in a new tab."}</span>}
         {url && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
         <button className="btn sm quiet" onClick={onClose}>Close</button>
       </>}>

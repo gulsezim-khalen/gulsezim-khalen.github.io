@@ -268,3 +268,20 @@ a.icon-btn{text-decoration:none}
 .week-strip button.on small{color:rgba(255,255,255,.75)}
 .week-card.now{border-color:var(--orchid);box-shadow:0 0 0 1px var(--orchid),var(--shadow)}
 .list select.input{padding:7px 10px;font-size:13.5px}
+/* schedule table */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);background:#fff}
+table.sched{width:100%;border-collapse:collapse;font-size:13.5px}
+.sched th{text-align:left;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:11px 12px;border-bottom:1px solid var(--line);background:#fdfbfe;white-space:nowrap}
+.sched td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.sched tr.first td{border-top:2px solid #eadcf0}
+.sched td.wk{background:var(--paper-2);border-right:1px solid var(--line);vertical-align:top;width:110px}
+.sched td.wk b{display:block;font-family:var(--serif);font-size:19px;font-weight:600;color:var(--plum)}
+.sched td.wk small{color:var(--muted);font-size:11px}
+.sched tr.cur td.wk{background:linear-gradient(135deg,#f3e3f4,#fbe6f2)}
+.sched tr.done td:not(.wk){background:#f3faf6}
+.sched .c{text-align:center;width:64px}
+.sched .nowrap{white-space:nowrap}
+.sched a{color:var(--plum)}
+.sched .input.rec{padding:6px 9px;font-size:12.5px;min-width:180px}
+.tick{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff}
+.tick svg{width:14px;height:14px}

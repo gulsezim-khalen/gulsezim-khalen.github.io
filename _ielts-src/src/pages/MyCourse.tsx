@@ -6,6 +6,7 @@ import type { Lesson, Task } from "../lib/types";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import ClassBar from "../components/ClassBar";
+import ScheduleTable from "../components/ScheduleTable";
 import { Deadline, Empty, SectionPill, Spinner } from "../components/ui";
 
 export default function MyCourse() {
@@ -15,6 +16,7 @@ export default function MyCourse() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [week, setWeek] = useState(1);
+  const [view, setView] = useState<"week" | "table">("week");
 
   useEffect(() => {
     if (!profile) return;
@@ -27,6 +29,15 @@ export default function MyCourse() {
 
   if (!sch || !work || !profile) return <Spinner />;
   const weeks = profile.course_weeks ?? 0;
+  const toggle = (
+    <div className="tabs"><button className={view === "week" ? "on" : ""} onClick={() => setView("week")}>Week</button>
+      <button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>Full schedule</button></div>
+  );
+  if (view === "table") return (
+    <div><div className="page-head"><div><div className="eyebrow">Course</div><h1>My <em>schedule</em></h1>
+      <p className="lede">All your weeks, lessons, class recordings and what's done.</p></div>{toggle}</div>
+      <ScheduleTable student={profile} editable={false} /></div>
+  );
   if (!weeks || !profile.course_start) return (
     <div><div className="page-head"><div><div className="eyebrow">Course</div><h1>My <em>course</em></h1></div></div>
       <Empty title="Your course plan isn't ready yet">Your teacher will set up your weeks soon. Meanwhile your lessons are in the sections on the left.</Empty></div>
@@ -58,6 +69,7 @@ export default function MyCourse() {
           <h1>Week <em>{week}</em></h1>
           <p className="lede">{shortDate(start)} – {shortDate(end)}. Classes alternate Writing and Speaking; Listening and Reading you study on your own with the explanations and tips in each lesson.</p>
         </div>
+        {toggle}
       </div>
       <div className="week-strip">
         {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => (
@@ -79,6 +91,7 @@ export default function MyCourse() {
                 </div>
                 {l ? <LessonRow l={l} due={s.starts_at} /> : <p className="muted small" style={{ marginTop: 8 }}>Your teacher will add the lesson for this class.</p>}
                 {s.note && <p className="muted small">{s.note}</p>}
+                {s.recording_url && <a className="btn sm quiet" style={{ marginTop: 10 }} href={s.recording_url} target="_blank" rel="noreferrer">Watch class recording</a>}
                 <ClassBar session={s} lesson={l} />
               </div>
             );

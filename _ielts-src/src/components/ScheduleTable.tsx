@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import type { ClassSession, Lesson, LessonAccess, Profile, Task } from "../lib/types";
+import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
+import { Icon, SectionPill, Spinner, useToast } from "./ui";
+import { camIcon } from "./ClassBar";
+
+type Row =
+  | { kind: "class"; week: number | null; date: string; s: ClassSession; lesson: Lesson | null }
+  | { kind: "self"; week: number | null; date: string | null; a: LessonAccess; lesson: Lesson };
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** Week-by-week table of one student's course: classes, self-study, homework, recording, done. */
+export default function ScheduleTable({ student, editable }: { student: Profile; editable: boolean }) {
+  const toast = useToast();
+  const [sch, setSch] = useState<Schedule | null>(null);
+  const [lessons, setLessons] = useState<Map<string, Lesson>>(new Map());
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [work, setWork] = useState<StudentWork | null>(null);
+  const [rec, setRec] = useState<Record<string, string>>({});
+
+  async function load() {
+    const [s, l, t, w] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id)]);
+    setSch(s);
+    setLessons(new Map((l.data ?? []).map((x: any) => [x.id, x])));
+    setTasks((t.data ?? []) as Task[]); setWork(w);
+  }
+  useEffect(() => { load(); }, [student.id]);
+  if (!sch || !work) return <Spinner />;
+
+  const inClass = new Set(sch.sessions.map((s) => s.lesson_id).filter(Boolean));
+  const rows: Row[] = [
+    ...sch.sessions.map((s): Row => ({ kind: "class", week: s.week, date: s.starts_at, s, lesson: s.lesson_id ? lessons.get(s.lesson_id) ?? null : null })),
+    ...sch.access.filter((a) => !inClass.has(a.lesson_id) && lessons.has(a.lesson_id))
+      .map((a): Row => ({ kind: "self", week: a.week, date: a.due_at, a, lesson: lessons.get(a.lesson_id)! })),
+  ].sort((x, y) => (x.week ?? 999) - (y.week ?? 999) || (x.date ? +new Date(x.date) : 9e15) - (y.date ? +new Date(y.date) : 9e15));
+
+  const weeks = [...new Set(rows.map((r) => r.week))];
+  const cw = currentWeek(student.course_start, student.course_weeks);
+  const doneCount = rows.filter((r) => (r.kind === "class" ? r.s.completed : r.a.completed)).length;
+
+  async function toggle(r: Row, v: boolean) {
+    const { error } = r.kind === "class"
+      ? await supabase.from("class_sessions").update({ completed: v }).eq("id", r.s.id)
+      : await supabase.from("lesson_access").update({ completed: v }).eq("student_id", r.a.student_id).eq("lesson_id", r.a.lesson_id);
+    if (error) return toast(error.message);
+    load();
+  }
+  async function saveRec(s: ClassSession) {
+    const v = (rec[s.id] ?? "").trim();
+    if (v === (s.recording_url ?? "")) return;
+    const { error } = await supabase.from("class_sessions").update({ recording_url: v }).eq("id", s.id);
+    if (error) return toast(error.message);
+    toast("Recording saved"); load();
+  }
+
+  if (!rows.length) return <div className="empty"><h3>Nothing scheduled yet</h3>{editable ? <p>Build a course plan or add classes in the calendar.</p> : <p>Your teacher will set up your schedule.</p>}</div>;
+
+  return (
+    <div className="stack">
+      <div className="row between">
+        <div className="row"><span className="pill ok">{doneCount} / {rows.length} done</span>
+          {student.course_weeks && <span className="muted small">Now in week {cw} of {student.course_weeks}</span>}</div>
+        {editable && <span className="muted small">Paste the Meet recording link after each class and tick it off.</span>}
+      </div>
+      <div className="table-wrap">
+        <table className="sched">
+          <thead><tr><th>Week</th><th>Date</th><th>Type</th><th>Lesson</th><th>Homework</th><th>Recording</th><th className="c">Done</th></tr></thead>
+          <tbody>
+            {weeks.map((w) => {
+              const items = rows.filter((r) => r.week === w);
+              const range = w && student.course_start ? weekRange(student.course_start, w) : null;
+              return items.map((r, i) => {
+                const l = r.lesson;
+                const pr = l ? lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work) : null;
+                const done = r.kind === "class" ? r.s.completed : r.a.completed;
+                return (
+                  <tr key={r.kind === "class" ? r.s.id : r.a.lesson_id} className={`${done ? "done" : ""} ${w === cw ? "cur" : ""} ${i === 0 ? "first" : ""}`}>
+                    {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}
+                    <td className="nowrap">{r.kind === "class" ? when(r.date) : r.date ? <span className="muted">due {shortDate(r.date)}</span> : "—"}</td>
+                    <td>{r.kind === "class"
+                      ? <span className="row" style={{ gap: 6 }}><SectionPill s={l?.section ?? r.s.section ?? "Writing"} /><span className="muted small">class</span></span>
+                      : <span className="row" style={{ gap: 6 }}><SectionPill s={l!.section} /><span className="muted small">self-study</span></span>}</td>
+                    <td>{l ? <Link to={editable ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`}>{l.title}</Link> : <span className="muted">{r.kind === "class" && r.s.auto_link ? "auto — not attached yet" : "—"}</span>}</td>
+                    <td className="nowrap">{pr && pr.total > 0 ? <span className={`pill ${pr.done === pr.total ? "ok" : "ghost"}`}>{pr.done}/{pr.total}</span> : <span className="muted">—</span>}</td>
+                    <td>{r.kind !== "class" ? <span className="muted">—</span> : editable ? (
+                      <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                        <input className="input rec" placeholder="Paste recording link" value={rec[r.s.id] ?? r.s.recording_url ?? ""}
+                          onChange={(e) => setRec({ ...rec, [r.s.id]: e.target.value })} onBlur={() => saveRec(r.s)}
+                          onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+                        {r.s.recording_url && <a className="icon-btn" href={r.s.recording_url} target="_blank" rel="noreferrer" title="Open recording">{camIcon}</a>}
+                      </div>
+                    ) : r.s.recording_url ? <a className="btn sm quiet" href={r.s.recording_url} target="_blank" rel="noreferrer">{camIcon} Watch</a> : <span className="muted">—</span>}</td>
+                    <td className="c">{editable
+                      ? <label className="check" style={{ justifyContent: "center", padding: 4 }}><input type="checkbox" checked={done} onChange={(e) => toggle(r, e.target.checked)} /></label>
+                      : done ? <span className="tick">{Icon.check}</span> : <span className="muted">—</span>}</td>
+                  </tr>
+                );
+              });
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

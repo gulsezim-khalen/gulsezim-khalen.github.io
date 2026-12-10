@@ -50,6 +50,6 @@ export function kindFromName(name: string, mime = ""): MaterialKind {
 export interface ClassSession {
   id: string; student_id: string; lesson_id: string | null; auto_link: boolean;
   starts_at: string; duration_min: number; meet_url: string | null; note: string | null; created_at: string;
-  section: Section | null; week: number | null;
+  section: Section | null; week: number | null; recording_url: string | null; completed: boolean;
 }
-export interface LessonAccess { student_id: string; lesson_id: string; week: number | null; due_at: string | null }
+export interface LessonAccess { student_id: string; lesson_id: string; week: number | null; due_at: string | null; completed: boolean }

@@ -9,7 +9,7 @@ export async function loadSessions(studentId?: string): Promise<ClassSession[]> 
 }
 
 export async function loadAccess(studentId: string): Promise<LessonAccess[]> {
-  const { data } = await supabase.from("lesson_access").select("student_id,lesson_id,week,due_at").eq("student_id", studentId);
+  const { data } = await supabase.from("lesson_access").select("student_id,lesson_id,week,due_at,completed").eq("student_id", studentId);
   return (data ?? []) as LessonAccess[];
 }
 

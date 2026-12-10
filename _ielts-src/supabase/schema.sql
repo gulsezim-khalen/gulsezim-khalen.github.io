@@ -321,3 +321,6 @@ alter table public.lesson_access add column due_at timestamptz;
 --   session_grants_access (session with lesson opens it + its files, records week)
 --   access_autolinks_session (opened Writing/Speaking lesson fills next free class of same section)
 --   guard_profile also protects course_weeks, course_start, current_band
+alter table public.class_sessions add column recording_url text default '';
+alter table public.class_sessions add column completed boolean not null default false;
+alter table public.lesson_access add column completed boolean not null default false;

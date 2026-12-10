@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import type { ClassSession, Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
 import FileViewer from "../components/FileViewer";
 import ClassBar from "../components/ClassBar";
+import { TaskImages } from "../components/TaskImages";
 import { dueFor, loadSchedule, sessionForLesson } from "../lib/sessions";
 import { googleEmbed, googleKind } from "../lib/google";
 import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
@@ -149,6 +150,7 @@ export default function LessonView() {
                       : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
                   </div>
                   {t.instructions && <div className="prose" dangerouslySetInnerHTML={{ __html: t.instructions }} />}
+                  <TaskImages paths={t.images ?? []} />
 
                   {t.kind === "writing" && (
                     <div className="row" style={{ marginTop: 12 }}>

@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { dueFor, loadSchedule } from "../lib/sessions";
 import { BANDS, type Lesson, type Profile, type Task, type WritingDoc, type WritingReview } from "../lib/types";
 import CollabEditor from "../components/CollabEditor";
+import { TaskImages } from "../components/TaskImages";
 import type { SupabaseYProvider } from "../lib/yprovider";
 import { HL } from "../components/RichEditor";
 import { Avatar, Deadline, Icon, Spinner, fmtDate, useToast } from "../components/ui";
@@ -108,10 +109,11 @@ export default function WritingPage() {
     </div>
   );
 
-  const instructions = task?.instructions ? (
-    <details className="card plain tight" style={{ marginBottom: 18 }} open={doc.status === "draft"}>
-      <summary style={{ cursor: "pointer", fontWeight: 700 }}>Task instructions{task.min_words ? ` · min ${task.min_words} words` : ""}</summary>
-      <div className="prose" style={{ marginTop: 10 }} dangerouslySetInnerHTML={{ __html: task.instructions }} />
+  const instructions = task && (task.instructions || task.images?.length) ? (
+    <details className="card plain tight" style={{ marginBottom: 18 }} open={doc.status === "draft" || isAdmin}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>Task{task.min_words ? ` · min ${task.min_words} words` : ""}</summary>
+      {task.instructions && <div className="prose" style={{ marginTop: 10 }} dangerouslySetInnerHTML={{ __html: task.instructions }} />}
+      <div style={{ marginTop: 10 }}><TaskImages paths={task.images ?? []} large /></div>
     </details>
   ) : null;
 
@@ -172,6 +174,7 @@ export default function WritingPage() {
     return (
       <div>
         {header}
+        {instructions}
         <div className="note" style={{ marginBottom: 18 }}>Submitted. Your teacher will check it — the band score and corrections will appear here.</div>
         <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: doc.submitted_html || doc.content_html }} /></div>
       </div>
@@ -191,6 +194,7 @@ export default function WritingPage() {
           </div>
         </div>
       </div>
+      {instructions}
       <div className="legend" style={{ marginBottom: 10 }}>
         <span><i style={{ background: HL.yellow }} />Word choice / style</span>
         <span><i style={{ background: HL.red }} />Errors to fix</span>

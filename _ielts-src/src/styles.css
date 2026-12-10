@@ -285,3 +285,8 @@ table.sched{width:100%;border-collapse:collapse;font-size:13.5px}
 .sched .input.rec{padding:6px 9px;font-size:12.5px;min-width:180px}
 .tick{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff}
 .tick svg{width:14px;height:14px}
+.task-imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.task-imgs img{max-height:180px;max-width:100%;border:1px solid var(--line);background:#fff;padding:4px;cursor:zoom-in;transition:box-shadow .2s}
+.task-imgs img:hover{box-shadow:var(--shadow)}
+.task-imgs.large img{max-height:420px}
+.task-img-ph{width:160px;height:110px;background:var(--paper-2)}

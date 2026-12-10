@@ -324,3 +324,12 @@ alter table public.lesson_access add column due_at timestamptz;
 alter table public.class_sessions add column recording_url text default '';
 alter table public.class_sessions add column completed boolean not null default false;
 alter table public.lesson_access add column completed boolean not null default false;
+-- task pictures (Writing Task 1 charts etc.)
+alter table public.tasks add column images text[] not null default '{}';
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('task-images','task-images', false, 10485760, array['image/png','image/jpeg','image/webp','image/gif']) on conflict (id) do nothing;
+create policy st_timg_admin on storage.objects for all to authenticated
+  using (bucket_id = 'task-images' and public.is_admin()) with check (bucket_id = 'task-images' and public.is_admin());
+create policy st_timg_student on storage.objects for select to authenticated using (
+  bucket_id = 'task-images' and exists(select 1 from public.tasks t
+    where storage.objects.name = any(t.images) and public.can_see_task(t.id)));

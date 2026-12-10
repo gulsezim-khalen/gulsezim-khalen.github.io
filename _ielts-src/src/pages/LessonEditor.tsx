@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, type Task, type TaskKind } from "../lib/types";
 import RichEditor from "../components/RichEditor";
 import MaterialPicker from "../components/MaterialPicker";
+import { TaskImagesEditor } from "../components/TaskImages";
 import FileViewer from "../components/FileViewer";
 import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
 
@@ -75,7 +76,7 @@ export default function LessonEditor() {
       if (removedLinks.length) await supabase.from("lesson_links").delete().in("id", removedLinks);
       for (const [i, t] of tasks.entries()) {
         const row = { lesson_id: lesson.id, kind: t.kind, title: t.title, instructions: t.instructions,
-          questions: t.questions.filter((q) => q.trim()), min_words: t.min_words, position: i };
+          questions: t.questions.filter((q) => q.trim()), min_words: t.min_words, position: i, images: t.images ?? [] };
         const r = t.id ? await supabase.from("tasks").update(row).eq("id", t.id) : await supabase.from("tasks").insert(row).select().single();
         if (r.error) throw r.error;
         if (!t.id && r.data) t.id = (r.data as Task).id;
@@ -108,7 +109,7 @@ export default function LessonEditor() {
       section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, meet_url: lesson.meet_url, duration_min: lesson.duration_min, summary: lesson.summary, body: lesson.body,
     }).select().single();
     if (error || !data) return toast(error?.message ?? "Error");
-    if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i })));
+    if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i, images: t.images ?? [] })));
     if (links.length) await supabase.from("lesson_links").insert(links.filter((l) => l.url).map((l, i) => ({ lesson_id: data.id, title: l.title, url: l.url, position: i })));
     if (mats.length) await supabase.from("lesson_materials").insert(mats.map((m, i) => ({ lesson_id: data.id, material_id: m.id, position: i })));
     toast("Copy created — set its date and students");
@@ -214,6 +215,7 @@ export default function LessonEditor() {
                 <label className="f">Task title<input className="input" value={t.title} onChange={(e) => updTask(t.key, { title: e.target.value })} /></label>
                 <div className="f" style={{ display: "flex", flexDirection: "column", gap: 6 }}><span className="f" style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Instructions</span>
                   <RichEditor value={t.instructions ?? ""} onChange={(v) => updTask(t.key, { instructions: v })} placeholder="What exactly should the student do?" /></div>
+                <TaskImagesEditor paths={t.images ?? []} onChange={(images) => updTask(t.key, { images })} />
                 {t.kind === "writing" && (
                   <label className="f" style={{ maxWidth: 220 }}>Minimum words<input className="input" type="number" min={0} value={t.min_words ?? ""} onChange={(e) => updTask(t.key, { min_words: e.target.value ? +e.target.value : null })} /></label>
                 )}
@@ -233,9 +235,10 @@ export default function LessonEditor() {
             </div>
           ))}
           <div className="row">
-            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing task", instructions: "", questions: [], min_words: 250, position: tasks.length }]); setDirty(true); }}>{Icon.pen} Writing task</button>
-            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "questions", title: "Answer the questions", instructions: "", questions: [""], min_words: null, position: tasks.length }]); setDirty(true); }}>{Icon.plus} Questions</button>
-            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "check", title: "Watch / read before class", instructions: "", questions: [], min_words: null, position: tasks.length }]); setDirty(true); }}>{Icon.check} Checklist item</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing Task 1", instructions: "<p>You should spend about 20 minutes on this task.</p><p>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.</p>", questions: [], min_words: 150, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.pen} Task 1 (with picture)</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "writing", title: "Writing task", instructions: "", questions: [], min_words: 250, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.pen} Writing task 2 / essay</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "questions", title: "Answer the questions", instructions: "", questions: [""], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.plus} Questions</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "check", title: "Watch / read before class", instructions: "", questions: [], min_words: null, position: tasks.length, images: [] }]); setDirty(true); }}>{Icon.check} Checklist item</button>
           </div>
         </div>
       </div>

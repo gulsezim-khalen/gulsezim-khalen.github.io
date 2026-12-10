@@ -15,7 +15,7 @@ export interface LessonLink { id: string; lesson_id: string; title: string; url:
 export type TaskKind = "writing" | "questions" | "check";
 export interface Task {
   id: string; lesson_id: string; kind: TaskKind; title: string; instructions: string;
-  questions: string[]; min_words: number | null; position: number;
+  questions: string[]; min_words: number | null; position: number; images: string[];
 }
 export type MaterialKind = "pdf" | "image" | "url" | "pptx" | "xlsx" | "docx" | "other";
 export interface Material {

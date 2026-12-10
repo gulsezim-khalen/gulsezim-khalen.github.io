@@ -371,3 +371,28 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .mock-score.overall span,.mock-score.overall b{color:#fff}
 .cue-card{white-space:pre-wrap;border:1px dashed #cdb6dc;background:#fdfaff;padding:14px 18px;font-size:15px;line-height:1.7}
 .rec-dot{width:12px;height:12px;border-radius:50%;background:#e0245e;animation:pulse 1.2s infinite;display:inline-block}
+
+/* course week: everything for the week in one list */
+.week-sum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;background:#f8f1fb;border:1px solid #eadcf2;font-size:13px;color:var(--ink2)}
+.week-sum b{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--plum);font-variant-numeric:lining-nums;margin-right:3px}
+.wk-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--magenta);font-weight:700;margin:12px 0 2px}
+.lesson-card{border:1px solid var(--line);background:#fff;padding:14px 16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.lesson-card.done{background:#f7fcf9;border-color:#d4ecdf}
+.lc-head{display:flex;gap:14px;align-items:center;width:100%;flex-wrap:wrap}
+.lc-head .grow{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.lc-head .eyebrow{font-size:10px;margin:0}
+.lc-block{display:flex;flex-direction:column;gap:6px;width:100%;padding-left:56px}
+.lc-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:#f1ebf6;color:var(--ink);text-decoration:none}
+.chip.more{background:transparent;border:1px dashed #cdb6dc;color:var(--plum)}
+.mat-chip{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13px;padding:5px 10px 5px 6px;border:1px solid var(--line);background:#fdfbfe;cursor:pointer;color:var(--ink)}
+.mat-chip:hover{border-color:#cdb6dc;background:#f8f1fb}
+.mat-chip > *:first-child{transform:scale(.8)}
+.lc-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.lc-tasks li{display:flex;align-items:center;gap:8px}
+.lc-tasks i{width:16px;height:16px;border:1.5px solid #cdb6dc;border-radius:4px;display:grid;place-items:center;flex:none}
+.lc-tasks li.ok i{background:#2f8a57;border-color:#2f8a57;color:#fff}
+.lc-tasks i svg{width:11px;height:11px}
+.lesson-card > .btn{margin-left:56px}
+@media (max-width:700px){.lc-block{padding-left:0}.lesson-card > .btn{margin-left:0}}

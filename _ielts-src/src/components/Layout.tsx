@@ -30,8 +30,10 @@ export default function Layout() {
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Calendar" : "My classes"}</NavLink>
-          <div className="nav-label">Sections</div>
-          {SECTIONS.map((s) => <NavLink key={s} to={`/section/${s}`}>{sectionIcon[s]} {s}</NavLink>)}
+          {isAdmin && <>
+            <div className="nav-label">Sections</div>
+            {SECTIONS.map((s) => <NavLink key={s} to={`/section/${s}`}>{sectionIcon[s]} {s}</NavLink>)}
+          </>}
           <div className="nav-label">{isAdmin ? "Studio" : "My work"}</div>
           {isAdmin ? <>
             <NavLink to="/program">{Icon.clock} Programme</NavLink>

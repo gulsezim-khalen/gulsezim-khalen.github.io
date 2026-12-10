@@ -2,15 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
-import type { Lesson, PracticeResult, Profile, Task } from "../lib/types";
-import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+import type { Lesson, Material, PracticeResult, Profile, Task, VocabItem } from "../lib/types";
+import { loadWork, lessonProgress, taskDone, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { testForWeek } from "../lib/practice";
 import ClassBar, { camIcon } from "../components/ClassBar";
 import ScheduleTable from "../components/ScheduleTable";
 import { PracticeItem } from "../components/Practice";
 import Radar from "../components/Radar";
-import { Deadline, Empty, Icon, Spinner, sectionIcon } from "../components/ui";
+import FileViewer from "../components/FileViewer";
+import { Deadline, Empty, FileIcon, Icon, Spinner, sectionIcon } from "../components/ui";
 
 const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
 
@@ -26,6 +27,10 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
   const [skills, setSkills] = useState<{ writing: number | null; speaking: number | null; vocab: number | null; grammar: number | null }>({ writing: null, speaking: null, vocab: null, grammar: null });
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [view, setView] = useState<"weeks" | "table">("weeks");
+  const [vocab, setVocab] = useState<Pick<VocabItem, "lesson_id" | "word" | "translation">[]>([]);
+  const [lm, setLm] = useState<{ lesson_id: string; material_id: string; position: number }[]>([]);
+  const [mats, setMats] = useState<Map<string, Material>>(new Map());
+  const [file, setFile] = useState<Material | null>(null);
 
   async function load() {
     if (!student) return;
@@ -36,6 +41,19 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
       supabase.from("mock_tests").select("speaking_band, created_at").eq("student_id", student.id).eq("published", true).order("created_at"),
     ]);
     const ts = (t.data ?? []) as Task[];
+    const ids = [...new Set(s.access.map((a) => a.lesson_id))];
+    if (ids.length) {
+      const [v, m] = await Promise.all([
+        supabase.from("vocab_items").select("lesson_id, word, translation, position").in("lesson_id", ids).order("position"),
+        supabase.from("lesson_materials").select("lesson_id, material_id, position").in("lesson_id", ids).order("position"),
+      ]);
+      setVocab((v.data ?? []) as any); setLm((m.data ?? []) as any);
+      const mids = [...new Set((m.data ?? []).map((x: any) => x.material_id))];
+      if (mids.length) {
+        const { data: md } = await supabase.from("materials").select("id,name,kind,storage_path,url,size,mime,folder,created_at,html").in("id", mids);
+        setMats(new Map(((md ?? []) as Material[]).map((x) => [x.id, x])));
+      }
+    }
     setSch(s); setLessons((l.data ?? []) as Lesson[]); setTasks(ts); setWork(w); setPractice((p.data ?? []) as PracticeResult[]);
     const pct = (kind: string) => {
       const ids = new Set(ts.filter((x) => x.kind === kind).map((x) => x.id));
@@ -72,7 +90,8 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
     const lessonDone = (id: string) => { const p = progress(id); return p.total > 0 ? p.done === p.total : !!sch.access.find((a) => a.lesson_id === id)?.completed; };
     const total = acc.length + 2;
     const done = acc.filter((a) => lessonDone(a.lesson_id)).length + (pr("reading") ? 1 : 0) + (pr("listening") ? 1 : 0);
-    return { acc, classes, ct, pr, lessonDone, total, done };
+    const mats_ = [...new Set(lm.filter((x) => acc.some((a) => a.lesson_id === x.lesson_id)).map((x) => x.material_id))].filter((id) => mats.has(id));
+    return { acc, classes, ct, pr, lessonDone, total, done, mats: mats_ };
   };
   const all = Array.from({ length: weeks }, (_, i) => weekData(i + 1)).reduce((s, d) => ({ t: s.t + d.total, d: s.d + d.done }), { t: 0, d: 0 });
   const title = (l: Lesson) => l.title.replace(/^W\d+\.\s*/, "").replace(new RegExp(`^${l.section}:\\s*`), "");
@@ -117,33 +136,73 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                   </button>
                   {isOpen && (
                     <div className="week-body">
-                      {d.acc.map((a) => {
-                        const l = lessonMap.get(a.lesson_id)!;
-                        const p = progress(l.id);
-                        const done = d.lessonDone(l.id);
-                        return (
-                          <Link key={l.id} to={`/lessons/${l.id}`} className={`course-item ${done ? "done" : ""}`}>
-                            <span className={`ci-icon ${l.section}`}>{sectionIcon[l.section]}</span>
-                            <div className="grow"><b>W{w}. {l.section}: {title(l)}</b>
-                              <span className="muted small">{p.total ? `${p.done}/${p.total} tasks` : l.summary || l.topic}</span></div>
-                            {done ? <span className="pill ok">Done</span> : <Deadline date={a.due_at} />}
-                          </Link>
-                        );
-                      })}
-                      {(["reading", "listening"] as const).map((sk) => (
-                        <PracticeItem key={sk} studentId={student.id} week={w} skill={sk} book={d.ct.book} test={d.ct.test} result={d.pr(sk)} readOnly={staff} onSaved={load} />
-                      ))}
+                      <div className="week-sum">
+                        <span><b>{d.acc.length}</b> lessons</span>
+                        <span><b>{d.acc.reduce((n, a) => n + vocab.filter((v) => v.lesson_id === a.lesson_id).length, 0)}</b> words</span>
+                        <span><b>2</b> practice tests</span>
+                        <span><b>{d.classes.length}</b> {d.classes.length === 1 ? "class" : "classes"}</span>
+                        <span><b>{d.mats.length}</b> materials</span>
+                      </div>
+
+                      {d.classes.length > 0 && <div className="wk-label">Classes with your teacher</div>}
                       {d.classes.map((s) => {
                         const l = s.lesson_id ? lessonMap.get(s.lesson_id) : null;
                         return (
                           <div key={s.id} className={`course-item ${s.completed ? "done" : ""}`}>
                             <span className="ci-icon Class">{camIcon}</span>
-                            <div className="grow"><b>Class with teacher{s.section ? ` · ${s.section}` : ""}</b>
+                            <div className="grow"><b>Class{s.section ? ` · ${s.section}` : ""}</b>
                               <span className="muted small">{new Date(s.starts_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{l ? ` · ${l.title}` : ""}</span></div>
                             {s.recording_url ? <a className="btn sm quiet" href={s.recording_url} target="_blank" rel="noreferrer">Recording</a> : <ClassBar session={s} lesson={l} compact />}
                           </div>
                         );
                       })}
+
+                      {d.acc.length > 0 && <div className="wk-label">Lessons — do them before the class</div>}
+                      {d.acc.map((a) => {
+                        const l = lessonMap.get(a.lesson_id)!;
+                        const p = progress(l.id);
+                        const done = d.lessonDone(l.id);
+                        const lt = tasks.filter((t) => t.lesson_id === l.id).sort((x, y) => x.position - y.position);
+                        const words = vocab.filter((v) => v.lesson_id === l.id);
+                        const lmats = lm.filter((x) => x.lesson_id === l.id).map((x) => mats.get(x.material_id)).filter(Boolean) as Material[];
+                        return (
+                          <div key={l.id} className={`lesson-card ${done ? "done" : ""}`}>
+                            <div className="lc-head">
+                              <span className={`ci-icon ${l.section}`}>{sectionIcon[l.section]}</span>
+                              <div className="grow"><span className="eyebrow">{l.section}</span><b>{title(l)}</b>
+                                {l.summary && <span className="muted small">{l.summary}</span>}</div>
+                              {done ? <span className="pill ok">Done</span> : <Deadline date={a.due_at} />}
+                            </div>
+                            {words.length > 0 && (
+                              <div className="lc-block">
+                                <span className="lc-k">Vocabulary · {words.length}</span>
+                                <div className="chips">
+                                  {words.slice(0, 12).map((v) => <span key={v.word} className="chip" title={v.translation}>{v.word}</span>)}
+                                  {words.length > 12 && <Link to={`/lessons/${l.id}`} className="chip more">+{words.length - 12} more</Link>}
+                                </div>
+                              </div>
+                            )}
+                            {lmats.length > 0 && (
+                              <div className="lc-block">
+                                <span className="lc-k">Materials</span>
+                                <div className="chips">{lmats.map((m) => <button key={m.id} className="mat-chip" onClick={() => setFile(m)}><FileIcon kind={m.kind} /> {m.name}</button>)}</div>
+                              </div>
+                            )}
+                            {lt.length > 0 && (
+                              <div className="lc-block">
+                                <span className="lc-k">Homework · {p.done}/{p.total}</span>
+                                <ul className="lc-tasks">{lt.map((t) => <li key={t.id} className={taskDone(t, work) ? "ok" : ""}><i>{taskDone(t, work) ? Icon.check : null}</i>{t.title}{t.kind === "writing" && t.min_words ? <span className="muted small"> · {t.min_words}+ words</span> : null}</li>)}</ul>
+                              </div>
+                            )}
+                            <Link to={`/lessons/${l.id}`} className="btn sm">{done ? "Review the lesson" : "Open the lesson"} →</Link>
+                          </div>
+                        );
+                      })}
+
+                      <div className="wk-label">Cambridge practice — do it on your own</div>
+                      {(["reading", "listening"] as const).map((sk) => (
+                        <PracticeItem key={sk} studentId={student.id} week={w} skill={sk} book={d.ct.book} test={d.ct.test} result={d.pr(sk)} readOnly={staff} onSaved={load} />
+                      ))}
                     </div>
                   )}
                 </div>
@@ -168,6 +227,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
           </aside>
         </div>
       )}
+      {file && <FileViewer m={file} onClose={() => setFile(null)} />}
     </div>
   );
 }

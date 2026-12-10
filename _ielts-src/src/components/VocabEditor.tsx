@@ -28,7 +28,7 @@ export default function VocabEditor({ lessonId, onCount }: { lessonId: string; o
       setBusy(`Looking up pronunciation ${i + 1}/${todo.length}: ${it.word}`);
       const r = await lookupWord(it.word);
       if (!r) continue;
-      const patch = { ipa: it.ipa || r.ipa, audio_uk: it.audio_uk || r.audio_uk, audio_us: it.audio_us || r.audio_us, example: it.example || r.example };
+      const patch = { ipa: it.ipa || r.ipa, audio_uk: it.audio_uk || r.audio_uk, audio_us: it.audio_us || r.audio_us };
       await supabase.from("vocab_items").update(patch).eq("id", it.id);
     }
     setBusy(null); load();
@@ -66,7 +66,7 @@ export default function VocabEditor({ lessonId, onCount }: { lessonId: string; o
 
   return (
     <div className="stack">
-      <label className="f">Add words<span className="hint">One per line: <code>word — translation</code> (also works with “-”, “:” or a tab). Pronunciation, transcription and an example are filled in automatically.</span>
+      <label className="f">Add words<span className="hint">One per line: <code>word — translation</code> (also works with “-”, “:” or a tab). Transcription and pronunciation are filled in automatically — check them, the free dictionary is sometimes wrong. Add your own example sentences.</span>
         <textarea className="input" style={{ minHeight: 110, fontFamily: "monospace", fontSize: 13.5 }} placeholder={"bustling — оживлённый, шумный\ncommute — ездить на работу/учёбу\nsuburb — пригород"} value={paste} onChange={(e) => setPaste(e.target.value)} /></label>
       <div className="row">
         <button className="btn sm fill" disabled={!paste.trim() || !!busy} onClick={addAll}>{Icon.plus} Add words</button>

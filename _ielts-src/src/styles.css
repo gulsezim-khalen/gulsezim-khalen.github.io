@@ -320,3 +320,6 @@ button.opt:hover:not(:disabled){border-color:var(--violet);background:#fbf6fd}
 button.opt.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
 button.opt.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 @media (max-width:860px){.vocab-list{grid-template-columns:1fr}.flash .fw{font-size:34px}}
+.vocab-ed td:nth-child(1) .input{min-width:140px}
+.vocab-ed td:nth-child(4) .input{min-width:190px}
+.vocab-ed td:nth-child(5) .input{min-width:240px}

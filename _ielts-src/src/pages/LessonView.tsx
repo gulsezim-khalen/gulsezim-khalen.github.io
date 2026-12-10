@@ -140,7 +140,7 @@ export default function LessonView() {
 
         {vocab.length > 0 && (
           <section className="card plain" id="vocab">
-            <div className="step-label"><i>03</i><h3>Vocabulary · {vocab.length} words</h3></div>
+            <div className="step-label"><i>03</i><h3>Vocabulary · {vocab.length} word{vocab.length === 1 ? "" : "s"}</h3></div>
             <VocabStudy items={vocab} task={tasks.find((t) => t.kind === "vocab")} onPassed={load} />
           </section>
         )}

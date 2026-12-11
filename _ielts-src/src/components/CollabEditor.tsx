@@ -45,6 +45,7 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
 
   const editor = useEditor({
     editable,
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({ undoRedo: false, link: { openOnClick: false } }),
       Highlight.configure({ multicolor: true }),

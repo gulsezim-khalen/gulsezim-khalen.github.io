@@ -12,6 +12,8 @@ export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Edi
     <button type="button" className={on ? "on" : ""} title={title ?? label} onMouseDown={(e) => { e.preventDefault(); run(); }}>{label}</button>
   );
   const c = () => editor.chain().focus();
+  // colour the selected text and collapse the selection, so the colour is visible straight away
+  const paint = (color: string) => { const to = editor.state.selection.to; c().toggleHighlight({ color }).setTextSelection(to).run(); };
   const addLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("Link URL", prev ?? "https://");
@@ -32,24 +34,24 @@ export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Edi
       {b("🔗", editor.isActive("link"), addLink, "Link")}
       {onImage && <>
         <span className="sep" />
-        <label className="img-btn" title="Insert a picture (chart, table, diagram) — you can also paste or drop it">
-          <button type="button" tabIndex={-1} style={{ pointerEvents: "none" }}>🖼 Picture</button>
-          <input type="file" accept="image/*" multiple hidden onChange={(e) => { onImage([...(e.target.files ?? [])]); e.target.value = ""; }} />
-        </label>
+        <button type="button" className="img-btn" title="Insert a picture (chart, table, diagram) — you can also paste or drop it"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => ((e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click())}>🖼 Picture</button>
+        <input type="file" accept="image/*" multiple hidden onChange={(e) => { onImage([...(e.target.files ?? [])]); e.target.value = ""; }} />
         {uploading && <span className="uploading">Uploading…</span>}
       </>}
       {highlight && <>
         <span className="sep" />
         <button type="button" title="Highlight yellow" className={editor.isActive("highlight", { color: HL.yellow }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); c().toggleHighlight({ color: HL.yellow }).run(); }}>
+          onMouseDown={(e) => { e.preventDefault(); paint(HL.yellow); }}>
           <span className="sw" style={{ background: HL.yellow }} /></button>
         <button type="button" title="Highlight red" className={editor.isActive("highlight", { color: HL.red }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); c().toggleHighlight({ color: HL.red }).run(); }}>
+          onMouseDown={(e) => { e.preventDefault(); paint(HL.red); }}>
           <span className="sw" style={{ background: HL.red }} /></button>
         <button type="button" title="Highlight green (praise)" className={editor.isActive("highlight", { color: HL.green }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); c().toggleHighlight({ color: HL.green }).run(); }}>
+          onMouseDown={(e) => { e.preventDefault(); paint(HL.green); }}>
           <span className="sw" style={{ background: HL.green }} /></button>
-        <button type="button" title="Remove highlight" onMouseDown={(e) => { e.preventDefault(); c().unsetHighlight().run(); }}>⌫</button>
+        <button type="button" title="Remove highlight" onMouseDown={(e) => { e.preventDefault(); { const to = editor.state.selection.to; c().unsetHighlight().setTextSelection(to).run(); } }}>⌫</button>
       </>}
     </div>
   );

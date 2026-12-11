@@ -41,7 +41,7 @@ export default function Layout() {
             <NavLink to="/program">{Icon.clock} Programme</NavLink>
             <NavLink to="/lessons">{Icon.book} Lessons</NavLink>
             <NavLink to="/library">{Icon.folder} Library</NavLink>
-            <div className="nav-label">Students</div>
+            <div className="nav-label">Teaching</div>
             <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
             <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>

@@ -7,7 +7,9 @@ import { speakerIcon } from "./VocabEditor";
 import { Icon, useToast } from "./ui";
 
 const PASS = 0.8;
-type Q = { item: VocabItem; type: "choose" | "type" | "listen"; options: string[] };
+type Q = { item: VocabItem; type: "choose" | "type" | "listen"; options: VocabItem[] };
+/** Kazakh first, then Russian — the way the words are shown everywhere. */
+const Tr = ({ it }: { it: VocabItem }) => <span className="tr2">{it.translation_kk && <span className="kk">{it.translation_kk}</span>}{it.translation && <span className="ru">{it.translation}</span>}{!it.translation_kk && !it.translation && <span>{it.example || "—"}</span>}</span>;
 
 /** Student vocabulary: list with pronunciation, flashcards, and a test that completes the "learn the words" task. */
 export default function VocabStudy({ items, task, onPassed, personal }: { items: VocabItem[]; task?: Task | null; onPassed?: () => void; personal?: boolean }) {
@@ -147,8 +149,7 @@ function makeTest(items: VocabItem[]): Q[] {
   return shuffle(items).slice(0, n).map((item, k) => {
     const type: Q["type"] = items.length < 4 ? "type" : (["choose", "type", "listen"] as const)[k % 3];
     const others = shuffle(items.filter((x) => x.id !== item.id)).slice(0, 3);
-    const options = type === "choose" ? shuffle([item, ...others].map((x) => x.translation || x.word))
-      : type === "listen" ? shuffle([item, ...others].map((x) => x.word)) : [];
+    const options = type === "type" ? [] : shuffle([item, ...others]);
     return { item, type, options };
   });
 }
@@ -164,7 +165,7 @@ function Test({ items, onDone }: { items: VocabItem[]; onDone: (score: number) =
   const q = qs[k];
   useEffect(() => { if (q?.type === "listen") speak(q.item.word, "uk", q.item.audio_uk); }, [k]);
 
-  const answer = q?.type === "choose" ? (q.item.translation || q.item.word) : q?.item.word;
+  const answer = q?.item.id;
   const correct = picked !== null && (q.type === "type" ? norm(picked) === norm(q.item.word) : picked === answer);
   function check(v: string) { if (picked !== null) return; setPicked(v); const ok = q.type === "type" ? norm(v) === norm(q.item.word) : v === answer; if (ok) setRight(right + 1); }
   function next() {
@@ -198,7 +199,7 @@ function Test({ items, onDone }: { items: VocabItem[]; onDone: (score: number) =
       </>}
       {q.type === "type" && <>
         <p className="muted small">Write the English word</p>
-        <h2 style={{ margin: "6px 0 14px" }}>{q.item.translation || q.item.example}</h2>
+        <h2 className="tr-q" style={{ margin: "6px 0 14px" }}><Tr it={q.item} /></h2>
       </>}
       {q.type === "type" ? (
         <form onSubmit={(e) => { e.preventDefault(); picked === null ? check(typed) : next(); }} className="row">
@@ -208,13 +209,15 @@ function Test({ items, onDone }: { items: VocabItem[]; onDone: (score: number) =
       ) : (
         <div className="grid g2" style={{ gap: 8 }}>
           {q.options.map((o) => (
-            <button key={o} className={`opt ${picked !== null && o === answer ? "right" : ""} ${picked === o && o !== answer ? "wrong" : ""}`} disabled={picked !== null} onClick={() => check(o)}>{o}</button>
+            <button key={o.id} className={`opt ${picked !== null && o.id === answer ? "right" : ""} ${picked === o.id && o.id !== answer ? "wrong" : ""}`} disabled={picked !== null} onClick={() => check(o.id)}>
+              {q.type === "choose" ? <Tr it={o} /> : o.word}
+            </button>
           ))}
         </div>
       )}
       {picked !== null && (
         <div className="row between" style={{ marginTop: 14 }}>
-          <span className={correct ? "pill ok" : "pill bad"}>{correct ? "Correct" : `Answer: ${q.item.word}${q.type === "choose" ? ` — ${answer}` : ""}`}</span>
+          <span className={correct ? "pill ok" : "pill bad"}>{correct ? "Correct" : `Answer: ${q.item.word} — ${[q.item.translation_kk, q.item.translation].filter(Boolean).join(" / ")}`}</span>
           <button className="btn fill sm" autoFocus onClick={next}>{k + 1 >= qs.length ? "See result" : "Next"}</button>
         </div>
       )}

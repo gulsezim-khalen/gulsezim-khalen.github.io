@@ -431,3 +431,9 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .lesson-nav .mid{align-items:center;justify-content:center;text-align:center;background:#f8f1fb}
 .lesson-nav .mid b{font-size:16px}
 @media (max-width:760px){.lesson-nav{grid-template-columns:1fr}.lesson-nav .next{text-align:left;align-items:flex-start}.lesson-nav .mid{order:3}.lesson-nav > span{display:none}}
+
+/* vocabulary test: Kazakh above Russian */
+.tr2{display:flex;flex-direction:column;gap:2px;text-align:left}
+.tr2 .kk{font-weight:600}
+.tr2 .ru{font-weight:400;font-size:.88em;opacity:.75}
+.tr-q .tr2 .ru{font-size:.7em}

@@ -143,7 +143,7 @@ export default function MySchedule() {
               );
             })}
           </div>
-          <div className="cal-legend"><span><i className="lg cls" /> Class</span><span><i className="lg due" /> Homework due</span><span><i className="lg ok" /> Done</span></div>
+          <div className="cal-legend"><span><i className="lgd cls" /> Class</span><span><i className="lgd due" /> Homework due</span><span><i className="lgd ok" /> Done</span></div>
         </div>
         <div>
           <div className="row between" style={{ marginBottom: 10 }}>

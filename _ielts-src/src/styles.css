@@ -497,3 +497,13 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .title-input{all:unset;box-sizing:border-box;display:block;width:min(100%,720px);font-family:var(--serif);font-size:40px;font-weight:500;line-height:1.15;color:var(--ink);border-bottom:1px dashed transparent;padding:2px 0;cursor:text}
 .title-input:hover{border-bottom-color:#cdb6dc}
 .title-input:focus{border-bottom-color:var(--orchid)}
+
+/* compact "Coming up" */
+.ag-day{gap:4px}
+.ag-item{padding:8px 12px;gap:10px;align-items:center}
+.ag-item b{font-size:13.5px;font-weight:600}
+.ag-item .grow{gap:4px}
+.ag-time{width:40px;font-size:16px}
+.ag-item.cls .btn{padding:5px 9px;font-size:10px}
+.ag-item.cls .up-what{font-size:13.5px}
+.ag-item.cls .up-what .pill{display:none}

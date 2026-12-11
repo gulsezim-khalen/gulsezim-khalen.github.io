@@ -31,6 +31,7 @@ export default function MySchedule() {
   const [practice, setPractice] = useState<PracticeResult[]>([]);
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [showDone, setShowDone] = useState(false);
+  const [days, setDays] = useState(7); // how far ahead "Coming up" looks
 
   useEffect(() => {
     if (!profile) return;
@@ -80,7 +81,9 @@ export default function MySchedule() {
   const now = Date.now();
   const isDone = (it: Item) => it.kind === "class" ? sessionEnd(it.s) < now || it.s.completed : it.done;
   const late = items.filter((it) => it.kind !== "class" && !it.done && it.at.getTime() < now);
-  const coming = items.filter((it) => it.at.getTime() >= now - 86400000 && (showDone || !isDone(it))).slice(0, 30);
+  const upcomingAll = items.filter((it) => it.at.getTime() >= now - 86400000 && (showDone || !isDone(it)));
+  const coming = upcomingAll.filter((it) => it.at.getTime() <= now + days * 86400000);
+  const more = upcomingAll.length - coming.length;
   const groups: [string, Item[]][] = [];
   coming.forEach((it) => { const k = dayKey(it.at); const g = groups.find((x) => x[0] === k); g ? g[1].push(it) : groups.push([k, [it]]); });
 
@@ -101,13 +104,13 @@ export default function MySchedule() {
     if (it.kind === "due") return (
       <Link key={i} to={`/lessons/${it.lesson.id}`} className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
         <span className="ag-time">{it.done ? "Done" : "Due"}</span>
-        <div className="grow"><span className="muted small">{it.lesson.section} homework{it.week ? ` · week ${it.week}` : ""}</span><b>{title(it.lesson)}</b></div>
+        <div className="grow"><b>{title(it.lesson)}</b></div>
       </Link>
     );
     return (
       <a key={i} href={engnovateUrl(it.skill, it.book, it.test)} target="_blank" rel="noreferrer" className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
         <span className="ag-time">{it.done ? "Done" : "Due"}</span>
-        <div className="grow"><span className="muted small">Cambridge practice · week {it.week}</span><b>Cambridge {it.book} · Test {it.test} · {it.skill === "reading" ? "Reading" : "Listening"}</b></div>
+        <div className="grow"><b>Cambridge {it.book} · Test {it.test} · {it.skill === "reading" ? "Reading" : "Listening"}</b></div>
       </a>
     );
   };
@@ -148,7 +151,8 @@ export default function MySchedule() {
             <label className="check small"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
           </div>
           {late.length > 0 && <div className="ag-late">{late.length} {late.length === 1 ? "task is" : "tasks are"} overdue — see My course.</div>}
-          {groups.length === 0 ? <Empty title="Nothing planned yet">Your teacher will set up your classes.</Empty> : (
+          <p className="muted small" style={{ margin: "-4px 0 10px" }}>Next {days} days</p>
+          {groups.length === 0 ? <Empty title={more ? "Nothing in the next days" : "Nothing planned yet"}>{more ? "Press “Show more” to look further ahead." : "Your teacher will set up your classes."}</Empty> : (
             <div className="stack" style={{ gap: 14 }}>
               {groups.map(([k, its]) => (
                 <div key={k} className="ag-day">
@@ -158,6 +162,7 @@ export default function MySchedule() {
               ))}
             </div>
           )}
+          {more > 0 && <button className="btn quiet sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setDays(days + 7)}>Show more · next week</button>}
         </div>
       </div>
     </div>

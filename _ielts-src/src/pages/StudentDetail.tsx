@@ -71,7 +71,6 @@ export default function StudentDetail() {
 
   if (!s || !work) return <Spinner />;
   const docs = work.docs as WritingDoc[];
-  const notebook = docs.find((d: any) => !d.task_id && !d.mock_id);
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
 
   return (
@@ -89,7 +88,6 @@ export default function StudentDetail() {
           </div>
         </div>
         <div className="row">
-          {notebook && <Link className="btn sm" to={`/writing/${notebook.id}`}>{Icon.pen} Writing notebook</Link>}
           <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>
           <button className="btn danger sm" onClick={async () => {
             if (!confirm(`Delete ${s.full_name || s.username}? Their login and all their work will be removed.`)) return;

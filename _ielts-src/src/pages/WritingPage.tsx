@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { dueFor, loadSchedule } from "../lib/sessions";
 import { BANDS, type Lesson, type Profile, type Task, type WritingDoc, type WritingReview } from "../lib/types";
 import CollabEditor from "../components/CollabEditor";
+import { createNotebook, renameNotebook } from "../lib/notebook";
 import { TaskImages } from "../components/TaskImages";
 import type { SupabaseYProvider } from "../lib/yprovider";
 import { HL } from "../components/RichEditor";
@@ -29,7 +30,7 @@ export default function WritingPage() {
   const [due, setDue] = useState<string | null>(null);
   const [words, setWords] = useState(0);
   const api = useRef<{ editor: Editor; provider: SupabaseYProvider } | null>(null);
-  const [versions, setVersions] = useState<any[]>([]);
+  const [title, setTitle] = useState("");
 
   async function load() {
     const { data: d } = await supabase.from("writing_docs").select("*").eq("id", id).maybeSingle();
@@ -53,10 +54,7 @@ export default function WritingPage() {
     }
     const { data: r } = await supabase.from("writing_reviews").select("*").eq("doc_id", id).maybeSingle();
     setReview(r ? (r as WritingReview) : { feedback: "" });
-    if (!d.task_id && !(d as any).mock_id) {
-      const { data: v } = await supabase.from("writing_versions").select("*").eq("doc_id", d.id).order("created_at", { ascending: false });
-      setVersions(v ?? []);
-    }
+    setTitle(d.title ?? "");
     if (isAdmin) { const { data: s } = await supabase.from("profiles").select("*").eq("id", d.student_id).single(); setStudent(s as Profile); }
   }
   useEffect(() => { load(); }, [id, isAdmin]);
@@ -66,45 +64,29 @@ export default function WritingPage() {
   const me = { name: profile.full_name || profile.username || "User", role: isAdmin ? "teacher" : "student" };
 
   const isNotebook = !doc.task_id && !(doc as any).mock_id;
-  // the teacher's highlights are removed when the text is copied into a new page
-  const plain = (html: string) => html.replace(/<mark[^>]*>/g, "").replace(/<\/mark>/g, "");
-
-  /** Start a fresh notebook page; the current text (and its check) is kept under "Earlier versions". */
-  async function newPage(copyText: boolean, from?: string) {
-    let target = doc!.id;
-    if (!isNotebook) {
-      const { data: nb } = await supabase.from("writing_docs").select("id").eq("student_id", doc!.student_id).is("task_id", null).is("mock_id", null).limit(1).maybeSingle();
-      if (!nb) return toast("No notebook found");
-      target = nb.id;
-    }
-    if (api.current && doc!.status === "draft") await api.current.provider.save();
-    const { error } = await supabase.rpc("notebook_new_page", { p_doc: target });
-    if (error) return toast(error.message);
-    if (copyText && from) sessionStorage.setItem(`seed:${target}`, plain(from));
-    if (target === doc!.id) { setDoc(null); await load(); } else location.hash = `#/writing/${target}`;
-    toast(copyText ? "New page with your text — rewrite it" : "New page started");
+  async function newNotebook(copyText: boolean) {
+    try {
+      const from = copyText ? (doc!.content_html || review.reviewed_html || "") : undefined;
+      const base = isNotebook ? doc!.title : (task?.title ?? doc!.title);
+      const id = await createNotebook(doc!.student_id, copyText ? `${base} — rewrite` : undefined, from);
+      location.hash = `#/writing/${id}`;
+      toast(copyText ? "New notebook with your text — rewrite it" : "New notebook");
+    } catch (e: any) { toast(e.message); }
+  }
+  async function saveTitle() {
+    const t = title.trim();
+    if (!isNotebook || t === (doc!.title ?? "")) return;
+    try { await renameNotebook(doc!.id, t); setDoc({ ...doc!, title: t || "Writing paper" }); if (!t) setTitle("Writing paper"); toast("Name saved"); }
+    catch (e: any) { toast(e.message); }
   }
   function onEditorReady(a: { editor: Editor; provider: SupabaseYProvider }) {
     api.current = a;
     const seed = sessionStorage.getItem(`seed:${doc!.id}`);
-    if (seed) {
-      sessionStorage.removeItem(`seed:${doc!.id}`);
-      setTimeout(() => { if (!a.editor.getText().trim()) a.editor.commands.setContent(seed); }, 600);
-    }
+    if (seed) sessionStorage.removeItem(`seed:${doc!.id}`);
+    // fill an empty editor with the starting text (a rewrite), or with saved text that has no live copy yet
+    const start = seed || (!(doc as any).ydoc && doc!.content_html ? doc!.content_html : "");
+    if (start) setTimeout(() => { if (!a.editor.getText().trim()) a.editor.commands.setContent(start); }, 700);
   }
-  const earlier = versions.length > 0 && (
-    <div className="versions">
-      <h3>Earlier versions</h3>
-      {versions.map((v) => (
-        <details key={v.id}>
-          <summary>{v.band != null ? <span className="band">{Number(v.band).toFixed(1)}</span> : <span className="pill ghost">Not checked</span>}
-            <span>{v.checked_at ? `Checked ${fmtDate(v.checked_at)}` : `Saved ${fmtDate(v.created_at)}`}</span></summary>
-          {v.feedback && <p className="prose" style={{ whiteSpace: "pre-wrap", marginTop: 10 }}>{v.feedback}</p>}
-          <div className="paper" style={{ marginTop: 10 }}><div className="static prose" dangerouslySetInnerHTML={{ __html: v.html }} /></div>
-        </details>
-      ))}
-    </div>
-  );
 
   async function submit() {
     if (!api.current) return;
@@ -147,7 +129,9 @@ export default function WritingPage() {
     <div className="page-head" style={{ marginBottom: 20 }}>
       <div>
         <div className="eyebrow">{lesson ? `${lesson.section} · ${lesson.title}` : (doc as any).mock_id ? "Mock test" : "Writing notebook"}</div>
-        <h1 style={{ fontSize: 40 }}>{task?.title ?? doc.title}</h1>
+        {isNotebook
+          ? <input className="title-input" value={title} placeholder="Writing paper" title="Click to rename" onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+          : <h1 style={{ fontSize: 40 }}>{task?.title ?? doc.title}</h1>}
         <div className="row" style={{ marginTop: 8 }}>
           {isAdmin && student && <span className="row" style={{ gap: 8 }}><Avatar p={student} /><b>{student.full_name || student.username}</b></span>}
           <span className={`pill ${doc.status === "reviewed" ? "ok" : doc.status === "submitted" ? "warn" : "ghost"}`}>
@@ -185,7 +169,7 @@ export default function WritingPage() {
               <span><i style={{ background: HL.green }} />Green — well done</span>
               <span className="muted">Select text, then click a colour in the toolbar.</span>
             </div>
-            <CollabEditor docId={doc.id} me={me} editable highlight onReady={(a) => (api.current = a)} onWords={setWords} />
+            <CollabEditor docId={doc.id} me={me} editable highlight onReady={onEditorReady} onWords={setWords} />
           </div>
           <aside className="card" style={{ position: "sticky", top: 20 }}>
             <h3 style={{ marginBottom: 14 }}>Band score</h3>
@@ -221,8 +205,7 @@ export default function WritingPage() {
         {instructions}
         <CollabEditor docId={doc.id} me={me} editable onReady={onEditorReady} onWords={setWords} />
         <p className="muted small" style={{ marginTop: 10, textAlign: "center" }}>Saved automatically. Your teacher can see your writing live. Paste or drop a picture (a chart, a table) — or use 🖼 Picture.</p>
-        {isNotebook && words > 0 && <div style={{ textAlign: "center", marginTop: 6 }}><button className="btn quiet sm" onClick={() => confirm("Start a new empty page? This text is kept under “Earlier versions”.") && newPage(false)}>{Icon.plus} New page</button></div>}
-        {earlier}
+        {isNotebook && <div style={{ textAlign: "center", marginTop: 6 }}><button className="btn quiet sm" onClick={() => newNotebook(false)}>{Icon.plus} New notebook</button></div>}
       </div>
     );
   }
@@ -258,11 +241,10 @@ export default function WritingPage() {
       </div>
       <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: review.reviewed_html || doc.content_html }} /></div>
       <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
-        <button className="btn fill" onClick={() => newPage(true, doc.content_html || review.reviewed_html || "")}>{Icon.pen} Rewrite with corrections</button>
-        {isNotebook && <button className="btn quiet" onClick={() => newPage(false)}>{Icon.plus} New empty page</button>}
+        <button className="btn fill" onClick={() => newNotebook(true)}>{Icon.pen} Rewrite with corrections</button>
+        <button className="btn quiet" onClick={() => newNotebook(false)}>{Icon.plus} New notebook</button>
       </div>
-      <p className="muted small" style={{ textAlign: "center", marginTop: 8 }}>{isNotebook ? "This checked version stays under “Earlier versions”." : "Your rewrite opens in your notebook — this checked task stays as it is."}</p>
-      {earlier}
+      <p className="muted small" style={{ textAlign: "center", marginTop: 8 }}>The rewrite opens as a new notebook — this checked work stays as it is.</p>
     </div>
   );
 }

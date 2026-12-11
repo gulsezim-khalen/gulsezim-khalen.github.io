@@ -129,7 +129,6 @@ function StudentDash() {
   const open = [...byLesson.values()];
   const soon = open.filter((x) => x.d && new Date(x.d).getTime() <= weekAhead).slice(0, 6);
   const later = open.length - soon.length;
-  const notebook = work.docs.find((d: any) => !d.task_id && !d.mock_id);
   const hasCourse = !!profile.course_weeks && !!profile.course_start;
   const cw = currentWeek(profile.course_start, profile.course_weeks);
 
@@ -143,7 +142,7 @@ function StudentDash() {
         </div>
         <div className="row">
           {hasCourse && <Link className="btn fill" to="/course">{Icon.book} This week</Link>}
-          {notebook && <Link className="btn" to={`/writing/${notebook.id}`}>{Icon.pen} My notebook</Link>}
+          <Link className="btn" to="/my-writing">{Icon.pen} My notebooks</Link>
         </div>
       </div>
       {hasCourse && (

@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Task, WritingDoc } from "../lib/types";
-import { Empty, Icon, Spinner, fmtDate } from "../components/ui";
+import { Empty, Icon, Spinner, fmtDate, useToast } from "../components/ui";
+import { createNotebook } from "../lib/notebook";
 
 export function MyWriting() {
   const { profile } = useAuth();
+  const toast = useToast();
   const [docs, setDocs] = useState<WritingDoc[] | null>(null);
   const [tasks, setTasks] = useState<Record<string, Task>>({});
   useEffect(() => {
@@ -20,19 +22,31 @@ export function MyWriting() {
     });
   }, [profile]);
   if (!docs) return <Spinner />;
-  const notebook = docs.find((d: any) => !d.task_id && !d.mock_id);
+  const notebooks = docs.filter((d: any) => !d.task_id && !d.mock_id);
   const rest = docs.filter((d: any) => d.task_id || d.mock_id);
+  const status = (d: WritingDoc) => <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "reviewed" ? "Checked" : d.status === "submitted" ? "Submitted" : "Draft"}</span>;
+  async function add() {
+    try { const id = await createNotebook(profile!.id); location.hash = `#/writing/${id}`; } catch (e: any) { toast(e.message); }
+  }
   return (
     <div style={{ maxWidth: 900 }}>
       <div className="page-head"><div><div className="eyebrow">Writing</div><h1>My <em>writing</em></h1>
         <p className="lede">Your personal notebook and every writing task. Your teacher sees what you write in real time.</p></div></div>
-      {notebook && (
-        <Link to={`/writing/${notebook.id}`} className="lesson-card" style={{ marginBottom: 26 }}>
-          <div className="row between"><span className="pill">Personal</span><span className="muted small">{notebook.word_count} words</span></div>
-          <h3>My writing notebook</h3>
-          <div className="muted small">Practise freely here — your teacher can see it and help live.</div>
-        </Link>
+      <div className="row between" style={{ alignItems: "baseline" }}>
+        <h2>My notebooks</h2>
+        <button className="btn fill sm" onClick={add}>{Icon.plus} New notebook</button>
+      </div>
+      <p className="muted small" style={{ margin: "-4px 0 12px" }}>Practise freely — a new notebook for every piece of writing. Your teacher can see it and help live, and you can send it for checking.</p>
+      {notebooks.length === 0 ? <Empty title="No notebooks yet">Press “New notebook” to start writing.</Empty> : (
+        <div className="list" style={{ marginBottom: 30 }}>{notebooks.map((d) => (
+          <Link key={d.id} to={`/writing/${d.id}`}>
+            {Icon.pen}
+            <span className="grow"><b>{d.title}</b><span className="muted small">{d.word_count ?? 0} words · {fmtDate(d.updated_at)}</span></span>
+            {status(d)}
+          </Link>
+        ))}</div>
       )}
+      <h2>Writing tasks</h2>
       {rest.length === 0 ? <Empty title="No writing tasks yet">They appear when you start a writing task in a lesson.</Empty> : (
         <div className="list">{rest.map((d) => (
           <Link key={d.id} to={`/writing/${d.id}`}>

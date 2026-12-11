@@ -35,7 +35,7 @@ export default function Calendar() {
     const [s, l, p] = await Promise.all([
       loadSessions(isAdmin ? undefined : profile?.id),
       supabase.from("lessons").select("*").order("created_at", { ascending: false }),
-      isAdmin ? supabase.from("profiles").select("*").eq("role", "student").order("full_name") : Promise.resolve({ data: [] }),
+      isAdmin ? supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("full_name") : Promise.resolve({ data: [] }),
     ]);
     setSessions(s); setLessons((l.data ?? []) as Lesson[]); setStudents((p.data ?? []) as Profile[]);
   }

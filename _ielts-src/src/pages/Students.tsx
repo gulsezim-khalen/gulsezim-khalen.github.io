@@ -22,7 +22,7 @@ export default function Students() {
 
   async function load() {
     const [p, la, d] = await Promise.all([
-      supabase.from("profiles").select("*").eq("role", "student").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("created_at", { ascending: false }),
       supabase.from("lesson_access").select("student_id"),
       supabase.from("writing_docs").select("student_id,status").eq("status", "submitted"),
     ]);

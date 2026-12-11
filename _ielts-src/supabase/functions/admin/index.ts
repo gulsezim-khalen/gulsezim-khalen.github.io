@@ -5,6 +5,8 @@
 //   set_password   – admin resets a student's password
 //   delete_student – admin removes a student
 //   create_admin / delete_admin – manage other admin (teacher) accounts
+//   preview        – sign-in token for the caller's own "student preview" account (created on first use,
+//                    given every lesson and material); { reset: true } starts it again with no progress
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const LOGIN_DOMAIN = "students.julie-ielts.app"; // usernames become <username>@this-domain
@@ -63,6 +65,33 @@ Deno.serve(async (req) => {
 
     const caller = await callerIsAdmin(req);
     if (!caller) return json({ error: "Admins only" }, 403);
+
+    if (action === "preview") {
+      let { data: pv } = await admin.from("profiles").select("id, email").eq("preview_of", caller.id).maybeSingle();
+      if (pv && String(body.reset) === "true") { await admin.auth.admin.deleteUser(pv.id); pv = null; }
+      if (!pv) {
+        const username = `preview-${caller.id.slice(0, 8)}`;
+        const email = `${username}@${LOGIN_DOMAIN}`;
+        const { data: me } = await admin.from("profiles").select("full_name").eq("id", caller.id).single();
+        const password = crypto.randomUUID() + crypto.randomUUID(); // never shown; sign-in is by one-time token only
+        const { data, error } = await admin.auth.admin.createUser({
+          email, password, email_confirm: true,
+          app_metadata: { role: "student", username }, user_metadata: { full_name: "Student preview" },
+        });
+        if (error) return json({ error: error.message }, 400);
+        await admin.from("profiles").update({
+          role: "student", username, preview_of: caller.id,
+          full_name: `Student preview${me?.full_name ? ` (${me.full_name})` : ""}`,
+        }).eq("id", data.user.id);
+        await admin.from("writing_docs").insert({ student_id: data.user.id, task_id: null, title: "My writing notebook" });
+        pv = { id: data.user.id, email };
+      }
+      const { error: se } = await admin.rpc("preview_sync", { p_student: pv.id });
+      if (se) return json({ error: se.message }, 400);
+      const { data: link, error: le } = await admin.auth.admin.generateLink({ type: "magiclink", email: pv.email });
+      if (le) return json({ error: le.message }, 400);
+      return json({ ok: true, token_hash: link.properties.hashed_token });
+    }
 
     if (action === "create_student") {
       const username = cleanUsername(body.username ?? "");

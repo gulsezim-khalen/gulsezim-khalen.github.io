@@ -49,7 +49,7 @@ export default function LessonEditor() {
         supabase.from("lesson_links").select("*").eq("lesson_id", id).order("position"),
         supabase.from("tasks").select("*").eq("lesson_id", id).order("position"),
         supabase.from("lesson_materials").select("position, materials(*)").eq("lesson_id", id).order("position"),
-        supabase.from("profiles").select("*").eq("role", "student").order("full_name"),
+        supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("full_name"),
         supabase.from("lesson_access").select("student_id").eq("lesson_id", id),
       ]);
       const { data: ss } = await supabase.from("class_sessions").select("id,starts_at,student_id").eq("lesson_id", id).order("starts_at");

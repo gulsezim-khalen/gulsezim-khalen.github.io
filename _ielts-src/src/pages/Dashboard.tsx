@@ -21,12 +21,12 @@ function AdminDash() {
   useEffect(() => {
     (async () => {
       const [st, ls, sub, ses, recent, people, lessons] = await Promise.all([
-        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
+        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").is("preview_of", null),
         supabase.from("lessons").select("id", { count: "exact", head: true }),
         supabase.from("writing_docs").select("id", { count: "exact", head: true }).eq("status", "submitted"),
         loadSessions(),
         supabase.from("writing_docs").select("id,student_id,task_id,title,submitted_at, profiles(full_name,username,avatar_url)").eq("status", "submitted").order("submitted_at", { ascending: false }).limit(6),
-        supabase.from("profiles").select("*").eq("role", "student"),
+        supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null),
         supabase.from("lessons").select("*"),
       ]);
       const upcoming = ses.filter((s) => sessionEnd(s) > Date.now());

@@ -409,3 +409,12 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .preview-bar b{color:#fff}
 .preview-bar .btn{background:#fff;color:var(--plum);border-color:#fff}
 .preview-bar .btn.quiet{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+
+/* word card: word + UK on the left, "I know it" on the right; KZ then RU below */
+.vocab-row .vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.vocab-row .vk{position:static;flex:none;padding:2px 0;white-space:nowrap}
+.vocab-row .vt{display:flex;gap:8px;align-items:baseline;font-weight:600;color:var(--ink);line-height:1.35}
+.vocab-row .vt.kk{font-weight:600}
+.vocab-row .vt:not(.kk){font-weight:500;color:var(--ink-2)}
+.vocab-row .lang{flex:none;font-size:10px;letter-spacing:.12em;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;line-height:1.4}
+.vocab-row:has(.bookmark) .vt{padding-right:36px}

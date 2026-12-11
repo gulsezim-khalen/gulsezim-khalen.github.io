@@ -59,7 +59,6 @@ function Say({ it, small }: { it: VocabItem; small?: boolean }) {
   return (
     <span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
       <button className={`say ${small ? "" : "lg"}`} title="British pronunciation" onClick={(e) => { e.stopPropagation(); speak(it.word, "uk", it.audio_uk); }}>{speakerIcon}UK</button>
-      <button className={`say ${small ? "" : "lg"}`} title="American pronunciation" onClick={(e) => { e.stopPropagation(); speak(it.word, "us", it.audio_us); }}>{speakerIcon}US</button>
     </span>
   );
 }
@@ -87,15 +86,18 @@ function WordList({ items, known, onMark, personal }: { items: VocabItem[]; know
     <div className="vocab-list">
       {items.map((it) => (
         <div key={it.id} className={`vocab-row ${known.has(it.id) ? "known" : ""}`}>
-          <div className="vw">
-            <b>{it.word}</b>
-            {it.ipa && <span className="ipa">{it.ipa}</span>}
-            <Say it={it} small />
+          <div className="vhead">
+            <div className="vw">
+              <b>{it.word}</b>
+              {it.ipa && <span className="ipa">{it.ipa}</span>}
+              <Say it={it} small />
+            </div>
+            {!isAdmin && <label className="check vk"><input type="checkbox" checked={known.has(it.id)} onChange={(e) => onMark(it, e.target.checked)} /> <span className="small">I know it</span></label>}
           </div>
-          <div className="vt">{it.translation}{it.translation_kk ? <span className="kk"> · {it.translation_kk}</span> : null}</div>
+          {it.translation_kk && <div className="vt kk"><span className="lang">KZ</span>{it.translation_kk}</div>}
+          {it.translation && <div className="vt"><span className="lang">RU</span>{it.translation}</div>}
           {it.example && <div className="vx">“{it.example}”</div>}
           {!isAdmin && !personal && <SaveWord it={it} />}
-          {!isAdmin && <label className="check vk"><input type="checkbox" checked={known.has(it.id)} onChange={(e) => onMark(it, e.target.checked)} /> <span className="small">I know it</span></label>}
         </div>
       ))}
     </div>
@@ -126,8 +128,8 @@ function Cards({ items, known, onMark }: { items: VocabItem[]; known: Set<string
           <span className="muted small" style={{ marginTop: "auto" }}>Tap to see the translation</span>
         </div>
         <div className="face back">
-          <div className="ft">{it.translation || "—"}</div>
-          {it.translation_kk && <div className="ft kk" style={{ marginTop: 0, fontSize: 19 }}>{it.translation_kk}</div>}
+          {it.translation_kk && <div className="ft kk">{it.translation_kk}</div>}
+          <div className="ft" style={it.translation_kk ? { marginTop: 0, fontSize: 19, fontWeight: 500 } : undefined}>{it.translation || "—"}</div>
           {it.example && <div className="vx">“{it.example}”</div>}
           <span className="muted small" style={{ marginTop: "auto" }}>{it.word}</span>
         </div>

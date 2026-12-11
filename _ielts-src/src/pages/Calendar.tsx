@@ -4,9 +4,8 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, Lesson, Profile } from "../lib/types";
 import { loadSessions, sessionEnd } from "../lib/sessions";
-import ClassBar from "../components/ClassBar";
 import MySchedule from "./MySchedule";
-import { Avatar, Empty, Icon, Modal, SectionPill, Spinner, useToast } from "../components/ui";
+import { Avatar, Empty, Icon, Modal, Spinner, useToast } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -36,6 +35,8 @@ function ClassCalendar() {
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<string>("all");
+  const [toCheck, setToCheck] = useState<{ id: string; student_id: string; title: string; submitted_at: string }[]>([]);
+  const [days, setDays] = useState(7);
 
   async function load() {
     const [s, l, p] = await Promise.all([
@@ -44,6 +45,8 @@ function ClassCalendar() {
       isAdmin ? supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("full_name") : Promise.resolve({ data: [] }),
     ]);
     setSessions(s); setLessons((l.data ?? []) as Lesson[]); setStudents((p.data ?? []) as Profile[]);
+    const { data: sub } = await supabase.from("writing_docs").select("id,student_id,title,submitted_at").eq("status", "submitted");
+    setToCheck((sub ?? []) as any);
   }
   useEffect(() => { if (profile) load(); }, [profile?.id, isAdmin]);
 
@@ -63,7 +66,25 @@ function ClassCalendar() {
   const offset = (first.getDay() + 6) % 7;
   const cells = Array.from({ length: 42 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i));
   const todayKey = dayKey(new Date());
-  const upcoming = shown.filter((s) => sessionEnd(s) > Date.now()).slice(0, 12);
+  // homework to check is due by that student's next class after it was sent (or in 2 days if no class is planned)
+  const reviews = toCheck.filter((d) => filter === "all" || d.student_id === filter).map((d) => {
+    const after = new Date(d.submitted_at ?? Date.now()).getTime();
+    const next = (sessions ?? []).filter((x) => x.student_id === d.student_id && new Date(x.starts_at).getTime() > after)
+      .sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at))[0];
+    return { ...d, due: next ? new Date(next.starts_at) : new Date(after + 2 * 86400000) };
+  });
+  const reviewsByDay = new Map<string, typeof reviews>();
+  reviews.forEach((r) => { const k = dayKey(r.due); reviewsByDay.set(k, [...(reviewsByDay.get(k) ?? []), r]); });
+  const nowMs = Date.now();
+  type Ag = { at: Date; cls?: ClassSession; rev?: (typeof reviews)[number] };
+  const agendaAll: Ag[] = [
+    ...shown.filter((x) => sessionEnd(x) > nowMs).map((x) => ({ at: new Date(x.starts_at), cls: x })),
+    ...reviews.map((r) => ({ at: r.due.getTime() < nowMs ? new Date(nowMs) : r.due, rev: r })),
+  ].sort((a, b) => +a.at - +b.at);
+  const agenda = agendaAll.filter((a) => +a.at <= nowMs + days * 86400000);
+  const moreAg = agendaAll.length - agenda.length;
+  const agGroups: [string, Ag[]][] = [];
+  agenda.forEach((a) => { const k = dayKey(a.at); const g = agGroups.find((x) => x[0] === k); g ? g[1].push(a) : agGroups.push([k, [a]]); });
 
   function openNew(day?: Date) {
     if (!isAdmin) return;
@@ -118,9 +139,9 @@ function ClassCalendar() {
       <div className="page-head">
         <div>
           <div className="eyebrow">Schedule</div>
-          <h1>{isAdmin ? <>Class <em>calendar</em></> : <>My <em>classes</em></>}</h1>
+          <h1>{isAdmin ? <><em>Schedule</em></> : <>My <em>classes</em></>}</h1>
           <p className="lede">{isAdmin
-            ? "Plan classes for each student. Attach a lesson, or leave it on “auto” — the next lesson you open to that student is attached for you."
+            ? "Classes with your students and the homework to check before each next class. Click a day to plan a class."
             : "Your classes with the Meet link. Finish the lesson's homework before each class."}</p>
         </div>
         {isAdmin && <div className="row">
@@ -147,6 +168,9 @@ function ClassCalendar() {
                 <div key={k} className={`cal-cell ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${isAdmin ? "click" : ""}`}
                   onClick={() => openNew(d)}>
                   <span className="cal-num">{d.getDate()}</span>
+                  {(reviewsByDay.get(k) ?? []).map((r) => (
+                    <Link key={r.id} to={`/writing/${r.id}`} className="cal-ev due" onClick={(e) => e.stopPropagation()} title={`Check by this class: ${name(r.student_id)} — ${r.title}`}>✎ Check {name(r.student_id).split(" ")[0]}</Link>
+                  ))}
                   {items.map((s) => {
                     const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
                     return (
@@ -163,39 +187,35 @@ function ClassCalendar() {
         </div>
 
         <div>
-          <h2>Upcoming</h2>
-          {upcoming.length === 0 ? <Empty title="No classes planned">{isAdmin && <p>Click a day in the calendar to schedule one.</p>}</Empty> : (
-            <div className="stack" style={{ gap: 10 }}>
-              {upcoming.map((s) => {
-                const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
-                const st = studentById.get(s.student_id);
-                return (
-                  <div key={s.id} className="card plain tight up-card">
-                    <div className="up-top">
-                      <div className="up-when">
-                        <b>{new Date(s.starts_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>
-                        <span>{time(s.starts_at)}</span>
-                      </div>
-                      <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-                        {s.week ? <span className="pill ghost">Week {s.week}</span> : null}
-                        {isAdmin && <button className="icon-btn" title="Edit" onClick={() => openEdit(s)}>{Icon.edit}</button>}
-                      </div>
+          <div className="row between" style={{ alignItems: "baseline" }}>
+            <h2 style={{ margin: 0 }}>Coming up</h2>
+            <span className="muted small">Next {days} days</span>
+          </div>
+          {reviews.length > 0 && <Link to="/reviews" className="ag-late" style={{ display: "block", textDecoration: "none", margin: "10px 0" }}>{reviews.length} {reviews.length === 1 ? "piece" : "pieces"} of homework to check →</Link>}
+          {agGroups.length === 0 ? <Empty title="Nothing in the next days">{isAdmin && <p>Click a day in the calendar to schedule a class.</p>}</Empty> : (
+            <div className="stack" style={{ gap: 12, marginTop: 10 }}>
+              {agGroups.map(([k, its]) => (
+                <div key={k} className="ag-day">
+                  <div className="ag-date">{k === todayKey ? "Today" : its[0].at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</div>
+                  {its.map((a) => a.cls ? (
+                    <div key={a.cls.id} className="ag-item cls">
+                      <span className="ag-time">{time(a.cls.starts_at)}</span>
+                      <div className="grow"><b>{name(a.cls.student_id) || "Student"}</b>
+                        <span className="muted small">{a.cls.section ? `${a.cls.section} class` : "Class"}{a.cls.week ? ` · week ${a.cls.week}` : ""}</span></div>
+                      {a.cls.meet_url && <a className="icon-btn" href={a.cls.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
+                      <button className="icon-btn" title="Edit" onClick={() => openEdit(a.cls!)}>{Icon.edit}</button>
                     </div>
-                    {isAdmin && st && <div className="row" style={{ gap: 8 }}><Avatar p={st} /><span>{st.full_name || st.username}</span></div>}
-                    <div className="up-what">
-                      {(s.section || l?.section) && <SectionPill s={(s.section || l?.section)!} />}
-                      <span>{(s.section || l?.section) ? `${s.section || l?.section} class` : "Class with your teacher"}</span>
-                    </div>
-                    {isAdmin && (l
-                      ? <Link to={`/lessons/${l.id}/edit`} className="muted small">Lesson: {l.title}</Link>
-                      : <span className="muted small">{s.auto_link ? "Lesson: auto — the next lesson you open to this student" : "No lesson attached"}</span>)}
-                    {s.note && <div className="muted small">{s.note}</div>}
-                    <ClassBar session={s} lesson={l} who={isAdmin ? (st?.full_name || st?.username || undefined) : undefined} compact="labeled" />
-                  </div>
-                );
-              })}
+                  ) : (
+                    <Link key={a.rev!.id} to={`/writing/${a.rev!.id}`} className={`ag-item ${a.rev!.due.getTime() < nowMs ? "late" : ""}`}>
+                      <span className="ag-time">Check</span>
+                      <div className="grow"><b>{name(a.rev!.student_id) || "Student"}</b><span className="muted small">{a.rev!.title} · before the next class</span></div>
+                    </Link>
+                  ))}
+                </div>
+              ))}
             </div>
           )}
+          {moreAg > 0 && <button className="btn quiet sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setDays(days + 7)}>Show more · next week</button>}
         </div>
       </div>
 

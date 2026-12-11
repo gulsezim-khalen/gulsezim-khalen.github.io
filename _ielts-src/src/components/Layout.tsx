@@ -35,7 +35,7 @@ export default function Layout() {
         <nav className="nav">
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
-          <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Calendar" : "My schedule"}</NavLink>
+          <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Schedule" : "My schedule"}</NavLink>
           <div className="nav-label">{isAdmin ? "Content" : "My work"}</div>
           {isAdmin ? <>
             <NavLink to="/program">{Icon.clock} Programme</NavLink>

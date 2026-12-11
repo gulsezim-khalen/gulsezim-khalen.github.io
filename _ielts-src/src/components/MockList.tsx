@@ -59,7 +59,46 @@ export default function MockList({ student, onChanged }: { student: Profile; onC
 
 
 /** Create a mock test for one or more students; it opens for each of them at once (mock tests are turned on for them). */
-export function NewMockModal({ students, preselect = [], onClose, onCreated }: { students: Profile[]; preselect?: string[]; onClose: () => void; onCreated: () => void }) {
+/** Open a mock test (a set) to a student: their own copy with two writing documents; mock tests are turned on for them. */
+export async function openMockFor(set: any, sid: string) {
+  await supabase.from("profiles").update({ mock_enabled: true }).eq("id", sid);
+  const { data: m, error } = await supabase.from("mock_tests").insert({
+    student_id: sid, set_id: set.id ?? null, title: set.title, scheduled_at: set.scheduled_at,
+    listening_book: set.listening_book, listening_test: set.listening_test, reading_book: set.reading_book, reading_test: set.reading_test,
+    task1_prompt: set.task1_prompt, task1_images: set.task1_images ?? [], task2_prompt: set.task2_prompt,
+    speaking_part1: set.speaking_part1, speaking_part2: set.speaking_part2, speaking_part3: set.speaking_part3,
+  }).select().single();
+  if (error || !m) throw error ?? new Error("Error");
+  const { data: docs } = await supabase.from("writing_docs").insert([
+    { student_id: sid, mock_id: m.id, title: `${set.title} · Writing Task 1` },
+    { student_id: sid, mock_id: m.id, title: `${set.title} · Writing Task 2` },
+  ]).select();
+  if (docs?.length === 2) await supabase.from("mock_tests").update({ task1_doc: docs[0].id, task2_doc: docs[1].id }).eq("id", m.id);
+}
+
+/** Students to choose from, compact and with "select all". */
+export function StudentPicker({ students, value, onChange, disabled = [] }: { students: Profile[]; value: string[]; onChange: (v: string[]) => void; disabled?: string[] }) {
+  const free = students.filter((s) => !disabled.includes(s.id));
+  const all = free.length > 0 && free.every((s) => value.includes(s.id));
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      {free.length > 1 && <label className="check small"><input type="checkbox" checked={all} onChange={(e) => onChange(e.target.checked ? free.map((s) => s.id) : [])} /> Select all</label>}
+      <div className="pick-chips">
+        {students.map((st) => {
+          const off = disabled.includes(st.id), on = value.includes(st.id);
+          return (
+            <button key={st.id} type="button" disabled={off} className={`pick ${on ? "on" : ""}`} title={off ? "Already has access" : ""}
+              onClick={() => onChange(on ? value.filter((x) => x !== st.id) : [...value, st.id])}>
+              {on || off ? "✓ " : ""}{st.full_name || st.username}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function NewMockModal({ students, preselect = [], onClose, onCreated, asSet = false }: { students: Profile[]; preselect?: string[]; onClose: () => void; onCreated: () => void; asSet?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [who, setWho] = useState<string[]>(preselect);
@@ -87,6 +126,21 @@ export function NewMockModal({ students, preselect = [], onClose, onCreated }: {
   }, []);
 
   async function create() {
+    const fields = {
+      title: form.title, scheduled_at: form.date ? new Date(form.date).toISOString() : null,
+      listening_book: form.lb, listening_test: form.lt, reading_book: form.rb, reading_test: form.rt,
+      task1_prompt: form.task1, task1_images: form.images, task2_prompt: form.task2,
+      speaking_part1: form.part1.split("\n").map((x: string) => x.trim()).filter(Boolean), speaking_part2: form.part2,
+      speaking_part3: form.part3.split("\n").map((x: string) => x.trim()).filter(Boolean),
+    };
+    if (asSet) {
+      setBusy(true);
+      const { data: set, error } = await supabase.from("mock_sets").insert(fields).select().single();
+      if (error || !set) { setBusy(false); return toast(error?.message ?? "Error"); }
+      try { for (const sid of who) await openMockFor(set, sid); } catch (e: any) { setBusy(false); return toast(e.message); }
+      setBusy(false); toast(who.length ? `Mock test created and opened to ${who.length} ${who.length === 1 ? "student" : "students"}` : "Mock test created — now add access for students");
+      onCreated(); return;
+    }
     if (!who.length) return toast("Choose at least one student");
     setBusy(true);
     for (const sid of who) {
@@ -115,17 +169,10 @@ export function NewMockModal({ students, preselect = [], onClose, onCreated }: {
       foot={<><button className="btn quiet sm" onClick={onClose}>Cancel</button><button className="btn fill sm" disabled={busy || !form} onClick={create}>{busy ? "Creating…" : who.length > 1 ? `Create for ${who.length} students` : "Create"}</button></>}>
       {!form ? <Spinner /> : (
         <div className="stack">
-          {students.length > 1 && (
+          {(asSet || students.length > 1) && students.length > 0 && (
             <div className="f" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Open for</span>
-              <div className="grid g2" style={{ gap: 4, maxHeight: 170, overflow: "auto" }}>
-                {students.map((st) => (
-                  <label key={st.id} className={`check ${who.includes(st.id) ? "on" : ""}`}>
-                    <input type="checkbox" checked={who.includes(st.id)} onChange={(e) => setWho(e.target.checked ? [...who, st.id] : who.filter((x) => x !== st.id))} />
-                    {st.full_name || st.username}{st.mock_enabled ? "" : <span className="muted small"> · turns mock tests on</span>}
-                  </label>
-                ))}
-              </div>
+              <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Open for {asSet && <span className="muted" style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(optional — you can add access later)</span>}</span>
+              <StudentPicker students={students} value={who} onChange={setWho} />
             </div>
           )}
           <div className="grid g2">

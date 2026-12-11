@@ -32,7 +32,7 @@ function AdminDash() {
       const upcoming = ses.filter((s) => sessionEnd(s) > Date.now());
       setD({
         students: st.count ?? 0, lessons: ls.count ?? 0, toCheck: sub.count ?? 0,
-        upcoming: upcoming.slice(0, 7), week: upcoming.filter((s) => new Date(s.starts_at).getTime() < Date.now() + 7 * 864e5).length,
+        upcoming: upcoming.filter((s) => new Date(s.starts_at).getTime() < new Date(new Date().setHours(24, 0, 0, 0)).getTime() + 864e5), week: upcoming.filter((s) => new Date(s.starts_at).getTime() < Date.now() + 7 * 864e5).length,
         recent: recent.data ?? [],
         people: new Map((people.data ?? []).map((p: any) => [p.id, p])),
         lessonMap: new Map((lessons.data ?? []).map((l: any) => [l.id, l])),
@@ -49,7 +49,7 @@ function AdminDash() {
           <p className="lede">Here's what's happening with your students.</p>
         </div>
         <div className="row">
-          <Link className="btn" to="/calendar">{Icon.clock} Calendar</Link>
+          <Link className="btn" to="/calendar">{Icon.clock} Schedule</Link>
           <Link className="btn fill" to="/lessons">{Icon.plus} Build a lesson</Link>
         </div>
       </div>
@@ -61,27 +61,29 @@ function AdminDash() {
       </div>
       <div className="grid g2" style={{ alignItems: "start" }}>
         <div>
-          <h2>Upcoming classes</h2>
-          {d.upcoming.length === 0 ? <Empty title="No classes scheduled"><p>Set up a course plan on a student's page, or use the <Link to="/calendar">calendar</Link>.</p></Empty> : (
-            <div className="list">{d.upcoming.map((s: ClassSession) => {
+          <div className="row between" style={{ alignItems: "baseline" }}><h2>Today & tomorrow</h2><Link to="/calendar" className="small">Full schedule →</Link></div>
+          {d.upcoming.length === 0 ? <Empty title="No classes today or tomorrow"><p>See the <Link to="/calendar">schedule</Link> for the rest of the week.</p></Empty> : (
+            <div className="ag-day">{d.upcoming.map((s: ClassSession) => {
               const p: Profile | undefined = d.people.get(s.student_id);
               const l: Lesson | undefined = s.lesson_id ? d.lessonMap.get(s.lesson_id) : undefined;
-              const sec = l?.section ?? s.section;
+              const sec = s.section ?? l?.section;
+              const at = new Date(s.starts_at);
+              const today = at.toDateString() === new Date().toDateString();
               return (
-                <div key={s.id}>
-                  <Avatar p={p ?? null} />
+                <div key={s.id} className="ag-item cls">
+                  <span className="ag-time">{at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
                   <Link className="grow" to={p ? `/students/${p.id}` : "/calendar"} style={{ textDecoration: "none", color: "inherit" }}>
-                    <b>{p?.full_name || p?.username} · {fmtDate(s.starts_at)}</b>
-                    <span className="muted small">{s.week ? `Week ${s.week} · ` : ""}{sec ?? "Class"}{l ? `: ${l.title}` : s.auto_link ? " — lesson not attached yet" : ""}</span>
+                    <b>{p?.full_name || p?.username}</b>
+                    <span className="muted small">{today ? "Today" : "Tomorrow"} · {sec ? `${sec} class` : "Class"}{s.week ? ` · week ${s.week}` : ""}</span>
                   </Link>
-                  <ClassBar session={s} lesson={l} who={p?.full_name || p?.username || undefined} compact />
+                  {s.meet_url && <a className="icon-btn" href={s.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                 </div>
               );
             })}</div>
           )}
         </div>
         <div>
-          <h2>Just submitted</h2>
+          <div className="row between" style={{ alignItems: "baseline" }}><h2>Just submitted</h2>{d.toCheck > 0 && <Link to="/reviews" className="small">All {d.toCheck} →</Link>}</div>
           {d.recent.length === 0 ? <Empty title="Nothing new">Submitted writing will appear here.</Empty> : (
             <div className="list">{d.recent.map((w: any) => (
               <Link key={w.id} to={`/writing/${w.id}`}><Avatar p={w.profiles} /><span className="grow"><b>{w.profiles?.full_name || w.profiles?.username}</b><span className="muted small">{w.title} · {fmtDate(w.submitted_at)}</span></span><span className="pill warn">Check</span></Link>

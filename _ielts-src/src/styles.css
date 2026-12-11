@@ -509,3 +509,18 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .ag-item.cls .up-what .pill{display:none}
 .week-acc.open > button .acc-toggle,.week-acc.open > button:hover .acc-toggle{background:var(--plum);color:#fff;border-color:var(--plum)}
 .week-acc.open > button:hover .acc-toggle{background:var(--violet)}
+
+.cal-more{font-size:11px;color:var(--plum);font-weight:600;padding:1px 6px}
+.cal-cell.picked{background:#f8f1fb;box-shadow:inset 0 0 0 2px var(--violet)}
+
+.pick-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pick{all:unset;cursor:pointer;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink)}
+.pick:hover{border-color:#cdb6dc}
+.pick.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.pick:disabled{cursor:default;opacity:.55;background:#f3faf6;border-color:#cfe9da;color:#2f7a4f}
+.stu-chip{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:#fff;text-decoration:none;color:var(--ink);font-size:13px}
+.stu-chip .avatar{width:24px;height:24px;font-size:10px}
+.stu-chip i{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.stu-chip b{font-family:var(--serif);color:var(--plum)}
+.stu-chip.submitted{border-color:#f0d9a8;background:#fdf7ea}
+.stu-chip.graded{border-color:#cfe9da;background:#f3faf6}

@@ -10,6 +10,7 @@ export function genPassword() {
 }
 
 export default function Students() {
+  const [q, setQ] = useState("");
   const [list, setList] = useState<Profile[] | null>(null);
   const [counts, setCounts] = useState<Record<string, { lessons: number; pending: number }>>({});
   const [open, setOpen] = useState(false);
@@ -46,6 +47,7 @@ export default function Students() {
   const close = () => { setOpen(false); setCreated(null); setErr(null); setF({ full_name: "", username: "", password: genPassword() }); };
 
   if (!list) return <Spinner />;
+  const shownList = list.filter((s) => !q || `${s.full_name} ${s.username}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
       <div className="page-head">
@@ -58,7 +60,8 @@ export default function Students() {
       </div>
       {list.length === 0 ? <Empty title="No students yet"><p>Create the first login — you'll get a username and password to send to the student.</p></Empty> : (
         <div className="list">
-          {list.map((s) => (
+          {list.length > 6 && <div style={{ padding: 8 }}><input className="input" placeholder={`Search ${list.length} students…`} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+          {shownList.map((s) => (
             <Link key={s.id} to={`/students/${s.id}`}>
               <Avatar p={s} />
               <span className="grow"><b>{s.full_name || s.username}</b><span className="muted small">@{s.username} · since {fmtDate(s.created_at, false)}</span></span>

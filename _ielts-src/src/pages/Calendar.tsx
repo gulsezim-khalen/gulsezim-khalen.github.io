@@ -37,6 +37,8 @@ function ClassCalendar() {
   const [filter, setFilter] = useState<string>("all");
   const [toCheck, setToCheck] = useState<{ id: string; student_id: string; title: string; submitted_at: string }[]>([]);
   const [days, setDays] = useState(7);
+  const [picked, setPicked] = useState<string | null>(null); // a day chosen in the calendar
+  const [limit, setLimit] = useState(14);                    // rows shown in "Coming up"
 
   async function load() {
     const [s, l, p] = await Promise.all([
@@ -81,8 +83,10 @@ function ClassCalendar() {
     ...shown.filter((x) => sessionEnd(x) > nowMs).map((x) => ({ at: new Date(x.starts_at), cls: x })),
     ...reviews.map((r) => ({ at: r.due.getTime() < nowMs ? new Date(nowMs) : r.due, rev: r })),
   ].sort((a, b) => +a.at - +b.at);
-  const agenda = agendaAll.filter((a) => +a.at <= nowMs + days * 86400000);
-  const moreAg = agendaAll.length - agenda.length;
+  const inRange = agendaAll.filter((a) => +a.at <= nowMs + days * 86400000);
+  const agenda = inRange.slice(0, limit);
+  const hiddenAg = inRange.length - agenda.length;
+  const moreAg = agendaAll.length - inRange.length;
   const agGroups: [string, Ag[]][] = [];
   agenda.forEach((a) => { const k = dayKey(a.at); const g = agGroups.find((x) => x[0] === k); g ? g[1].push(a) : agGroups.push([k, [a]]); });
 
@@ -141,7 +145,7 @@ function ClassCalendar() {
           <div className="eyebrow">Schedule</div>
           <h1>{isAdmin ? <><em>Schedule</em></> : <>My <em>classes</em></>}</h1>
           <p className="lede">{isAdmin
-            ? "Classes with your students and the homework to check before each next class. Click a day to plan a class."
+            ? "Classes with your students and the homework to check before each next class. Click a day to see it in full or plan a class."
             : "Your classes with the Meet link. Finish the lesson's homework before each class."}</p>
         </div>
         {isAdmin && <div className="row">
@@ -165,21 +169,23 @@ function ClassCalendar() {
               const k = dayKey(d);
               const items = byDay.get(k) ?? [];
               return (
-                <div key={k} className={`cal-cell ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${isAdmin ? "click" : ""}`}
-                  onClick={() => openNew(d)}>
+                <div key={k} className={`cal-cell click ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${picked === k ? "picked" : ""}`}
+                  onClick={() => setPicked(picked === k ? null : k)} title="Show this day">
                   <span className="cal-num">{d.getDate()}</span>
-                  {(reviewsByDay.get(k) ?? []).map((r) => (
-                    <Link key={r.id} to={`/writing/${r.id}`} className="cal-ev due" onClick={(e) => e.stopPropagation()} title={`Check by this class: ${name(r.student_id)} — ${r.title}`}>✎ Check {name(r.student_id).split(" ")[0]}</Link>
-                  ))}
-                  {items.map((s) => {
-                    const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
-                    return (
-                      <button key={s.id} className={`cal-ev ${l?.section ?? s.section ?? ""}`} onClick={(e) => { e.stopPropagation(); isAdmin ? openEdit(s) : null; }}
-                        title={`${time(s.starts_at)} ${isAdmin ? name(s.student_id) : ""} ${l ? "· " + l.title : ""}`}>
-                        <b>{time(s.starts_at)}</b> {isAdmin ? name(s.student_id).split(" ")[0] : (l?.title ?? "Class")}
-                      </button>
-                    );
-                  })}
+                  {(() => {
+                    const revs = reviewsByDay.get(k) ?? [];
+                    const chips = [
+                      ...items.map((s) => {
+                        const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
+                        return <button key={s.id} className={`cal-ev ${l?.section ?? s.section ?? ""}`} onClick={(e) => { e.stopPropagation(); openEdit(s); }}
+                          title={`${time(s.starts_at)} ${name(s.student_id)} · ${s.section ?? l?.section ?? "class"}`}>
+                          <b>{time(s.starts_at)}</b> {name(s.student_id).split(" ")[0]}</button>;
+                      }),
+                      ...revs.map((r) => <Link key={r.id} to={`/writing/${r.id}`} className="cal-ev due" onClick={(e) => e.stopPropagation()} title={`Check by this class: ${name(r.student_id)} — ${r.title}`}>✎ {name(r.student_id).split(" ")[0]}</Link>),
+                    ];
+                    const MAX = 3;
+                    return <>{chips.slice(0, MAX)}{chips.length > MAX && <span className="cal-more">+{chips.length - MAX} more</span>}</>;
+                  })()}
                 </div>
               );
             })}
@@ -187,6 +193,35 @@ function ClassCalendar() {
         </div>
 
         <div>
+          {picked ? (() => {
+            const day = cells.find((c) => dayKey(c) === picked) ?? new Date();
+            const cls = (byDay.get(picked) ?? []).sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at));
+            const revs = reviewsByDay.get(picked) ?? [];
+            return (
+              <div className="day-panel">
+                <div className="row between" style={{ alignItems: "baseline" }}>
+                  <h2 style={{ margin: 0 }}>{day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</h2>
+                  <button className="btn quiet sm" onClick={() => setPicked(null)}>← Coming up</button>
+                </div>
+                <button className="btn fill sm" style={{ margin: "12px 0", width: "100%" }} onClick={() => openNew(day)}>{Icon.plus} Schedule a class on this day</button>
+                {cls.length === 0 && revs.length === 0 && <p className="muted small">Nothing planned on this day.</p>}
+                <div className="ag-day">
+                  {cls.map((c) => (
+                    <div key={c.id} className="ag-item cls">
+                      <span className="ag-time">{time(c.starts_at)}</span>
+                      <div className="grow"><b>{name(c.student_id) || "Student"}</b><span className="muted small">{c.section ? `${c.section} class` : "Class"}{c.week ? ` · week ${c.week}` : ""}</span></div>
+                      {c.meet_url && <a className="icon-btn" href={c.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
+                      <button className="icon-btn" title="Edit" onClick={() => openEdit(c)}>{Icon.edit}</button>
+                    </div>
+                  ))}
+                  {revs.map((r) => (
+                    <Link key={r.id} to={`/writing/${r.id}`} className="ag-item"><span className="ag-time">Check</span>
+                      <div className="grow"><b>{name(r.student_id)}</b><span className="muted small">{r.title}</span></div></Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })() : <>
           <div className="row between" style={{ alignItems: "baseline" }}>
             <h2 style={{ margin: 0 }}>Coming up</h2>
             <span className="muted small">Next {days} days</span>
@@ -215,7 +250,8 @@ function ClassCalendar() {
               ))}
             </div>
           )}
-          {moreAg > 0 && <button className="btn quiet sm" style={{ marginTop: 12, width: "100%" }} onClick={() => setDays(days + 7)}>Show more · next week</button>}
+          {(moreAg > 0 || hiddenAg > 0) && <button className="btn quiet sm" style={{ marginTop: 12, width: "100%" }} onClick={() => hiddenAg > 0 ? setLimit(limit + 14) : setDays(days + 7)}>{hiddenAg > 0 ? `Show ${Math.min(14, hiddenAg)} more` : "Show more · next week"}</button>}
+          </>}
         </div>
       </div>
 

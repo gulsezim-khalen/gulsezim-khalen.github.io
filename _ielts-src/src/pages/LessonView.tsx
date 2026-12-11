@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, VocabItem, Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
 import FileViewer from "../components/FileViewer";
+import LessonNav from "../components/LessonNav";
 import ClassBar from "../components/ClassBar";
 import { TaskImages } from "../components/TaskImages";
 import VocabStudy from "../components/VocabStudy";
@@ -98,6 +99,7 @@ export default function LessonView() {
 
   return (
     <div style={{ maxWidth: 940 }}>
+      <LessonNav lessonId={lesson.id} top />
       <div className="lesson-hero">
         <div className="row between">
           <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
@@ -201,6 +203,7 @@ export default function LessonView() {
           </section>
         )}
       </div>
+      <LessonNav lessonId={lesson.id} />
       {view && <FileViewer m={view} onClose={() => setView(null)} />}
     </div>
   );

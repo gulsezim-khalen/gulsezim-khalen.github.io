@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import type { Lesson } from "../lib/types";
+
+const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
+type L = Pick<Lesson, "id" | "title" | "section" | "position">;
+
+/** The lessons in the order they are done: a student's own weeks, or the weekly programme for the teacher. */
+async function lessonOrder(studentId: string | null): Promise<L[]> {
+  const { data: ls } = await supabase.from("lessons").select("id,title,section,position");
+  const byId = new Map(((ls ?? []) as L[]).map((l) => [l.id, l]));
+  const rank = (l: L) => ORDER.indexOf(l.section) * 1000 + l.position;
+  let rows: { id: string; week: number | null; pos: number }[];
+  if (studentId) {
+    const { data } = await supabase.from("lesson_access").select("lesson_id, week").eq("student_id", studentId);
+    rows = (data ?? []).filter((a: any) => byId.has(a.lesson_id)).map((a: any) => ({ id: a.lesson_id, week: a.week, pos: rank(byId.get(a.lesson_id)!) }));
+  } else {
+    const { data } = await supabase.from("program_weeks").select("lesson_id, week, position");
+    const inProg = new Set((data ?? []).map((p: any) => p.lesson_id));
+    rows = (data ?? []).filter((p: any) => byId.has(p.lesson_id)).map((p: any) => ({ id: p.lesson_id, week: p.week, pos: p.position }));
+    for (const l of byId.values()) if (!inProg.has(l.id)) rows.push({ id: l.id, week: null, pos: rank(l) });
+  }
+  rows.sort((a, b) => (a.week ?? 999) - (b.week ?? 999) || a.pos - b.pos);
+  return rows.map((r) => byId.get(r.id)!);
+}
+
+export default function LessonNav({ lessonId, top }: { lessonId: string; top?: boolean }) {
+  const { profile, isAdmin } = useAuth();
+  const [list, setList] = useState<L[] | null>(null);
+  useEffect(() => { if (profile) lessonOrder(isAdmin ? null : profile.id).then(setList); }, [profile?.id, isAdmin]);
+  const back = isAdmin ? { to: "/program", label: "Weekly programme" } : { to: "/course", label: "My course" };
+  if (top) return <Link to={back.to} className="lesson-back">← {back.label}</Link>;
+  if (!list) return null;
+  const i = list.findIndex((l) => l.id === lessonId);
+  const prev = i > 0 ? list[i - 1] : null;
+  const next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+  return (
+    <nav className="lesson-nav">
+      {prev ? <Link to={`/lessons/${prev.id}`} className="ln prev"><span>← Previous lesson</span><b>{prev.title}</b></Link> : <span />}
+      <Link to={back.to} className="ln mid"><span>Back to</span><b>{back.label}</b></Link>
+      {next ? <Link to={`/lessons/${next.id}`} className="ln next"><span>Next lesson →</span><b>{next.title}</b></Link> : <span />}
+    </nav>
+  );
+}

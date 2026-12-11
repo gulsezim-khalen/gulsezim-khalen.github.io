@@ -418,3 +418,16 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .vocab-row .vt:not(.kk){font-weight:500;color:var(--ink-2)}
 .vocab-row .lang{flex:none;font-size:10px;letter-spacing:.12em;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 5px;line-height:1.4}
 .vocab-row:has(.bookmark) .vt{padding-right:36px}
+
+/* previous / next lesson */
+.lesson-back{display:inline-block;margin-bottom:14px;font-size:13px;color:var(--plum);text-decoration:none}
+.lesson-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;margin-top:28px;align-items:stretch}
+.lesson-nav .ln{display:flex;flex-direction:column;gap:4px;padding:14px 18px;border:1px solid var(--line);background:#fff;text-decoration:none;color:var(--ink);transition:border-color .2s,background .2s}
+.lesson-nav .ln:hover{border-color:#cdb6dc;background:#f8f1fb}
+.lesson-nav .ln span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--magenta)}
+.lesson-nav .ln b{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2;color:var(--plum)}
+.lesson-nav .next{text-align:right}
+.lesson-nav .next.ln, .lesson-nav .next{align-items:flex-end}
+.lesson-nav .mid{align-items:center;justify-content:center;text-align:center;background:#f8f1fb}
+.lesson-nav .mid b{font-size:16px}
+@media (max-width:760px){.lesson-nav{grid-template-columns:1fr}.lesson-nav .next{text-align:left;align-items:flex-start}.lesson-nav .mid{order:3}.lesson-nav > span{display:none}}

@@ -507,3 +507,5 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .ag-item.cls .btn{padding:5px 9px;font-size:10px}
 .ag-item.cls .up-what{font-size:13.5px}
 .ag-item.cls .up-what .pill{display:none}
+.week-acc.open > button .acc-toggle,.week-acc.open > button:hover .acc-toggle{background:var(--plum);color:#fff;border-color:var(--plum)}
+.week-acc.open > button:hover .acc-toggle{background:var(--violet)}

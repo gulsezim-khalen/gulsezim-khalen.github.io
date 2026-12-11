@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, callAdmin } from "../lib/supabase";
+import { city, myTz, offset } from "../lib/tz";
 import { SECTIONS, type Lesson, type Material, type Profile, type Task, type WritingDoc } from "../lib/types";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
@@ -83,6 +84,7 @@ export default function StudentDetail() {
             <div className="eyebrow">Student</div>
             <h1 style={{ margin: "6px 0" }}>{s.full_name || s.username}</h1>
             <div className="row muted small"><span>Login: <b>{s.username}</b></span>
+              <span>· Time zone: <b>{s.timezone ? `${city(s.timezone)} (${offset(s.timezone)})` : "not known yet — set when the student first signs in"}</b>{s.timezone && s.timezone !== myTz() ? ` · now ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.timezone })} there` : ""}</span>
               {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
               {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
           </div>

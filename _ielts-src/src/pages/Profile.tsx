@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import { ZONES, myTz, offset } from "../lib/tz";
 import { BANDS, type Profile as P } from "../lib/types";
 import { Avatar, Icon, Spinner, useToast } from "../components/ui";
 
@@ -17,7 +18,7 @@ export default function Profile() {
   async function save() {
     setBusy(true);
     const { error } = await supabase.from("profiles").update({
-      full_name: f.full_name, bio: f.bio, phone: f.phone, target_band: f.target_band ?? null,
+      full_name: f.full_name, bio: f.bio, phone: f.phone, timezone: f.timezone || null, target_band: f.target_band ?? null,
     }).eq("id", profile!.id);
     setBusy(false);
     if (error) return toast(error.message);
@@ -55,6 +56,10 @@ export default function Profile() {
               <label className="f">Full name<input className="input" value={f.full_name ?? ""} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></label>
               <label className="f">Login<input className="input" disabled value={profile.username ?? profile.email ?? ""} /></label>
               <label className="f">Phone / Telegram<input className="input" value={f.phone ?? ""} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
+              <label className="f">Time zone<span className="hint">Times on the site follow your device's clock ({myTz().replace(/_/g, " ")}). Your teacher sees class times in your local time too.</span>
+                <select className="input" value={f.timezone ?? myTz()} onChange={(e) => setF({ ...f, timezone: e.target.value })}>
+                  {ZONES.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")} ({offset(z)})</option>)}
+                </select></label>
               {!isAdmin && <label className="f">Target band
                 <select className="input" value={f.target_band ?? ""} onChange={(e) => setF({ ...f, target_band: e.target.value ? +e.target.value : null })}>
                   <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}

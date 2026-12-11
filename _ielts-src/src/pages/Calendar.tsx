@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, Lesson, Profile } from "../lib/types";
 import { loadSessions, sessionEnd } from "../lib/sessions";
+import { city, myTz, theirTime } from "../lib/tz";
 import MySchedule from "./MySchedule";
 import { Avatar, Empty, Icon, Modal, Spinner, useToast } from "../components/ui";
 
@@ -55,6 +56,7 @@ function ClassCalendar() {
   const lessonById = useMemo(() => new Map(lessons.map((l) => [l.id, l])), [lessons]);
   const studentById = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
   const name = (id: string) => { const s = studentById.get(id); return s?.full_name || s?.username || ""; };
+  const local = (id: string, at: string) => theirTime(at, studentById.get(id)?.timezone);
 
   const shown = (sessions ?? []).filter((s) => filter === "all" || s.student_id === filter);
   const byDay = useMemo(() => {
@@ -145,7 +147,7 @@ function ClassCalendar() {
           <div className="eyebrow">Schedule</div>
           <h1>{isAdmin ? <><em>Schedule</em></> : <>My <em>classes</em></>}</h1>
           <p className="lede">{isAdmin
-            ? "Classes with your students and the homework to check before each next class. Click a day to see it in full or plan a class."
+            ? `Classes with your students and the homework to check before each next class. Times are in your time (${city(myTz())}); a student's local time is shown next to it when it differs.`
             : "Your classes with the Meet link. Finish the lesson's homework before each class."}</p>
         </div>
         {isAdmin && <div className="row">
@@ -209,7 +211,7 @@ function ClassCalendar() {
                   {cls.map((c) => (
                     <div key={c.id} className="ag-item cls">
                       <span className="ag-time">{time(c.starts_at)}</span>
-                      <div className="grow"><b>{name(c.student_id) || "Student"}</b><span className="muted small">{c.section ? `${c.section} class` : "Class"}{c.week ? ` · week ${c.week}` : ""}</span></div>
+                      <div className="grow"><b>{name(c.student_id) || "Student"}</b><span className="muted small">{c.section ? `${c.section} class` : "Class"}{c.week ? ` · week ${c.week}` : ""}{local(c.student_id, c.starts_at) ? ` · ${local(c.student_id, c.starts_at)}` : ""}</span></div>
                       {c.meet_url && <a className="icon-btn" href={c.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                       <button className="icon-btn" title="Edit" onClick={() => openEdit(c)}>{Icon.edit}</button>
                     </div>
@@ -236,7 +238,7 @@ function ClassCalendar() {
                     <div key={a.cls.id} className="ag-item cls">
                       <span className="ag-time">{time(a.cls.starts_at)}</span>
                       <div className="grow"><b>{name(a.cls.student_id) || "Student"}</b>
-                        <span className="muted small">{a.cls.section ? `${a.cls.section} class` : "Class"}{a.cls.week ? ` · week ${a.cls.week}` : ""}</span></div>
+                        <span className="muted small">{a.cls.section ? `${a.cls.section} class` : "Class"}{a.cls.week ? ` · week ${a.cls.week}` : ""}{local(a.cls.student_id, a.cls.starts_at) ? ` · ${local(a.cls.student_id, a.cls.starts_at)}` : ""}</span></div>
                       {a.cls.meet_url && <a className="icon-btn" href={a.cls.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                       <button className="icon-btn" title="Edit" onClick={() => openEdit(a.cls!)}>{Icon.edit}</button>
                     </div>
@@ -286,6 +288,17 @@ function ClassCalendar() {
                   {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
                 </select></label>
             </div>
+            {form.date && form.time && (() => {
+              const at = new Date(`${form.date}T${form.time}`).toISOString();
+              const notes = form.students.map((id) => ({ id, t: local(id, at) })).filter((x) => x.t);
+              return (
+                <div className="tz-note">
+                  <span>Your time: <b>{form.time}</b> ({city(myTz())})</span>
+                  {notes.map((x) => <span key={x.id}>{name(x.id).split(" ")[0]}: <b>{x.t}</b></span>)}
+                  {form.students.length > 0 && notes.length === 0 && <span className="muted">Same time for the student.</span>}
+                </div>
+              );
+            })()}
             <label className="f">Class type
               <select className="input" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
                 <option value="Writing">Writing</option><option value="Speaking">Speaking</option><option value="">Any</option>

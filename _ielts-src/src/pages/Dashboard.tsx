@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import { city, myTz, theirTime } from "../lib/tz";
 import type { ClassSession, Lesson, Profile, Task } from "../lib/types";
 import { loadWork, taskDone, type StudentWork } from "../lib/progress";
 import { currentWeek, dueFor, loadSchedule, loadSessions, nextSession, sessionEnd, type Schedule } from "../lib/sessions";
@@ -74,7 +75,7 @@ function AdminDash() {
                   <span className="ag-time">{at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
                   <Link className="grow" to={p ? `/students/${p.id}` : "/calendar"} style={{ textDecoration: "none", color: "inherit" }}>
                     <b>{p?.full_name || p?.username}</b>
-                    <span className="muted small">{today ? "Today" : "Tomorrow"} · {sec ? `${sec} class` : "Class"}{s.week ? ` · week ${s.week}` : ""}</span>
+                    <span className="muted small">{today ? "Today" : "Tomorrow"} · {sec ? `${sec} class` : "Class"}{s.week ? ` · week ${s.week}` : ""}{theirTime(s.starts_at, p?.timezone) ? ` · ${theirTime(s.starts_at, p?.timezone)}` : ""}</span>
                   </Link>
                   {s.meet_url && <a className="icon-btn" href={s.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                 </div>
@@ -155,7 +156,7 @@ function StudentDash() {
       )}
       {next && (
         <div className="lesson-hero" style={{ padding: "24px 28px" }}>
-          <div className="eyebrow">Next class{next.week ? ` · week ${next.week}` : ""}</div>
+          <div className="eyebrow">Next class{next.week ? ` · week ${next.week}` : ""} · your time ({city(myTz())})</div>
           <div className="row between" style={{ marginTop: 8 }}>
             {nextLesson
               ? <Link to={`/lessons/${nextLesson.id}`} style={{ textDecoration: "none", color: "inherit" }}><h2 style={{ margin: 0 }}>{nextLesson.title}</h2></Link>

@@ -7,6 +7,7 @@ import { loadSchedule, sessionEnd, weekRange, type Schedule } from "../lib/sessi
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { engnovateUrl, testForWeek } from "../lib/practice";
 import ClassBar from "../components/ClassBar";
+import { city, myTz } from "../lib/tz";
 import { Empty, Spinner, SectionPill } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -121,7 +122,7 @@ export default function MySchedule() {
         <div>
           <div className="eyebrow">Schedule</div>
           <h1>My <em>schedule</em></h1>
-          <p className="lede">Your classes and the dates to hand in homework. Finish each lesson's homework before its class.</p>
+          <p className="lede">Your classes and the dates to hand in homework, in your time ({city(myTz())}). Finish each lesson's homework before its class.</p>
         </div>
       </div>
       <div className="cal-layout">

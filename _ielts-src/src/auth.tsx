@@ -22,6 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loadProfile(uid?: string) {
     if (!uid) { setProfile(null); return; }
     const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
+    // remember the person's time zone the first time (they can change it on their profile)
+    if (data && !data.timezone) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) { await supabase.from("profiles").update({ timezone: tz }).eq("id", uid); data.timezone = tz; }
+    }
     setProfile((data as Profile) ?? null);
   }
 

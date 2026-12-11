@@ -542,3 +542,6 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:p
 .t-comment{margin-top:14px;padding:12px 14px;border-left:3px solid var(--orchid);background:#fdf6fb;display:flex;flex-direction:column;gap:8px}
 .t-comment b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta)}
 .t-comment p{margin:0;white-space:pre-wrap}
+
+.tz-note{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;background:#f8f1fb;border:1px solid #eadcf2;font-size:13px;color:var(--ink-2)}
+.tz-note b{color:var(--plum)}

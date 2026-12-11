@@ -524,3 +524,12 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .stu-chip b{font-family:var(--serif);color:var(--plum)}
 .stu-chip.submitted{border-color:#f0d9a8;background:#fdf7ea}
 .stu-chip.graded{border-color:#cfe9da;background:#f3faf6}
+
+/* selects: own chevron, same height as buttons next to them */
+select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235b2384' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+.page-head .row{align-items:center}
+.page-head .row select.input{width:auto;min-width:190px;height:40px;padding:0 38px 0 14px;font-size:13.5px;border-color:#dccbe6}
+.page-head .row select.input:hover{border-color:#cdb6dc}
+.page-head .row select.input:focus{box-shadow:none;border-color:var(--violet)}

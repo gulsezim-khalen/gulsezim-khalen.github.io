@@ -36,14 +36,17 @@ function TopicWords() {
       .then(([v, l]) => { setItems((v.data ?? []) as VocabItem[]); setLessons((l.data ?? []) as Lesson[]); });
   }, []);
   if (!items) return <Spinner />;
-  const withWords = lessons.filter((l) => items.some((x) => x.lesson_id === l.id));
+  // in week order: W1, W2 … W12 (then anything without a week number, by name)
+  const wk = (t: string) => { const m = t.match(/^W(\d+)\./); return m ? +m[1] : 999; };
+  const withWords = lessons.filter((l) => items.some((x) => x.lesson_id === l.id))
+    .sort((a, b) => wk(a.title) - wk(b.title) || a.title.localeCompare(b.title));
   const shown = pick === "all" ? items : items.filter((x) => x.lesson_id === pick);
   if (!items.length) return <Empty title="No topic words yet">They appear when your teacher opens a vocabulary lesson for you.</Empty>;
   return (
     <div className="stack">
       <select className="input" style={{ width: "auto", alignSelf: "flex-start" }} value={pick} onChange={(e) => setPick(e.target.value)}>
         <option value="all">All topics ({items.length} words)</option>
-        {withWords.map((l) => <option key={l.id} value={l.id}>{l.title} ({items.filter((x) => x.lesson_id === l.id).length})</option>)}
+        {withWords.map((l) => <option key={l.id} value={l.id}>{l.title.replace(/^(W\d+)\.\s*Vocabulary:\s*/, "$1 · ")} ({items.filter((x) => x.lesson_id === l.id).length})</option>)}
       </select>
       <VocabStudy key={pick} items={shown} />
     </div>

@@ -45,12 +45,26 @@ export function parseList(text: string) {
 }
 
 /** Free machine translation (MyMemory) for the personal dictionary: English → Russian / Kazakh. */
+/**
+ * Translate an English word or phrase: the main translation plus up to two dictionary
+ * meanings (e.g. "привет; здороваться, приветствие"). Falls back to MyMemory.
+ */
 export async function translate(word: string, to: "ru" | "kk") {
+  const w = word.trim();
+  if (!w) return "";
   try {
-    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|${to}`);
+    const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${to}&dt=t&dt=bd&q=${encodeURIComponent(w)}`);
+    const d = await r.json();
+    const main: string = (d?.[0] ?? []).map((x: any) => x?.[0] ?? "").join("").trim();
+    const extra: string[] = (d?.[1] ?? []).flatMap((pos: any) => (pos?.[1] ?? []).slice(0, 2));
+    const all = [main, ...extra].map((x) => x.replace(/[!.]+$/, "").trim()).filter((x, i, arr) => x && x.toLowerCase() !== w.toLowerCase() && arr.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
+    if (all.length) return all.slice(0, 3).join(", ");
+  } catch { /* try the next service */ }
+  try {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=en|${to}`);
     const d = await r.json();
     const t: string = d?.responseData?.translatedText ?? "";
-    return t && t.toLowerCase() !== word.toLowerCase() && !/MYMEMORY|INVALID/i.test(t) ? t : "";
+    return t && t.toLowerCase() !== w.toLowerCase() && !/MYMEMORY|INVALID/i.test(t) ? t : "";
   } catch { return ""; }
 }
 

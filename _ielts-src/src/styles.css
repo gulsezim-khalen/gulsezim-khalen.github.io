@@ -473,3 +473,10 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .acc-toggle .chev{font-style:normal;font-size:16px;line-height:0;display:inline-block;transform:translateY(-3px);transition:transform .3s;margin:0}
 .week-acc.open .acc-toggle .chev{transform:translateY(3px) rotate(180deg)}
 .week-acc.open .acc-toggle{background:var(--plum);color:#fff;border-color:var(--plum)}
+
+.dash-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.dash-cols{grid-template-columns:1fr}}
+.quick{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}
+.quick:hover{border-color:#cdb6dc;background:#fbf6fd}
+.quick > svg{width:20px;height:20px;color:var(--plum);flex:none}
+.quick > span{display:flex;flex-direction:column}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, Lesson, Profile, Task } from "../lib/types";
-import { loadWork, lessonProgress, taskDone, type StudentWork } from "../lib/progress";
+import { loadWork, taskDone, type StudentWork } from "../lib/progress";
 import { currentWeek, dueFor, loadSchedule, loadSessions, nextSession, sessionEnd, type Schedule } from "../lib/sessions";
 import ClassBar from "../components/ClassBar";
 import { Avatar, Deadline, Empty, Icon, SectionPill, Spinner, fmtDate } from "../components/ui";
@@ -122,6 +122,13 @@ function StudentDash() {
   const nextLesson = next?.lesson_id ? lessonMap.get(next.lesson_id) : null;
   const todo = lessons.flatMap((l) => tasks.filter((t) => t.lesson_id === l.id && !taskDone(t, work)).map((t) => ({ t, l, d: dueFor(l.id, sch) })))
     .sort((a, b) => (a.d ? new Date(a.d).getTime() : 9e15) - (b.d ? new Date(b.d).getTime() : 9e15));
+  // this week's homework, one row per lesson: overdue or due in the next 7 days
+  const weekAhead = Date.now() + 7 * 86400000;
+  const byLesson = new Map<string, { l: Lesson; left: number; d: string | null }>();
+  todo.forEach(({ l, d }) => { const x = byLesson.get(l.id); x ? x.left++ : byLesson.set(l.id, { l, left: 1, d }); });
+  const open = [...byLesson.values()];
+  const soon = open.filter((x) => x.d && new Date(x.d).getTime() <= weekAhead).slice(0, 6);
+  const later = open.length - soon.length;
   const notebook = work.docs.find((d: any) => !d.task_id && !d.mock_id);
   const hasCourse = !!profile.course_weeks && !!profile.course_start;
   const cw = currentWeek(profile.course_start, profile.course_weeks);
@@ -163,39 +170,30 @@ function StudentDash() {
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{sch.sessions.filter((s) => sessionEnd(s) > Date.now()).length}</b><span>Upcoming classes</span></Link>
         <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? Number(latest.band).toFixed(1) : "—"}</b><span>Latest writing band</span></Link>
       </div>
-      <div className="grid g2" style={{ alignItems: "start" }}>
+      <div className="dash-cols">
         <div>
-          <h2>Homework to do</h2>
-          {todo.length === 0 ? <Empty title="All done ✓">No open homework right now.</Empty> : (
-            <div className="list">{todo.map(({ t, l, d }) => (
-              <Link key={t.id} to={`/lessons/${l.id}`}>
+          <div className="row between" style={{ alignItems: "baseline" }}>
+            <h2>Due this week</h2>
+            {later > 0 && <Link to="/course" className="small">+{later} later · My course →</Link>}
+          </div>
+          {soon.length === 0 ? <Empty title="All done for this week ✓">{later ? "Next week's lessons are in My course." : "No open homework right now."}</Empty> : (
+            <div className="list">{soon.map(({ l, left, d }) => (
+              <Link key={l.id} to={`/lessons/${l.id}`}>
                 <SectionPill s={l.section} />
-                <span className="grow"><b>{t.title}</b><span className="muted small">{l.title}</span></span>
+                <span className="grow"><b>{l.title.replace(/^W\d+\.\s*/, "").replace(new RegExp(`^${l.section}:\\s*`), "")}</b><span className="muted small">{left} {left === 1 ? "task" : "tasks"} left</span></span>
                 <Deadline date={d} />
               </Link>
             ))}</div>
           )}
         </div>
-        <div>
-          <h2>Lessons</h2>
-          {lessons.length === 0 ? <Empty title="No lessons yet">Your teacher will open lessons for you.</Empty> : (
-            <div className="list">{lessons.slice(0, 8).map((l) => {
-              const pr = lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work);
-              const d = dueFor(l.id, sch);
-              return (
-                <Link key={l.id} to={`/lessons/${l.id}`}>
-                  <SectionPill s={l.section} />
-                  <span className="grow"><b>{l.title}</b><span className="muted small">{d ? `Due ${fmtDate(d)}` : "No date"}</span></span>
-                  {pr.total > 0 && <span className="small muted">{pr.done}/{pr.total}</span>}
-                </Link>
-              );
-            })}</div>
-          )}
+        <div className="stack" style={{ gap: 12 }}>
           {teacher && (
-            <div className="card plain tight row" style={{ marginTop: 20 }}>
+            <div className="card plain tight row">
               <Avatar p={teacher} /><div><div className="small muted">Your teacher</div><b>{teacher.full_name}</b></div>
             </div>
           )}
+          <Link to="/course" className="card plain tight quick">{Icon.book}<span><b>My course</b><span className="muted small">Every lesson, week by week</span></span></Link>
+          <Link to="/calendar" className="card plain tight quick">{Icon.clock}<span><b>My schedule</b><span className="muted small">Classes and due dates</span></span></Link>
         </div>
       </div>
     </div>

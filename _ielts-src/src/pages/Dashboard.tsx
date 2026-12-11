@@ -166,7 +166,7 @@ function StudentDash() {
         </div>
       )}
       <div className="grid g3" style={{ marginBottom: 30 }}>
-        <div className="stat"><b>{todo.length}</b><span>Tasks to do</span></div>
+        <div className="stat"><b>{soon.length}</b><span>Lessons due this week</span></div>
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{sch.sessions.filter((s) => sessionEnd(s) > Date.now()).length}</b><span>Upcoming classes</span></Link>
         <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? Number(latest.band).toFixed(1) : "—"}</b><span>Latest writing band</span></Link>
       </div>

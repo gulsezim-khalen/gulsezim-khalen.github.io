@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import { supabase } from "../lib/supabase";
-import { Avatar, Icon, sectionIcon } from "./ui";
-import { SECTIONS } from "../lib/types";
+import { Avatar, Icon } from "./ui";
 import { endPreview, resetPreview, startPreview } from "../lib/preview";
 
 export default function Layout() {
@@ -37,18 +36,16 @@ export default function Layout() {
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Calendar" : "My schedule"}</NavLink>
-          {isAdmin && <>
-            <div className="nav-label">Sections</div>
-            {SECTIONS.map((s) => <NavLink key={s} to={`/section/${s}`}>{sectionIcon[s]} {s}</NavLink>)}
-          </>}
-          <div className="nav-label">{isAdmin ? "Studio" : "My work"}</div>
+          <div className="nav-label">{isAdmin ? "Content" : "My work"}</div>
           {isAdmin ? <>
             <NavLink to="/program">{Icon.clock} Programme</NavLink>
-            <NavLink to="/lessons">{Icon.book} All lessons</NavLink>
+            <NavLink to="/lessons">{Icon.book} Lessons</NavLink>
             <NavLink to="/library">{Icon.folder} Library</NavLink>
+            <div className="nav-label">Students</div>
             <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
             <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>
+            <div className="nav-label">Settings</div>
             <NavLink to="/team">{Icon.key} Team</NavLink>
             <button className="nav-btn" disabled={busy} onClick={() => run(() => startPreview())}>{Icon.user} {busy ? "Opening…" : "View as student"}</button>
           </> : <>

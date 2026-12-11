@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth";
+import type { ClassSession, Lesson, PracticeResult, Task } from "../lib/types";
+import { loadSchedule, sessionEnd, weekRange, type Schedule } from "../lib/sessions";
+import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
+import { engnovateUrl, testForWeek } from "../lib/practice";
+import ClassBar from "../components/ClassBar";
+import { Empty, Spinner, SectionPill } from "../components/ui";
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const time = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const dayLabel = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+/** One thing on the student's schedule: a class, a lesson's homework deadline, or the week's Cambridge practice. */
+type Item =
+  | { kind: "class"; at: Date; s: ClassSession; lesson: Lesson | null; section: string | null }
+  | { kind: "due"; at: Date; lesson: Lesson; done: boolean; week: number | null }
+  | { kind: "practice"; at: Date; week: number; skill: "reading" | "listening"; book: number; test: number; done: boolean };
+
+const title = (l: Lesson) => l.title.replace(/^W\d+\.\s*/, "");
+
+export default function MySchedule() {
+  const { profile } = useAuth();
+  const [sch, setSch] = useState<Schedule | null>(null);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [work, setWork] = useState<StudentWork | null>(null);
+  const [practice, setPractice] = useState<PracticeResult[]>([]);
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [showDone, setShowDone] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    Promise.all([
+      loadSchedule(profile.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(profile.id),
+      supabase.from("practice_results").select("*").eq("student_id", profile.id),
+    ]).then(([s, l, t, w, p]) => {
+      setSch(s); setLessons((l.data ?? []) as Lesson[]); setTasks((t.data ?? []) as Task[]); setWork(w); setPractice((p.data ?? []) as PracticeResult[]);
+    });
+  }, [profile?.id]);
+
+  const items = useMemo<Item[]>(() => {
+    if (!sch || !work || !profile) return [];
+    const byId = new Map(lessons.map((l) => [l.id, l]));
+    const out: Item[] = [];
+    for (const s of sch.sessions) {
+      const l = s.lesson_id ? byId.get(s.lesson_id) ?? null : null;
+      out.push({ kind: "class", at: new Date(s.starts_at), s, lesson: l, section: s.section || l?.section || null });
+    }
+    for (const a of sch.access) {
+      const l = byId.get(a.lesson_id);
+      if (!l || !a.due_at) continue;
+      const p = lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work);
+      out.push({ kind: "due", at: new Date(a.due_at), lesson: l, week: a.week, done: p.total ? p.done === p.total : !!a.completed });
+    }
+    if (profile.course_start && profile.course_weeks) {
+      for (let w = 1; w <= profile.course_weeks; w++) {
+        const { end } = weekRange(profile.course_start, w);
+        const at = new Date(end); at.setHours(23, 0, 0, 0);
+        const { book, test } = testForWeek(w);
+        for (const skill of ["reading", "listening"] as const)
+          out.push({ kind: "practice", at, week: w, skill, book, test, done: practice.some((r) => r.book === book && r.test === test && r.skill === skill) });
+      }
+    }
+    return out.sort((a, b) => a.at.getTime() - b.at.getTime());
+  }, [sch, work, lessons, tasks, practice, profile]);
+
+  if (!sch || !work) return <Spinner />;
+
+  const byDay = new Map<string, Item[]>();
+  items.forEach((it) => { const k = dayKey(it.at); byDay.set(k, [...(byDay.get(k) ?? []), it]); });
+  const first = new Date(month);
+  const offset = (first.getDay() + 6) % 7;
+  const cells = Array.from({ length: 42 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i));
+  const todayKey = dayKey(new Date());
+
+  const now = Date.now();
+  const isDone = (it: Item) => it.kind === "class" ? sessionEnd(it.s) < now || it.s.completed : it.done;
+  const late = items.filter((it) => it.kind !== "class" && !it.done && it.at.getTime() < now);
+  const coming = items.filter((it) => it.at.getTime() >= now - 86400000 && (showDone || !isDone(it))).slice(0, 30);
+  const groups: [string, Item[]][] = [];
+  coming.forEach((it) => { const k = dayKey(it.at); const g = groups.find((x) => x[0] === k); g ? g[1].push(it) : groups.push([k, [it]]); });
+
+  const chip = (it: Item) => {
+    if (it.kind === "class") return <span className={`cal-ev ${it.section ?? ""}`} title={`${time(it.at)} · ${it.section ?? ""} class`}><b>{time(it.at)}</b> {it.section ?? "Class"} class</span>;
+    if (it.kind === "due") return <Link to={`/lessons/${it.lesson.id}`} className={`cal-ev due ${it.done ? "ok" : ""}`} title={`Homework due: ${it.lesson.title}`}>{it.done ? "✓" : "◷"} {title(it.lesson)}</Link>;
+    return <a href={engnovateUrl(it.skill, it.book, it.test)} target="_blank" rel="noreferrer" className={`cal-ev due ${it.done ? "ok" : ""}`} title={`Cambridge ${it.book} Test ${it.test} · ${it.skill}`}>{it.done ? "✓" : "◷"} Cambridge {it.skill}</a>;
+  };
+
+  const row = (it: Item, i: number) => {
+    if (it.kind === "class") return (
+      <div key={i} className="ag-item cls">
+        <span className="ag-time">{time(it.at)}</span>
+        <div className="grow"><div className="up-what">{it.section && <SectionPill s={it.section} />}<span>{it.section ? `${it.section} class` : "Class with your teacher"}</span></div>
+          <ClassBar session={it.s} lesson={it.lesson} compact="labeled" /></div>
+      </div>
+    );
+    if (it.kind === "due") return (
+      <Link key={i} to={`/lessons/${it.lesson.id}`} className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
+        <span className="ag-time">{it.done ? "Done" : "Due"}</span>
+        <div className="grow"><span className="muted small">{it.lesson.section} homework{it.week ? ` · week ${it.week}` : ""}</span><b>{title(it.lesson)}</b></div>
+      </Link>
+    );
+    return (
+      <a key={i} href={engnovateUrl(it.skill, it.book, it.test)} target="_blank" rel="noreferrer" className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
+        <span className="ag-time">{it.done ? "Done" : "Due"}</span>
+        <div className="grow"><span className="muted small">Cambridge practice · week {it.week}</span><b>Cambridge {it.book} · Test {it.test} · {it.skill === "reading" ? "Reading" : "Listening"}</b></div>
+      </a>
+    );
+  };
+
+  return (
+    <div>
+      <div className="page-head">
+        <div>
+          <div className="eyebrow">Schedule</div>
+          <h1>My <em>schedule</em></h1>
+          <p className="lede">Your classes and the dates to hand in homework. Finish each lesson's homework before its class.</p>
+        </div>
+      </div>
+      <div className="cal-layout">
+        <div className="card" style={{ padding: 18 }}>
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+            <h3>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+          </div>
+          <div className="cal-grid">
+            {DAYS.map((d) => <div key={d} className="cal-dow">{d}</div>)}
+            {cells.map((d) => {
+              const k = dayKey(d);
+              return (
+                <div key={k} className={`cal-cell ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""}`}>
+                  <span className="cal-num">{d.getDate()}</span>
+                  {(byDay.get(k) ?? []).map((it, i) => <span key={i} style={{ display: "contents" }}>{chip(it)}</span>)}
+                </div>
+              );
+            })}
+          </div>
+          <div className="cal-legend"><span><i className="lg cls" /> Class</span><span><i className="lg due" /> Homework due</span><span><i className="lg ok" /> Done</span></div>
+        </div>
+        <div>
+          <div className="row between" style={{ marginBottom: 10 }}>
+            <h2 style={{ margin: 0 }}>Coming up</h2>
+            <label className="check small"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
+          </div>
+          {late.length > 0 && <div className="ag-late">{late.length} {late.length === 1 ? "task is" : "tasks are"} overdue — see My course.</div>}
+          {groups.length === 0 ? <Empty title="Nothing planned yet">Your teacher will set up your classes.</Empty> : (
+            <div className="stack" style={{ gap: 14 }}>
+              {groups.map(([k, its]) => (
+                <div key={k} className="ag-day">
+                  <div className="ag-date">{k === todayKey ? "Today" : dayLabel(its[0].at)}</div>
+                  {its.map(row)}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

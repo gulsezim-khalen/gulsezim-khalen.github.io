@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import type { ClassSession, Lesson, Profile } from "../lib/types";
 import { loadSessions, sessionEnd } from "../lib/sessions";
 import ClassBar from "../components/ClassBar";
+import MySchedule from "./MySchedule";
 import { Avatar, Empty, Icon, Modal, SectionPill, Spinner, useToast } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -21,6 +22,11 @@ interface Form {
 const AUTO = "__auto";
 
 export default function Calendar() {
+  const { isAdmin: admin } = useAuth();
+  return admin ? <ClassCalendar /> : <MySchedule />;
+}
+
+function ClassCalendar() {
   const { isAdmin, profile } = useAuth();
   const toast = useToast();
   const [sessions, setSessions] = useState<ClassSession[] | null>(null);

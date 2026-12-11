@@ -124,14 +124,14 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
               const isOpen = open.has(w);
               return (
                 <div key={w} className={`week-acc ${w === cw ? "cur" : ""} ${isOpen ? "open" : ""} ${d.done === d.total ? "done" : ""}`}>
-                  <button onClick={() => { const o = new Set(open); o.has(w) ? o.delete(w) : o.add(w); setOpen(o); }}>
+                  <button aria-expanded={isOpen} title={isOpen ? "Hide this week" : "Show everything for this week"} onClick={() => { const o = new Set(open); o.has(w) ? o.delete(w) : o.add(w); setOpen(o); }}>
                     <span className="week-num">{w}</span>
                     <div><h3>Week {w}</h3><span className="muted small">{shortDate(start)} – {shortDate(end)} · {d.done} of {d.total} done</span></div>
                     <span className="row" style={{ marginLeft: "auto", gap: 10, flexWrap: "nowrap" }}>
                       {w === cw && <span className="pill warn">This week</span>}
                       <div className="progress" style={{ width: 80 }}><i style={{ width: `${(d.done / d.total) * 100}%` }} /></div>
                       <span className="small" style={{ width: 34 }}>{d.done}/{d.total}</span>
-                      <span className="chev">{Icon.down}</span>
+                      <span className="acc-toggle">{isOpen ? "Hide" : "Show"} <i className="chev">⌄</i></span>
                     </span>
                   </button>
                   {isOpen && (

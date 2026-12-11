@@ -13,7 +13,7 @@ export const camIcon = (
 );
 
 /** Class time + "Join class" (Google Meet) + "Add to Google Calendar" for one session. */
-export default function ClassBar({ session, lesson, who, compact }: { session: ClassSession; lesson?: Lesson | null; who?: string; compact?: boolean }) {
+export default function ClassBar({ session, lesson, who, compact }: { session: ClassSession; lesson?: Lesson | null; who?: string; compact?: boolean | "labeled" }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
   const state = classState(session);
@@ -22,7 +22,9 @@ export default function ClassBar({ session, lesson, who, compact }: { session: C
     ? <a className={`btn sm ${state === "soon" ? "fill" : ""}`} href={session.meet_url} target="_blank" rel="noreferrer">{camIcon} {state === "soon" ? "Join class now" : "Join class"}</a>
     : null;
   const add = state !== "over"
-    ? <a className={compact ? "icon-btn" : "btn sm quiet"} href={cal} target="_blank" rel="noreferrer" title="Add to Google Calendar">{calIcon}{!compact && " Add to Google Calendar"}</a>
+    ? compact === "labeled"
+      ? <a className="btn sm quiet" href={cal} target="_blank" rel="noreferrer" title="Add to Google Calendar">{calIcon} Add to calendar</a>
+      : <a className={compact ? "icon-btn" : "btn sm quiet"} href={cal} target="_blank" rel="noreferrer" title="Add to Google Calendar">{calIcon}{!compact && " Add to Google Calendar"}</a>
     : null;
   if (compact) return <span className="row" style={{ gap: 6 }}>{join}{add}</span>;
   return (

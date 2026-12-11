@@ -437,3 +437,11 @@ a.course-item:hover{background:#f8f1fb;border-color:#dccbe6}
 .tr2 .kk{font-weight:600}
 .tr2 .ru{font-weight:400;font-size:.88em;opacity:.75}
 .tr-q .tr2 .ru{font-size:.7em}
+
+/* upcoming classes */
+.up-card{display:flex;flex-direction:column;gap:10px}
+.up-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.up-when{display:flex;flex-direction:column;line-height:1.2}
+.up-when b{font-size:16px}
+.up-when span{font-family:var(--serif);font-size:24px;color:var(--plum);font-variant-numeric:lining-nums}
+.up-what{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}

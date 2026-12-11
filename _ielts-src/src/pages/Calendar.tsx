@@ -164,18 +164,27 @@ export default function Calendar() {
                 const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
                 const st = studentById.get(s.student_id);
                 return (
-                  <div key={s.id} className="card plain tight">
-                    <div className="row between">
-                      <b>{new Date(s.starts_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, {time(s.starts_at)}</b>
-                      {isAdmin && <button className="icon-btn" title="Edit" onClick={() => openEdit(s)}>{Icon.edit}</button>}
+                  <div key={s.id} className="card plain tight up-card">
+                    <div className="up-top">
+                      <div className="up-when">
+                        <b>{new Date(s.starts_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>
+                        <span>{time(s.starts_at)}</span>
+                      </div>
+                      <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                        {s.week ? <span className="pill ghost">Week {s.week}</span> : null}
+                        {isAdmin && <button className="icon-btn" title="Edit" onClick={() => openEdit(s)}>{Icon.edit}</button>}
+                      </div>
                     </div>
-                    {isAdmin && st && <div className="row" style={{ gap: 8, marginTop: 6 }}><Avatar p={st} /><span>{st.full_name || st.username}</span></div>}
-                    <div style={{ marginTop: 8 }}>{s.week ? <span className="pill ghost" style={{ marginRight: 6 }}>Week {s.week}</span> : null}
-                      {l ? <Link to={isAdmin ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`} className="row" style={{ gap: 8, textDecoration: "none" }}><SectionPill s={l.section} /><span>{l.title}</span></Link>
-                        : <span className="muted small">{s.auto_link ? "Lesson: auto — the next lesson you open to this student" : "No lesson attached"}</span>}
+                    {isAdmin && st && <div className="row" style={{ gap: 8 }}><Avatar p={st} /><span>{st.full_name || st.username}</span></div>}
+                    <div className="up-what">
+                      {(s.section || l?.section) && <SectionPill s={(s.section || l?.section)!} />}
+                      <span>{(s.section || l?.section) ? `${s.section || l?.section} class` : "Class with your teacher"}</span>
                     </div>
-                    {s.note && <div className="muted small" style={{ marginTop: 6 }}>{s.note}</div>}
-                    <ClassBar session={s} lesson={l} who={isAdmin ? (st?.full_name || st?.username || undefined) : undefined} compact />
+                    {isAdmin && (l
+                      ? <Link to={`/lessons/${l.id}/edit`} className="muted small">Lesson: {l.title}</Link>
+                      : <span className="muted small">{s.auto_link ? "Lesson: auto — the next lesson you open to this student" : "No lesson attached"}</span>)}
+                    {s.note && <div className="muted small">{s.note}</div>}
+                    <ClassBar session={s} lesson={l} who={isAdmin ? (st?.full_name || st?.username || undefined) : undefined} compact="labeled" />
                   </div>
                 );
               })}

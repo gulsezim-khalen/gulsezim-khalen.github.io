@@ -480,3 +480,16 @@ a.ag-item:hover{border-color:#cdb6dc;background:#fbf6fd}
 .quick:hover{border-color:#cdb6dc;background:#fbf6fd}
 .quick > svg{width:20px;height:20px;color:var(--plum);flex:none}
 .quick > span{display:flex;flex-direction:column}
+
+/* writing paper: full width of the page (readable cap on very wide screens) */
+.paper{width:100%;max-width:1100px;box-sizing:border-box}
+.paper .ProseMirror,.paper .static{padding:40px 52px}
+@media (max-width:700px){.paper .ProseMirror,.paper .static{padding:24px 20px}}
+.ProseMirror img,.static img{display:block;max-width:100%;height:auto;margin:14px auto;border:1px solid var(--line)}
+.ProseMirror img.ProseMirror-selectednode{outline:3px solid var(--orchid)}
+.ed-bar .img-btn{font-weight:600;font-size:12px;gap:6px;display:inline-flex}
+.ed-bar .uploading{font-size:12px;color:var(--muted);padding:0 6px}
+.versions{margin-top:26px;max-width:1100px}
+.versions details{border:1px solid var(--line);background:#fff;padding:12px 16px;margin-top:8px}
+.versions summary{cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:600}
+.versions .band{width:40px;height:40px;font-size:15px}

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Material } from "../lib/types";
-import { signedUrl } from "../lib/supabase";
+import { signedUrl, supabase } from "../lib/supabase";
+import { withHighlighter } from "../lib/highlighter";
 import { Icon, Modal } from "./ui";
 import { googleEmbed } from "../lib/google";
 
@@ -20,10 +21,35 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { materialUrl(m).then(setUrl).catch((e) => setErr(e.message)); }, [m]);
 
+  // personal highlights in web-page guides: loaded from and saved to the reader's own account
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (m.kind !== "page") return;
+    let uid: string | null = null, saved: unknown[] = [], ready = false, timer: any;
+    const init = () => frame.current?.contentWindow?.postMessage({ __hl: 1, type: "init", items: saved }, "*");
+    (async () => {
+      const { data: u } = await supabase.auth.getUser(); uid = u.user?.id ?? null;
+      if (uid) { const { data } = await supabase.from("material_highlights").select("items").eq("user_id", uid).eq("material_id", m.id).maybeSingle(); saved = (data?.items as unknown[]) ?? []; }
+      if (ready) init();
+      ready = true;
+    })();
+    const onMsg = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || !e.data?.__hl) return;
+      if (e.data.type === "ready") { if (ready) init(); else ready = true; }
+      if (e.data.type === "save" && uid) {
+        clearTimeout(timer);
+        const items = e.data.items;
+        timer = setTimeout(() => supabase.from("material_highlights").upsert({ user_id: uid, material_id: m.id, items, updated_at: new Date().toISOString() }).then(() => {}), 300);
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => { window.removeEventListener("message", onMsg); clearTimeout(timer); };
+  }, [m]);
+
   let body = <div className="center" style={{ minHeight: 0, flex: 1 }}><div className="spin" /></div>;
   if (err) body = <div className="center" style={{ flex: 1, color: "#fff" }}>{err}</div>;
   else if (url) {
-    if (m.kind === "page") body = <iframe className="viewer-frame book" title={m.name} onLoad={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.focus()} srcDoc={m.html ?? ""} sandbox="allow-scripts allow-popups" />;
+    if (m.kind === "page") body = <iframe ref={frame} className="viewer-frame book" title={m.name} onLoad={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.focus()} srcDoc={withHighlighter(m.html ?? "")} sandbox="allow-scripts allow-popups" />;
     else if (m.kind === "image") body = <img className="viewer-img" src={url} alt={m.name} />;
     else if (m.kind === "pdf") body = <iframe className="viewer-frame" src={url} title={m.name} />;
     else if (["pptx", "xlsx", "docx"].includes(m.kind))

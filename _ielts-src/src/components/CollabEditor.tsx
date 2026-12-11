@@ -4,6 +4,8 @@ import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import Collaboration from "@tiptap/extension-collaboration";
 import { Placeholder } from "@tiptap/extensions";
+import Image from "@tiptap/extension-image";
+import { uploadWritingImage } from "../lib/images";
 import * as Y from "yjs";
 import { SupabaseYProvider, type Peer } from "../lib/yprovider";
 import { Toolbar } from "./RichEditor";
@@ -27,6 +29,19 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
   const [peers, setPeers] = useState<Peer[]>([]);
   const [saved, setSaved] = useState<Date | null>(null);
   const [words, setWords] = useState(0);
+  const [uploading, setUploading] = useState(0);
+  const edRef = useRef<Editor | null>(null);
+  async function addImages(files: File[]) {
+    const imgs = files.filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return false;
+    for (const f of imgs) {
+      setUploading((n) => n + 1);
+      try { const src = await uploadWritingImage(f); edRef.current?.chain().focus().setImage({ src, alt: f.name }).run(); }
+      catch (e: any) { alert(e.message ?? "Couldn't upload the picture"); }
+      finally { setUploading((n) => n - 1); }
+    }
+    return true;
+  }
 
   const editor = useEditor({
     editable,
@@ -35,11 +50,16 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
       Highlight.configure({ multicolor: true }),
       Collaboration.configure({ document: ydoc }),
       Placeholder.configure({ placeholder: editable ? "Start writing your answer here…" : "" }),
+      Image.configure({ inline: false }),
     ],
+    editorProps: {
+      handlePaste: (_v, e) => { const f = [...(e.clipboardData?.files ?? [])]; if (f.some((x) => x.type.startsWith("image/"))) { addImages(f); return true; } return false; },
+      handleDrop: (_v, e) => { const f = [...((e as DragEvent).dataTransfer?.files ?? [])]; if (f.some((x) => x.type.startsWith("image/"))) { e.preventDefault(); addImages(f); return true; } return false; },
+    },
     onUpdate: ({ editor }) => { const n = wordCount(editor.getText()); setWords(n); onWords?.(n); },
   }, [ydoc]);
 
-  useEffect(() => { editor?.setEditable(editable); }, [editable, editor]);
+  useEffect(() => { editor?.setEditable(editable); edRef.current = editor; }, [editable, editor]);
 
   useEffect(() => {
     if (!editor) return;
@@ -73,7 +93,7 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
         </span>}
       </div>
       <div className="paper">
-        {(editable || highlight) && <Toolbar editor={editor} highlight={highlight} />}
+        {(editable || highlight) && <Toolbar editor={editor} highlight={highlight} onImage={editable ? addImages : undefined} uploading={uploading > 0} />}
         <EditorContent editor={editor} />
       </div>
     </div>

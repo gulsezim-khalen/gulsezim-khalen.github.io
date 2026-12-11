@@ -6,7 +6,7 @@ import { useEffect } from "react";
 
 export const HL = { yellow: "#fde68a", red: "#fca5a5", green: "#bbf7d0" };
 
-export function Toolbar({ editor, highlight }: { editor: Editor | null; highlight?: boolean }) {
+export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Editor | null; highlight?: boolean; onImage?: (files: File[]) => unknown; uploading?: boolean }) {
   if (!editor) return null;
   const b = (label: string, on: boolean, run: () => void, title?: string) => (
     <button type="button" className={on ? "on" : ""} title={title ?? label} onMouseDown={(e) => { e.preventDefault(); run(); }}>{label}</button>
@@ -30,6 +30,14 @@ export function Toolbar({ editor, highlight }: { editor: Editor | null; highligh
       {b("1.", editor.isActive("orderedList"), () => c().toggleOrderedList().run(), "Numbered list")}
       {b("❝", editor.isActive("blockquote"), () => c().toggleBlockquote().run(), "Quote")}
       {b("🔗", editor.isActive("link"), addLink, "Link")}
+      {onImage && <>
+        <span className="sep" />
+        <label className="img-btn" title="Insert a picture (chart, table, diagram) — you can also paste or drop it">
+          <button type="button" tabIndex={-1} style={{ pointerEvents: "none" }}>🖼 Picture</button>
+          <input type="file" accept="image/*" multiple hidden onChange={(e) => { onImage([...(e.target.files ?? [])]); e.target.value = ""; }} />
+        </label>
+        {uploading && <span className="uploading">Uploading…</span>}
+      </>}
       {highlight && <>
         <span className="sep" />
         <button type="button" title="Highlight yellow" className={editor.isActive("highlight", { color: HL.yellow }) ? "on" : ""}

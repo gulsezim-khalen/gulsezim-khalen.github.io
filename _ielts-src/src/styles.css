@@ -533,3 +533,12 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:p
 .page-head .row select.input{width:auto;min-width:190px;height:40px;padding:0 38px 0 14px;font-size:13.5px;border-color:#dccbe6}
 .page-head .row select.input:hover{border-color:#cdb6dc}
 .page-head .row select.input:focus{box-shadow:none;border-color:var(--violet)}
+
+.review-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:16px;padding:10px 14px;background:#f8f1fb;border:1px solid #eadcf2;font-size:13.5px;color:var(--ink-2)}
+.review-bar.on{background:linear-gradient(135deg,#2e1248,#5b2384);color:#f3e7f8;border:0}
+.review-bar.on b{color:#fff}
+.review-bar.on .btn{background:#fff;color:var(--plum);border-color:#fff}
+
+.t-comment{margin-top:14px;padding:12px 14px;border-left:3px solid var(--orchid);background:#fdf6fb;display:flex;flex-direction:column;gap:8px}
+.t-comment b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta)}
+.t-comment p{margin:0;white-space:pre-wrap}

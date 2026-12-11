@@ -33,8 +33,8 @@ export function QuizEditor({ quiz, onChange }: { quiz: QuizQ[]; onChange: (q: Qu
 }
 
 /** Student: do the exercise, see the score and corrections. */
-export function QuizRunner({ task, answer, readOnly, onSubmit }: {
-  task: Task; answer?: TaskAnswer; readOnly: boolean; onSubmit: (vals: string[], score: number) => Promise<unknown>;
+export function QuizRunner({ task, answer, readOnly, onSubmit, showKey }: {
+  task: Task; answer?: TaskAnswer; readOnly: boolean; onSubmit: (vals: string[], score: number) => Promise<unknown>; showKey?: boolean;
 }) {
   const quiz = task.quiz ?? [];
   const [vals, setVals] = useState<string[]>(() => quiz.map((_, i) => answer?.answers?.[i] ?? ""));
@@ -67,10 +67,13 @@ export function QuizRunner({ task, answer, readOnly, onSubmit }: {
                 onChange={(e) => setVals(vals.map((v, j) => (j === i ? e.target.value : v)))} />
             )}
             {checked && !ok && <div className="small" style={{ marginTop: 6 }}>Correct: <b>{q.answer.split("|").join(" / ")}</b></div>}
+            {!checked && showKey && <div className="small muted" style={{ marginTop: 6 }}>Answer: <b>{q.answer.split("|").join(" / ")}</b></div>}
             {checked && q.explain && <div className="muted small" style={{ marginTop: 4 }}>{q.explain}</div>}
           </div>
         );
       })}
+      {readOnly && answer?.submitted_at && <div className="row"><span className={`pill ${right / quiz.length >= 0.8 ? "ok" : "warn"}`}>{right} / {quiz.length} correct · {answer.score ?? Math.round((right / Math.max(1, quiz.length)) * 100)}%</span>
+        <span className="muted small">Last attempt</span></div>}
       {!readOnly && (
         <div className="row">
           {!checked

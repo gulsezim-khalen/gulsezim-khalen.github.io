@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, VocabItem, Lesson, LessonLink, Material, Task, TaskAnswer, WritingDoc } from "../lib/types";
@@ -18,6 +18,11 @@ export default function LessonView() {
   const { profile, isAdmin } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
+  const [sp] = useSearchParams();
+  // a teacher can open a lesson "as" one student to see that student's answers (read only)
+  const reviewId = isAdmin ? sp.get("student") : null;
+  const who = isAdmin ? reviewId : profile?.id ?? null;
+  const [reviewee, setReviewee] = useState<{ id: string; full_name: string | null; username: string | null } | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [links, setLinks] = useState<LessonLink[]>([]);
   const [mats, setMats] = useState<Material[]>([]);
@@ -30,6 +35,7 @@ export default function LessonView() {
   const [session, setSession] = useState<ClassSession | null>(null);
   const [due, setDue] = useState<string | null>(null);
   const [vocab, setVocab] = useState<VocabItem[]>([]);
+  const [comments, setComments] = useState<Record<string, string>>({});
 
   async function load() {
     const { data: l } = await supabase.from("lessons").select("*").eq("id", id).maybeSingle();
@@ -46,12 +52,15 @@ export default function LessonView() {
     const ts = (t.data ?? []) as Task[];
     setTasks(ts);
     if (!isAdmin && profile) { const sch = await loadSchedule(profile.id); setSession(sessionForLesson(id!, sch.sessions)); setDue(dueFor(id!, sch)); }
-    if (!isAdmin && profile && ts.length) {
+    if (reviewId) supabase.from("profiles").select("id,full_name,username").eq("id", reviewId).single().then(({ data }) => setReviewee(data as any));
+    if (who && ts.length) {
       const ids = ts.map((x) => x.id);
       const [a, d] = await Promise.all([
-        supabase.from("task_answers").select("*").eq("student_id", profile.id).in("task_id", ids),
-        supabase.from("writing_docs").select("id,task_id,status,word_count,submitted_at").eq("student_id", profile.id).in("task_id", ids),
+        supabase.from("task_answers").select("*").eq("student_id", who).in("task_id", ids),
+        supabase.from("writing_docs").select("id,task_id,status,word_count,submitted_at").eq("student_id", who).in("task_id", ids),
       ]);
+      supabase.from("task_comments").select("task_id,comment").eq("student_id", who).in("task_id", ids)
+        .then(({ data }) => setComments(Object.fromEntries((data ?? []).map((c: any) => [c.task_id, c.comment]))));
       const am: Record<string, TaskAnswer> = {};
       (a.data ?? []).forEach((x: any) => (am[x.task_id] = x));
       setAnswers(am);
@@ -67,10 +76,14 @@ export default function LessonView() {
       }
     }
   }
-  useEffect(() => { load(); }, [id, profile?.id]);
+  useEffect(() => { load(); }, [id, profile?.id, reviewId]);
 
   async function openWriting(t: Task) {
-    if (isAdmin) return toast("Students write here. Open a student's work from “To review”.");
+    if (isAdmin) {
+      const d = docs[t.id];
+      if (reviewId && d) return nav(`/writing/${d.id}`);
+      return toast(reviewId ? "The student hasn't started this writing yet." : "Students write here. Open the lesson from a student's page to see their work.");
+    }
     let doc = docs[t.id];
     if (!doc) {
       const { data, error } = await supabase.from("writing_docs").insert({ student_id: profile!.id, task_id: t.id, title: t.title }).select().single();
@@ -81,6 +94,13 @@ export default function LessonView() {
       } else doc = data as WritingDoc;
     }
     nav(`/writing/${doc.id}`);
+  }
+
+  async function saveComment(t: Task, text: string) {
+    const { error } = await supabase.from("task_comments").upsert({ task_id: t.id, student_id: reviewId, comment: text, updated_at: new Date().toISOString() });
+    if (error) return toast(error.message);
+    setComments({ ...comments, [t.id]: text });
+    toast(text.trim() ? "Comment saved — the student sees it under this task" : "Comment removed");
   }
 
   async function saveAnswer(t: Task, patch: Partial<TaskAnswer>) {
@@ -100,6 +120,14 @@ export default function LessonView() {
   return (
     <div style={{ maxWidth: 940 }}>
       <LessonNav lessonId={lesson.id} top />
+      {isAdmin && (
+        <div className={`review-bar ${reviewId ? "on" : ""}`}>
+          {reviewId
+            ? <><span>Viewing <b>{reviewee?.full_name || reviewee?.username || "the student"}</b>'s work — read only: answers, scores and mistakes.</span>
+                <Link className="btn sm" to={`/students/${reviewId}`}>← Back to the student</Link></>
+            : <span>Teacher preview — answers are shown. To see a student's answers, open this lesson from the student's page (Course tab).</span>}
+        </div>
+      )}
       <div className="lesson-hero">
         <div className="row between">
           <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
@@ -144,7 +172,7 @@ export default function LessonView() {
         {vocab.length > 0 && (
           <section className="card plain" id="vocab">
             <div className="step-label"><i>03</i><h3>Vocabulary · {vocab.length} word{vocab.length === 1 ? "" : "s"}</h3></div>
-            <VocabStudy items={vocab} task={tasks.find((t) => t.kind === "vocab")} onPassed={load} />
+            <VocabStudy items={vocab} task={tasks.find((t) => t.kind === "vocab")} onPassed={load} studentId={reviewId} />
           </section>
         )}
 
@@ -158,9 +186,9 @@ export default function LessonView() {
                 <div className="task" key={t.id}>
                   <div className="row between" style={{ marginBottom: 8 }}>
                     <div className="row"><span className="pill">Task {i + 1}</span><h3>{t.title}</h3></div>
-                    {!isAdmin && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? `Done · ${a.score ?? 0}%` : "To do"}</span>}
-                    {!isAdmin && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? `Passed · ${a.answers?.[0] ?? ""}%` : "To do"}</span>}
-                    {!isAdmin && t.kind !== "vocab" && t.kind !== "quiz" && (t.kind === "writing"
+                    {(!isAdmin || reviewId) && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? `Done · ${a.score ?? 0}%` : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? `Passed · ${a.answers?.[0] ?? ""}%` : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind !== "vocab" && t.kind !== "quiz" && (t.kind === "writing"
                       ? <span className={`pill ${d?.status === "reviewed" ? "ok" : d?.status === "submitted" ? "warn" : "ghost"}`}>{d?.status === "reviewed" ? "Checked" : d?.status === "submitted" ? "Submitted" : d ? "Draft" : "Not started"}</span>
                       : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
                   </div>
@@ -169,13 +197,15 @@ export default function LessonView() {
 
                   {t.kind === "writing" && (
                     <div className="row" style={{ marginTop: 12 }}>
-                      <button className="btn fill sm" onClick={() => openWriting(t)}>{Icon.pen} {d ? (d.status === "draft" ? "Continue writing" : "Open my work") : "Start writing"}</button>
+                      {isAdmin
+                        ? (reviewId && d ? <button className="btn fill sm" onClick={() => openWriting(t)}>{Icon.pen} Open the student's work</button> : <span className="muted small">{reviewId ? "Not started yet." : "Students write here."}</span>)
+                        : <button className="btn fill sm" onClick={() => openWriting(t)}>{Icon.pen} {d ? (d.status === "draft" ? "Continue writing" : "Open my work") : "Start writing"}</button>}
                       {t.min_words ? <span className="muted small">Minimum {t.min_words} words{d ? ` · you have ${d.word_count}` : ""}</span> : null}
                     </div>
                   )}
 
                   {t.kind === "quiz" && (
-                    <QuizRunner key={a?.id ?? "new"} task={t} answer={a} readOnly={isAdmin}
+                    <QuizRunner key={a?.id ?? "new"} task={t} answer={a} readOnly={isAdmin} showKey={isAdmin && !reviewId}
                       onSubmit={(vals, score) => saveAnswer(t, { answers: vals, score, done: score >= 80, submitted_at: new Date().toISOString() })} />
                   )}
 
@@ -197,6 +227,9 @@ export default function LessonView() {
                     <QuestionsBlock t={t} a={a} readOnly={isAdmin} feedback={feedback[t.id]}
                       onSave={(vals, submit) => saveAnswer(t, { answers: vals, ...(submit ? { submitted_at: new Date().toISOString() } : {}) })} />
                   )}
+                  {reviewId
+                    ? <TaskComment key={`${t.id}-${comments[t.id] ?? ""}`} initial={comments[t.id] ?? ""} onSave={(v) => saveComment(t, v)} />
+                    : !isAdmin && comments[t.id]?.trim() && <div className="t-comment"><b>Teacher's comment</b><p>{comments[t.id]}</p></div>}
                 </div>
               );
             })}
@@ -233,6 +266,24 @@ function QuestionsBlock({ t, a, readOnly, feedback, onSave }: {
         </div>
       )}
       {feedback && <div className="note"><b>Teacher's feedback:</b> {feedback}</div>}
+    </div>
+  );
+}
+
+
+/** The teacher's optional comment under a task (shown to the student). */
+function TaskComment({ initial, onSave }: { initial: string; onSave: (v: string) => void }) {
+  const [v, setV] = useState(initial);
+  const [open, setOpen] = useState(!!initial);
+  if (!open) return <button className="btn quiet sm" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>{Icon.pen} Add a comment</button>;
+  return (
+    <div className="t-comment edit">
+      <b>Your comment for the student</b>
+      <textarea className="input" style={{ minHeight: 70 }} placeholder="Optional — what to fix, what was good…" value={v} onChange={(e) => setV(e.target.value)} />
+      <div className="row" style={{ gap: 8 }}>
+        <button className="btn fill sm" disabled={v === initial} onClick={() => onSave(v)}>Save comment</button>
+        {!initial && <button className="btn quiet sm" onClick={() => { setOpen(false); setV(""); }}>Cancel</button>}
+      </div>
     </div>
   );
 }

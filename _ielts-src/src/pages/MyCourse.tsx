@@ -178,7 +178,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                                 <span className="lc-k">Vocabulary · {words.length}</span>
                                 <div className="chips">
                                   {words.slice(0, 12).map((v) => <span key={v.word} className="chip" title={v.translation}>{v.word}</span>)}
-                                  {words.length > 12 && <Link to={`/lessons/${l.id}`} className="chip more">+{words.length - 12} more</Link>}
+                                  {words.length > 12 && <Link to={staff ? `/lessons/${l.id}?student=${student.id}` : `/lessons/${l.id}`} className="chip more">+{words.length - 12} more</Link>}
                                 </div>
                               </div>
                             )}
@@ -194,7 +194,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                                 <ul className="lc-tasks">{lt.map((t) => <li key={t.id} className={taskDone(t, work) ? "ok" : ""}><i>{taskDone(t, work) ? Icon.check : null}</i>{t.title}{t.kind === "writing" && t.min_words ? <span className="muted small"> · {t.min_words}+ words</span> : null}</li>)}</ul>
                               </div>
                             )}
-                            <Link to={`/lessons/${l.id}`} className="btn sm">{done ? "Review the lesson" : "Open the lesson"} →</Link>
+                            <Link to={staff ? `/lessons/${l.id}?student=${student.id}` : `/lessons/${l.id}`} className="btn sm">{staff ? "See the student's work" : done ? "Review the lesson" : "Open the lesson"} →</Link>
                           </div>
                         );
                       })}

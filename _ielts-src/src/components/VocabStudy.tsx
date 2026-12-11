@@ -12,18 +12,19 @@ type Q = { item: VocabItem; type: "choose" | "type" | "listen"; options: VocabIt
 const Tr = ({ it }: { it: VocabItem }) => <span className="tr2">{it.translation_kk && <span className="kk">{it.translation_kk}</span>}{it.translation && <span className="ru">{it.translation}</span>}{!it.translation_kk && !it.translation && <span>{it.example || "—"}</span>}</span>;
 
 /** Student vocabulary: list with pronunciation, flashcards, and a test that completes the "learn the words" task. */
-export default function VocabStudy({ items, task, onPassed, personal }: { items: VocabItem[]; task?: Task | null; onPassed?: () => void; personal?: boolean }) {
+export default function VocabStudy({ items, task, onPassed, personal, studentId }: { items: VocabItem[]; task?: Task | null; onPassed?: () => void; personal?: boolean; studentId?: string | null }) {
   const { profile, isAdmin } = useAuth();
   const toast = useToast();
   const [mode, setMode] = useState<"list" | "cards" | "test">("list");
   const [known, setKnown] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (isAdmin || !profile || !items.length) return;
+    const who = isAdmin ? studentId : profile?.id;   // a teacher sees the chosen student's progress, read only
+    if (!who || !items.length) return;
     if (personal) { setKnown(new Set(items.filter((x: any) => x.known).map((x) => x.id))); return; }
-    supabase.from("vocab_progress").select("item_id,known").eq("student_id", profile.id).in("item_id", items.map((x) => x.id))
+    supabase.from("vocab_progress").select("item_id,known").eq("student_id", who).in("item_id", items.map((x) => x.id))
       .then(({ data }) => setKnown(new Set((data ?? []).filter((x: any) => x.known).map((x: any) => x.item_id))));
-  }, [items.map((x) => x.id).join(), profile?.id]);
+  }, [items.map((x) => x.id).join(), profile?.id, studentId]);
 
   async function mark(it: VocabItem, k: boolean) {
     const s = new Set(known); k ? s.add(it.id) : s.delete(it.id); setKnown(s);
@@ -38,10 +39,10 @@ export default function VocabStudy({ items, task, onPassed, personal }: { items:
       <div className="row between">
         <div className="tabs">
           <button className={mode === "list" ? "on" : ""} onClick={() => setMode("list")}>Words</button>
-          <button className={mode === "cards" ? "on" : ""} onClick={() => setMode("cards")}>Flashcards</button>
-          <button className={mode === "test" ? "on" : ""} onClick={() => setMode("test")}>Test</button>
+          {!isAdmin && <button className={mode === "cards" ? "on" : ""} onClick={() => setMode("cards")}>Flashcards</button>}
+          {!isAdmin && <button className={mode === "test" ? "on" : ""} onClick={() => setMode("test")}>Test</button>}
         </div>
-        {!isAdmin && <span className="muted small">{known.size} / {items.length} known</span>}
+        {(!isAdmin || studentId) && <span className="muted small">{known.size} / {items.length} {isAdmin ? "marked as known by the student" : "known"}</span>}
       </div>
       {mode === "list" && <WordList items={items} known={known} onMark={mark} personal={personal} />}
       {mode === "cards" && <Cards items={items} known={known} onMark={mark} />}
@@ -94,7 +95,8 @@ function WordList({ items, known, onMark, personal }: { items: VocabItem[]; know
               {it.ipa && <span className="ipa">{it.ipa}</span>}
               <Say it={it} small />
             </div>
-            {!isAdmin && <label className="check vk"><input type="checkbox" checked={known.has(it.id)} onChange={(e) => onMark(it, e.target.checked)} /> <span className="small">I know it</span></label>}
+            {!isAdmin ? <label className="check vk"><input type="checkbox" checked={known.has(it.id)} onChange={(e) => onMark(it, e.target.checked)} /> <span className="small">I know it</span></label>
+              : known.has(it.id) && <span className="pill ok vk">Knows it</span>}
           </div>
           {it.translation_kk && <div className="vt kk"><span className="lang">KZ</span>{it.translation_kk}</div>}
           {it.translation && <div className="vt"><span className="lang">RU</span>{it.translation}</div>}

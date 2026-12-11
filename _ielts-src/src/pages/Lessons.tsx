@@ -47,7 +47,11 @@ export default function Lessons() {
   }
 
   if (!lessons) return <Spinner />;
-  const shown = lessons.filter((l) => filter === "All" || l.section === filter);
+  // in course order: week 1, week 2 … (then section order), lessons without a week number last, by name
+  const wk = (t: string) => { const m = t.match(/^W(\d+)\./); return m ? +m[1] : 999; };
+  const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
+  const shown = lessons.filter((l) => filter === "All" || l.section === filter)
+    .sort((a, b) => wk(a.title) - wk(b.title) || ORDER.indexOf(a.section) - ORDER.indexOf(b.section) || a.title.localeCompare(b.title));
   return (
     <div>
       <div className="page-head">

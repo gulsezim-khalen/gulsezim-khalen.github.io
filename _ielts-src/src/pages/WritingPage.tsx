@@ -17,12 +17,12 @@ const CRITERIA: [keyof WritingReview, string][] = [
   ["lexical", "Lexical resource"], ["grammar", "Grammatical range & accuracy"],
 ];
 
-/** Overall Writing band = average of the 4 criteria, rounded down to the nearest 0.5 (null until all 4 are set). */
+/** Overall Writing band = average of the 4 criteria, rounded the IELTS way: .25 goes up to .5, .75 up to the next whole band (null until all 4 are set). */
 function withOverall(r: Partial<WritingReview>): Partial<WritingReview> {
   const v = CRITERIA.map(([k]) => r[k] as number | null | undefined);
   if (v.some((x) => x == null)) return { ...r, band: null };
   const avg = (v as number[]).reduce((a, b) => a + b, 0) / 4;
-  return { ...r, band: Math.floor(avg * 2 + 1e-9) / 2 };
+  return { ...r, band: Math.round(avg * 2 + 1e-9) / 2 };
 }
 
 export default function WritingPage() {
@@ -197,7 +197,7 @@ export default function WritingPage() {
                   <div className="overall-box">
                     <span>Overall band</span>
                     <b>{review.band != null && all ? Number(review.band).toFixed(1) : "—"}</b>
-                    <small>{all ? `Average of the 4 criteria: ${avg!.toFixed(2)} → rounded down to the nearest half band` : "Set all 4 criteria — the overall band is their average."}</small>
+                    <small>{all ? `Average of the 4 criteria: ${avg!.toFixed(2)} → rounded to the nearest half band (.25 → .5, .75 → next band)` : "Set all 4 criteria — the overall band is their average."}</small>
                   </div>
                 );
               })()}

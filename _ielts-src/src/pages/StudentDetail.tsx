@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, callAdmin } from "../lib/supabase";
 import { city, myTz, offset } from "../lib/tz";
+import { useLiveDocs } from "../components/LiveWriting";
 import { SECTIONS, type Lesson, type Material, type Profile, type Task, type WritingDoc } from "../lib/types";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
@@ -24,6 +25,7 @@ export default function StudentDetail() {
   const [ma, setMa] = useState<Set<string>>(new Set());
   const [work, setWork] = useState<StudentWork | null>(null);
   const [tab, setTab] = useState<"course" | "table" | "plan" | "access" | "work" | "mock">("course");
+  const live = useLiveDocs(id);
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,12 +73,16 @@ export default function StudentDetail() {
   }
 
   if (!s || !work) return <Spinner />;
-  const docs = work.docs as WritingDoc[];
+  const docs = [...(work.docs as WritingDoc[])].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
+  const liveIds = new Set(live.map((d) => d.id));
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
 
   return (
     <div style={{ maxWidth: 1060 }}>
       <Link to="/students" className="small">← All students</Link>
+      {live.length > 0 && (
+        <Link to={`/writing/${live[0].id}`} className="live-banner"><span className="live-dot" /> {s.full_name?.split(" ")[0] || "The student"} is writing now: <b>{live[0].title}</b> <span className="btn sm fill">Join live</span></Link>
+      )}
       <div className="page-head" style={{ marginTop: 10 }}>
         <div className="row" style={{ gap: 20 }}>
           <Avatar p={s} lg />
@@ -185,7 +191,8 @@ export default function StudentDetail() {
                   {Icon.pen}
                   <span className="grow"><b>{d.task_id ? tasks.find((t) => t.id === d.task_id)?.title ?? d.title : d.title}</b>
                     <span className="muted small">{d.word_count} words · updated {fmtDate(d.updated_at)}</span></span>
-                  <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "submitted" ? "To check" : d.status === "reviewed" ? "Checked" : "Draft"}</span>
+                  {liveIds.has(d.id) ? <span className="pill live"><span className="live-dot" /> Writing now · join</span>
+                    : <span className={`pill ${d.status === "reviewed" ? "ok" : d.status === "submitted" ? "warn" : "ghost"}`}>{d.status === "submitted" ? "To check" : d.status === "reviewed" ? "Checked" : "Draft"}</span>}
                 </Link>
               ))}
             </div>

@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { supabase } from "../lib/supabase";
 import { Avatar, Icon } from "./ui";
 import { endPreview, resetPreview, startPreview } from "../lib/preview";
+import { useLiveDocs } from "./LiveWriting";
 
 export default function Layout() {
   const { profile, isAdmin, signOut } = useAuth();
@@ -11,6 +12,7 @@ export default function Layout() {
   const [toReview, setToReview] = useState(0);
   const loc = useLocation();
   const [busy, setBusy] = useState(false);
+  const live = useLiveDocs(undefined, isAdmin);
   const isPreview = !!profile?.preview_of;
   async function run(f: () => Promise<void>) {
     setBusy(true);
@@ -33,7 +35,7 @@ export default function Layout() {
         <NavLink to="/" className="mark">Julie</NavLink>
         <div className="mark-sub">IELTS Studio</div>
         <nav className="nav">
-          <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}</NavLink>
+          <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Schedule" : "My schedule"}</NavLink>
           <div className="nav-label">{isAdmin ? "Content" : "My work"}</div>

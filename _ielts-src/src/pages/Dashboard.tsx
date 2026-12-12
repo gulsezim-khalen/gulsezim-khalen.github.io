@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import LiveWriting from "../components/LiveWriting";
 import { city, myTz, theirTime } from "../lib/tz";
 import type { ClassSession, Lesson, Profile, Task } from "../lib/types";
 import { loadWork, taskDone, type StudentWork } from "../lib/progress";
@@ -54,6 +55,7 @@ function AdminDash() {
           <Link className="btn fill" to="/lessons">{Icon.plus} Build a lesson</Link>
         </div>
       </div>
+      <LiveWriting />
       <div className="grid g4" style={{ marginBottom: 30 }}>
         <Link to="/students" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.students}</b><span>Students</span></Link>
         <Link to="/lessons" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.lessons}</b><span>Lessons</span></Link>

@@ -268,7 +268,7 @@ export default function LessonView() {
           </details>
         )}
       </div>
-      <LessonNav lessonId={lesson.id} studentId={reviewId} />
+      <LessonNav lessonId={lesson.id} studentId={reviewId} studentName={reviewee?.full_name || reviewee?.username || undefined} />
       {view && <FileViewer m={view} onClose={() => setView(null)} />}
     </div>
   );

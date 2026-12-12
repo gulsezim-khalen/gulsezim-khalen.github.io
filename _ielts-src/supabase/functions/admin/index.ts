@@ -27,8 +27,8 @@ async function callerIsAdmin(req: Request) {
   if (!token) return null;
   const { data } = await admin.auth.getUser(token);
   if (!data?.user) return null;
-  const { data: p } = await admin.from("profiles").select("role").eq("id", data.user.id).single();
-  return p?.role === "admin" ? data.user : null;
+  const { data: p } = await admin.from("profiles").select("role, is_owner, can_preview").eq("id", data.user.id).single();
+  return p?.role === "admin" ? { id: data.user.id, owner: !!p.is_owner, canPreview: !!p.is_owner || !!p.can_preview } : null;
 }
 
 const cleanUsername = (u: string) => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
@@ -66,7 +66,15 @@ Deno.serve(async (req) => {
     const caller = await callerIsAdmin(req);
     if (!caller) return json({ error: "Admins only" }, 403);
 
+    // a non-owner teacher may only manage the students assigned to them
+    const ownsStudent = async (sid: string) => {
+      if (caller.owner) return true;
+      const { data: s } = await admin.from("profiles").select("teacher_id, preview_of").eq("id", sid).maybeSingle();
+      return !!s && (s.teacher_id === caller.id || s.preview_of === caller.id);
+    };
+
     if (action === "preview") {
+      if (!caller.canPreview) return json({ error: "Ask Julie to give you \"View as student\" access" }, 403);
       let { data: pv } = await admin.from("profiles").select("id, email").eq("preview_of", caller.id).maybeSingle();
       if (pv && String(body.reset) === "true") { await admin.auth.admin.deleteUser(pv.id); pv = null; }
       if (!pv) {
@@ -105,13 +113,15 @@ Deno.serve(async (req) => {
       });
       if (error) return json({ error: error.message.includes("already") ? "This username is taken" : error.message }, 400);
       const id = data.user.id;
-      await admin.from("profiles").update({ role: "student", username, full_name: full_name ?? "" }).eq("id", id);
+      const teacher = caller.owner ? (body.teacher_id || caller.id) : caller.id;
+      await admin.from("profiles").update({ role: "student", username, full_name: full_name ?? "", teacher_id: teacher }).eq("id", id);
       // every student gets a personal writing document the moment the account is created
       await admin.from("writing_docs").insert({ student_id: id, task_id: null, title: "My writing notebook" });
       return json({ ok: true, id, username });
     }
 
     if (action === "create_admin") {
+      if (!caller.owner) return json({ error: "Only Julie can add teachers" }, 403);
       const email = (body.email ?? "").trim().toLowerCase();
       const { password, full_name } = body;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Enter a valid email" }, 400);
@@ -128,6 +138,7 @@ Deno.serve(async (req) => {
 
     if (action === "delete_admin") {
       const { admin_id } = body;
+      if (!caller.owner) return json({ error: "Only Julie can remove teachers" }, 403);
       if (admin_id === caller.id) return json({ error: "You can't delete your own account" }, 400);
       const { data: p } = await admin.from("profiles").select("role").eq("id", admin_id).single();
       if (p?.role !== "admin") return json({ error: "Not an admin" }, 400);
@@ -142,6 +153,8 @@ Deno.serve(async (req) => {
       const { student_id, password } = body;
       const { data: p } = await admin.from("profiles").select("role").eq("id", student_id).single();
       if (!p || p.role === "none") return json({ error: "Account not found" }, 400);
+      if (p.role === "admin" ? (student_id !== caller.id && !caller.owner) : !(await ownsStudent(student_id)))
+        return json({ error: "Not your student" }, 403);
       const min = p.role === "admin" ? 8 : 6;
       if (!password || password.length < min) return json({ error: `Password must be at least ${min} characters` }, 400);
       const { error } = await admin.auth.admin.updateUserById(student_id, { password });
@@ -153,6 +166,7 @@ Deno.serve(async (req) => {
       const { student_id } = body;
       const { data: p } = await admin.from("profiles").select("role").eq("id", student_id).single();
       if (p?.role !== "student") return json({ error: "Not a student" }, 400);
+      if (!(await ownsStudent(student_id))) return json({ error: "Not your student" }, 403);
       const { error } = await admin.auth.admin.deleteUser(student_id);
       if (error) return json({ error: error.message }, 400);
       return json({ ok: true });

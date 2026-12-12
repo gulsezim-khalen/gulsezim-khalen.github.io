@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase, callAdmin } from "../lib/supabase";
 import type { Profile } from "../lib/types";
+import { useAuth } from "../auth";
 import { Avatar, Empty, Icon, Modal, Spinner, fmtDate, useToast } from "../components/ui";
 
 export function genPassword() {
@@ -19,9 +20,14 @@ export default function Students() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const nav = useNavigate();
+  const { profile: me } = useAuth();
+  const owner = !!me?.is_owner;
+  const [teachers, setTeachers] = useState<Profile[]>([]);
+  const [tf, setTf] = useState("");
   const toast = useToast();
 
   async function load() {
+    supabase.from("profiles").select("*").eq("role", "admin").order("created_at").then(({ data }) => setTeachers((data ?? []) as Profile[]));
     const [p, la, d] = await Promise.all([
       supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("created_at", { ascending: false }),
       supabase.from("lesson_access").select("student_id"),
@@ -38,7 +44,7 @@ export default function Students() {
   async function create() {
     setBusy(true); setErr(null);
     try {
-      const r = await callAdmin<{ id: string; username: string }>("create_student", f);
+      const r = await callAdmin<{ id: string; username: string }>("create_student", owner ? { ...f, teacher_id: tf || me!.id } : f);
       setCreated({ id: r.id, username: r.username, password: f.password });
       load();
     } catch (e: any) { setErr(e.message); }
@@ -47,6 +53,7 @@ export default function Students() {
   const close = () => { setOpen(false); setCreated(null); setErr(null); setF({ full_name: "", username: "", password: genPassword() }); };
 
   if (!list) return <Spinner />;
+  const tName = (id?: string | null) => { const t = teachers.find((x) => x.id === id); return t ? (t.id === me?.id ? "You" : (t.full_name || t.email || "").split(" ")[0]) : "No teacher"; };
   const shownList = list.filter((s) => !q || `${s.full_name} ${s.username}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div>
@@ -54,7 +61,7 @@ export default function Students() {
         <div>
           <div className="eyebrow">Students</div>
           <h1>Your <em>students</em></h1>
-          <p className="lede">Create logins, choose what each student can see, follow their work.</p>
+          <p className="lede">{owner ? "You see every student. Assign each one to a teacher on the student's page — teachers see only their own students." : "The students assigned to you. Julie assigns students to teachers."}</p>
         </div>
         <button className="btn fill" onClick={() => setOpen(true)}>{Icon.plus} New student</button>
       </div>
@@ -66,6 +73,7 @@ export default function Students() {
               <Avatar p={s} />
               <span className="grow"><b>{s.full_name || s.username}</b><span className="muted small">@{s.username} · since {fmtDate(s.created_at, false)}</span></span>
               {s.current_band && <span className="band sm" title="Latest band">{Number(s.current_band).toFixed(1)}</span>}
+              {owner && teachers.length > 1 && <span className="pill ghost" title="Teacher">{tName(s.teacher_id)}</span>}
               <span className="pill ghost">{counts[s.id]?.lessons ?? 0} lessons open</span>
               {counts[s.id]?.pending ? <span className="pill warn">{counts[s.id].pending} to check</span> : null}
             </Link>
@@ -98,6 +106,10 @@ export default function Students() {
               <label className="f">Password<span className="hint">At least 6 characters</span>
                 <div className="row"><input className="input" style={{ flex: 1 }} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
                   <button className="btn quiet sm" type="button" onClick={() => setF({ ...f, password: genPassword() })}>New</button></div></label>
+              {owner && teachers.length > 1 && <label className="f">Teacher<span className="hint">Only this teacher (and you) will see the student</span>
+                <select className="input" value={tf || me!.id} onChange={(e) => setTf(e.target.value)}>
+                  {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}{t.id === me!.id ? " (you)" : ""}</option>)}
+                </select></label>}
               {err && <div className="err">{err}</div>}
             </div>
           )}

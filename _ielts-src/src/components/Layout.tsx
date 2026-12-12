@@ -49,7 +49,7 @@ export default function Layout() {
             <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>
             <div className="nav-label">Settings</div>
             <NavLink to="/team">{Icon.key} Team</NavLink>
-            <button className="nav-btn" disabled={busy} onClick={() => run(() => startPreview())}>{Icon.user} {busy ? "Opening…" : "View as student"}</button>
+            {(profile?.is_owner || profile?.can_preview) && <button className="nav-btn" disabled={busy} onClick={() => run(() => startPreview())}>{Icon.user} {busy ? "Opening…" : "View as student"}</button>}
           </> : <>
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
             <NavLink to="/vocabulary">{Icon.read} My words</NavLink>

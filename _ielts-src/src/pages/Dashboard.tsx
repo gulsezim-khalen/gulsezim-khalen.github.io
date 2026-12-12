@@ -114,7 +114,9 @@ function StudentDash() {
         supabase.from("tasks").select("*"),
         loadWork(profile.id),
         loadSchedule(profile.id),
-        supabase.from("profiles").select("*").eq("role", "admin").limit(1).maybeSingle(),
+        (profile.teacher_id || profile.preview_of)
+          ? supabase.from("profiles").select("*").eq("id", (profile.teacher_id || profile.preview_of)!).maybeSingle()
+          : supabase.from("profiles").select("*").eq("role", "admin").eq("is_owner", true).limit(1).maybeSingle(),
         supabase.from("writing_reviews").select("band, published_at, doc_id").eq("published", true).order("published_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
       setLessons((l.data ?? []) as Lesson[]); setTasks((t.data ?? []) as Task[]); setWork(w); setSch(s);

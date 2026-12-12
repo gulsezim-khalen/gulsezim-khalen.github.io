@@ -8,6 +8,7 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 import { genPassword } from "./Students";
 import CoursePlan from "../components/CoursePlan";
+import { useAuth } from "../auth";
 import ScheduleTable from "../components/ScheduleTable";
 import MyCourse from "./MyCourse";
 import MockList from "../components/MockList";
@@ -30,6 +31,9 @@ export default function StudentDetail() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
+  const { profile: me } = useAuth();
+  const [teachers, setTeachers] = useState<Profile[]>([]);
+  useEffect(() => { supabase.from("profiles").select("*").eq("role", "admin").order("created_at").then(({ data }) => setTeachers((data ?? []) as Profile[])); }, []);
 
   useEffect(() => {
     (async () => {
@@ -93,6 +97,19 @@ export default function StudentDetail() {
               <span>· Time zone: <b>{s.timezone ? `${city(s.timezone)} (${offset(s.timezone)})` : "not known yet — set when the student first signs in"}</b>{s.timezone && s.timezone !== myTz() ? ` · now ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.timezone })} there` : ""}</span>
               {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
               {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
+            <div className="row small" style={{ marginTop: 6, gap: 8 }}>
+              <span className="muted">Teacher:</span>
+              {me?.is_owner ? (
+                <select className="input sm" style={{ width: "auto" }} value={s.teacher_id ?? ""} onChange={async (e) => {
+                  const v = e.target.value || null;
+                  const { error } = await supabase.from("profiles").update({ teacher_id: v }).eq("id", s.id);
+                  if (error) toast(error.message); else { setS({ ...s, teacher_id: v }); toast(v ? "Teacher assigned" : "No teacher assigned"); }
+                }}>
+                  <option value="">— nobody (only you see this student) —</option>
+                  {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}{t.id === me.id ? " (you)" : ""}</option>)}
+                </select>
+              ) : <b>{teachers.find((t) => t.id === s.teacher_id)?.full_name || "—"}</b>}
+            </div>
           </div>
         </div>
         <div className="row">

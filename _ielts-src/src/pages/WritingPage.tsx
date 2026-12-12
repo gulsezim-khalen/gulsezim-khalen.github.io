@@ -17,6 +17,14 @@ const CRITERIA: [keyof WritingReview, string][] = [
   ["lexical", "Lexical resource"], ["grammar", "Grammatical range & accuracy"],
 ];
 
+/** Overall Writing band = average of the 4 criteria, rounded down to the nearest 0.5 (null until all 4 are set). */
+function withOverall(r: Partial<WritingReview>): Partial<WritingReview> {
+  const v = CRITERIA.map(([k]) => r[k] as number | null | undefined);
+  if (v.some((x) => x == null)) return { ...r, band: null };
+  const avg = (v as number[]).reduce((a, b) => a + b, 0) / 4;
+  return { ...r, band: Math.floor(avg * 2 + 1e-9) / 2 };
+}
+
 export default function WritingPage() {
   const { id } = useParams<{ id: string }>();
   const { profile, isAdmin } = useAuth();
@@ -100,7 +108,7 @@ export default function WritingPage() {
 
   async function saveReview(publish: boolean) {
     if (!api.current) return;
-    if (publish && !review.band) return toast("Choose an overall band first");
+    if (publish && review.band == null) return toast("Set all 4 criteria first — the overall band is their average");
     await api.current.provider.save();
     const row = {
       doc_id: doc!.id, band: review.band ?? null, task_response: review.task_response ?? null, coherence: review.coherence ?? null,
@@ -175,16 +183,24 @@ export default function WritingPage() {
           <aside className="card" style={{ position: "sticky", top: 20 }}>
             <h3 style={{ marginBottom: 14 }}>Band score</h3>
             <div className="stack">
-              <label className="f">Overall band
-                <select className="input" value={review.band ?? ""} onChange={(e) => setReview({ ...review, band: e.target.value ? +e.target.value : null })}>
-                  <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
-                </select></label>
               {CRITERIA.map(([k, label]) => (
                 <label className="f" key={k}><span style={{ fontSize: 10 }}>{label}</span>
-                  <select className="input" value={(review[k] as number) ?? ""} onChange={(e) => setReview({ ...review, [k]: e.target.value ? +e.target.value : null })}>
+                  <select className="input" value={(review[k] as number) ?? ""} onChange={(e) => setReview(withOverall({ ...review, [k]: e.target.value ? +e.target.value : null }))}>
                     <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
                   </select></label>
               ))}
+              {(() => {
+                const vals = CRITERIA.map(([k]) => review[k] as number | null | undefined);
+                const all = vals.every((v) => v != null);
+                const avg = all ? (vals as number[]).reduce((a, b) => a + b, 0) / 4 : null;
+                return (
+                  <div className="overall-box">
+                    <span>Overall band</span>
+                    <b>{review.band != null && all ? Number(review.band).toFixed(1) : "—"}</b>
+                    <small>{all ? `Average of the 4 criteria: ${avg!.toFixed(2)} → rounded down to the nearest half band` : "Set all 4 criteria — the overall band is their average."}</small>
+                  </div>
+                );
+              })()}
               <label className="f">Comment for the student
                 <textarea className="input" style={{ minHeight: 140 }} value={review.feedback ?? ""} onChange={(e) => setReview({ ...review, feedback: e.target.value })} /></label>
               <button className="btn quiet sm" onClick={() => saveReview(false)}>Save draft</button>

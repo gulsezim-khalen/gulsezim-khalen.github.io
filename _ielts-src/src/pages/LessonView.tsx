@@ -36,6 +36,7 @@ export default function LessonView() {
   const [due, setDue] = useState<string | null>(null);
   const [vocab, setVocab] = useState<VocabItem[]>([]);
   const [comments, setComments] = useState<Record<string, string>>({});
+  const [knownN, setKnownN] = useState(0);
 
   async function load() {
     const { data: l } = await supabase.from("lessons").select("*").eq("id", id).maybeSingle();
@@ -52,7 +53,12 @@ export default function LessonView() {
     const ts = (t.data ?? []) as Task[];
     setTasks(ts);
     if (!isAdmin && profile) { const sch = await loadSchedule(profile.id); setSession(sessionForLesson(id!, sch.sessions)); setDue(dueFor(id!, sch)); }
-    if (reviewId) supabase.from("profiles").select("id,full_name,username").eq("id", reviewId).single().then(({ data }) => setReviewee(data as any));
+    if (reviewId) {
+      supabase.from("profiles").select("id,full_name,username").eq("id", reviewId).single().then(({ data }) => setReviewee(data as any));
+      const { data: vi } = await supabase.from("vocab_items").select("id").eq("lesson_id", id);
+      const vids = (vi ?? []).map((x: any) => x.id);
+      if (vids.length) supabase.from("vocab_progress").select("item_id", { count: "exact", head: true }).eq("student_id", reviewId).eq("known", true).in("item_id", vids).then(({ count }) => setKnownN(count ?? 0));
+    }
     if (who && ts.length) {
       const ids = ts.map((x) => x.id);
       const [a, d] = await Promise.all([
@@ -112,34 +118,11 @@ export default function LessonView() {
     return true;
   }
 
+
   if (missing) return <div className="empty"><h3>This lesson isn't open for you yet</h3><p>Your teacher will give you access.</p><Link to="/">Back</Link></div>;
   if (!lesson) return <Spinner />;
-  const allDone = tasks.length > 0 && tasks.every((t) =>
-    t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at);
-
-  return (
-    <div style={{ maxWidth: 940 }}>
-      <LessonNav lessonId={lesson.id} top />
-      {isAdmin && (
-        <div className={`review-bar ${reviewId ? "on" : ""}`}>
-          {reviewId
-            ? <><span>Viewing <b>{reviewee?.full_name || reviewee?.username || "the student"}</b>'s work — read only: answers, scores and mistakes.</span>
-                <Link className="btn sm" to={`/students/${reviewId}`}>← Back to the student</Link></>
-            : <span>Teacher preview — answers are shown. To see a student's answers, open this lesson from the student's page (Course tab).</span>}
-        </div>
-      )}
-      <div className="lesson-hero">
-        <div className="row between">
-          <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
-          {isAdmin ? <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link> : <Deadline date={due} done={allDone} />}
-        </div>
-        <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>
-        {lesson.summary && <p className="lede">{lesson.summary}</p>}
-        {session && <ClassBar session={session} lesson={lesson} />}
-        {tasks.length > 0 && !isAdmin && <p className="muted small" style={{ marginTop: 10 }}>{session ? "Complete all homework before class starts." : due ? "Self-study: finish it before the due date." : "Complete the homework before your next class."}</p>}
-      </div>
-
-      <div className="stack lg">
+  const contentEl = (
+    <>
         {lesson.body && (
           <section className="card plain">
             <div className="step-label"><i>01</i><h3>{["Listening", "Reading"].includes(lesson.section) ? "Explanation & lifehacks" : "Study before class"}</h3></div>
@@ -176,6 +159,49 @@ export default function LessonView() {
           </section>
         )}
 
+    </>
+  );
+  const allDone = tasks.length > 0 && tasks.every((t) =>
+    t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at);
+
+  return (
+    <div style={{ maxWidth: 940 }}>
+      <LessonNav lessonId={lesson.id} top studentId={reviewId} studentName={reviewee?.full_name || reviewee?.username || undefined} />
+      {isAdmin && (
+        <div className={`review-bar ${reviewId ? "on" : ""}`}>
+          {reviewId
+            ? <><span>Viewing <b>{reviewee?.full_name || reviewee?.username || "the student"}</b>'s work — read only: answers, scores and mistakes.</span>
+                </>
+            : <span>Teacher preview — answers are shown. To see a student's answers, open this lesson from the student's page (Course tab).</span>}
+        </div>
+      )}
+      <div className="lesson-hero">
+        <div className="row between">
+          <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
+          {isAdmin ? (!reviewId && <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link>) : <Deadline date={due} done={allDone} />}
+        </div>
+        <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>
+        {lesson.summary && <p className="lede">{lesson.summary}</p>}
+        {session && <ClassBar session={session} lesson={lesson} />}
+        {tasks.length > 0 && !isAdmin && <p className="muted small" style={{ marginTop: 10 }}>{session ? "Complete all homework before class starts." : due ? "Self-study: finish it before the due date." : "Complete the homework before your next class."}</p>}
+      </div>
+
+      <div className="stack lg">
+        {reviewId && (() => {
+          const doneN = tasks.filter((t) => t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at).length;
+          const quiz = tasks.find((t) => t.kind === "quiz"); const vt = tasks.find((t) => t.kind === "vocab");
+          const wt = tasks.find((t) => t.kind === "writing"); const wd = wt ? docs[wt.id] : undefined;
+          return (
+            <div className="review-sum">
+              <div><b>{doneN}/{tasks.length}</b><span>tasks done</span></div>
+              {quiz && <div><b>{answers[quiz.id]?.submitted_at ? `${answers[quiz.id]?.score ?? 0}%` : "—"}</b><span>grammar exercise</span></div>}
+              {vt && <div><b>{answers[vt.id]?.done ? `${answers[vt.id]?.answers?.[0] ?? "✓"}%` : "—"}</b><span>vocabulary test</span></div>}
+              {vocab.length > 0 && <div><b>{knownN}/{vocab.length}</b><span>words marked known</span></div>}
+              {wt && <div><b>{wd ? (wd.status === "reviewed" ? "Checked" : wd.status === "submitted" ? "To check" : `${wd.word_count ?? 0} w`) : "—"}</b><span>writing</span></div>}
+            </div>
+          );
+        })()}
+        {!reviewId && contentEl}
         {tasks.length > 0 && (
           <section>
             <div className="step-label"><i>{vocab.length > 0 ? "04" : "03"}</i><h3>Homework</h3></div>
@@ -235,8 +261,14 @@ export default function LessonView() {
             })}
           </section>
         )}
+        {reviewId && (
+          <details className="card plain review-content">
+            <summary>Lesson content — what the student studies</summary>
+            <div className="stack lg" style={{ marginTop: 16 }}>{contentEl}</div>
+          </details>
+        )}
       </div>
-      <LessonNav lessonId={lesson.id} />
+      <LessonNav lessonId={lesson.id} studentId={reviewId} />
       {view && <FileViewer m={view} onClose={() => setView(null)} />}
     </div>
   );

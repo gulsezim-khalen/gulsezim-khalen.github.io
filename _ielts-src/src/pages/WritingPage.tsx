@@ -140,7 +140,8 @@ export default function WritingPage() {
         </div>
       </div>
       <div className="row">
-        {lesson && <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.book} Lesson</Link>}
+        {isAdmin && <Link className="btn quiet sm" to={`/students/${doc.student_id}`}>← {student?.full_name?.split(" ")[0] || "Student"}</Link>}
+        {lesson && <Link className="btn quiet sm" to={isAdmin ? `/lessons/${lesson.id}?student=${doc.student_id}` : `/lessons/${lesson.id}`}>{Icon.book} Lesson</Link>}
         {!isAdmin && doc.status === "draft" && <button className="btn fill" onClick={submit}>{Icon.check} Submit for checking</button>}
         {isAdmin && doc.status !== "draft" && <button className="btn quiet sm" onClick={reopen}>Return for rewrite</button>}
       </div>

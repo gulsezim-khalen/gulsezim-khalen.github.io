@@ -545,3 +545,9 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:p
 
 .tz-note{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 12px;background:#f8f1fb;border:1px solid #eadcf2;font-size:13px;color:var(--ink-2)}
 .tz-note b{color:var(--plum)}
+
+.review-sum{display:flex;flex-wrap:wrap;gap:10px}
+.review-sum > div{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.review-sum b{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--plum);font-variant-numeric:lining-nums;line-height:1.1}
+.review-sum span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.review-content > summary{cursor:pointer;font-weight:700;color:var(--plum)}

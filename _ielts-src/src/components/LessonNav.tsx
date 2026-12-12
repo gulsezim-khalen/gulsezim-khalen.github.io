@@ -26,11 +26,15 @@ async function lessonOrder(studentId: string | null): Promise<L[]> {
   return rows.map((r) => byId.get(r.id)!);
 }
 
-export default function LessonNav({ lessonId, top }: { lessonId: string; top?: boolean }) {
+export default function LessonNav({ lessonId, top, studentId, studentName }: { lessonId: string; top?: boolean; studentId?: string | null; studentName?: string }) {
   const { profile, isAdmin } = useAuth();
   const [list, setList] = useState<L[] | null>(null);
-  useEffect(() => { if (profile) lessonOrder(isAdmin ? null : profile.id).then(setList); }, [profile?.id, isAdmin]);
-  const back = isAdmin ? { to: "/program", label: "Weekly programme" } : { to: "/course", label: "My course" };
+  // a teacher looking at a student's work moves through that student's lessons and goes back to the student
+  const forStudent = isAdmin && studentId ? studentId : null;
+  useEffect(() => { if (profile) lessonOrder(forStudent ?? (isAdmin ? null : profile.id)).then(setList); }, [profile?.id, isAdmin, forStudent]);
+  const back = forStudent ? { to: `/students/${forStudent}`, label: studentName || "The student" }
+    : isAdmin ? { to: "/program", label: "Weekly programme" } : { to: "/course", label: "My course" };
+  const href = (id: string) => forStudent ? `/lessons/${id}?student=${forStudent}` : `/lessons/${id}`;
   if (top) return <Link to={back.to} className="lesson-back">← {back.label}</Link>;
   if (!list) return null;
   const i = list.findIndex((l) => l.id === lessonId);
@@ -38,9 +42,9 @@ export default function LessonNav({ lessonId, top }: { lessonId: string; top?: b
   const next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
   return (
     <nav className="lesson-nav">
-      {prev ? <Link to={`/lessons/${prev.id}`} className="ln prev"><span>← Previous lesson</span><b>{prev.title}</b></Link> : <span />}
+      {prev ? <Link to={href(prev.id)} className="ln prev"><span>← Previous lesson</span><b>{prev.title}</b></Link> : <span />}
       <Link to={back.to} className="ln mid"><span>Back to</span><b>{back.label}</b></Link>
-      {next ? <Link to={`/lessons/${next.id}`} className="ln next"><span>Next lesson →</span><b>{next.title}</b></Link> : <span />}
+      {next ? <Link to={href(next.id)} className="ln next"><span>Next lesson →</span><b>{next.title}</b></Link> : <span />}
     </nav>
   );
 }

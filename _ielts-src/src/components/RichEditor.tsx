@@ -39,6 +39,17 @@ export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Edi
           onClick={(e) => ((e.currentTarget.nextElementSibling as HTMLInputElement | null)?.click())}>🖼 Picture</button>
         <input type="file" accept="image/*" multiple hidden onChange={(e) => { onImage([...(e.target.files ?? [])]); e.target.value = ""; }} />
         {uploading && <span className="uploading">Uploading…</span>}
+        {editor.isActive("image") && <>
+          <span className="sep" />
+          <span className="uploading">Size:</span>
+          {([["S", 0.3], ["M", 0.5], ["L", 0.75], ["Full", 1]] as const).map(([l, f]) => (
+            <button key={l} type="button" title={`${Math.round(f * 100)}% of the page width`} onMouseDown={(e) => {
+              e.preventDefault();
+              const w = (editor.view.dom as HTMLElement).clientWidth - 110;
+              editor.chain().focus().updateAttributes("image", { width: Math.round(w * f), height: null }).run();
+            }}>{l}</button>
+          ))}
+        </>}
       </>}
       {highlight && <>
         <span className="sep" />

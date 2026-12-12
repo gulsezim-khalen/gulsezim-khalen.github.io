@@ -51,7 +51,7 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
       Highlight.configure({ multicolor: true }),
       Collaboration.configure({ document: ydoc }),
       Placeholder.configure({ placeholder: editable ? "Start writing your answer here…" : "" }),
-      Image.configure({ inline: false }),
+      Image.configure({ inline: false, resize: { enabled: editable, directions: ["top-left", "top-right", "bottom-left", "bottom-right"], minWidth: 80, minHeight: 40, alwaysPreserveAspectRatio: true } }),
     ],
     editorProps: {
       handlePaste: (_v, e) => { const f = [...(e.clipboardData?.files ?? [])]; if (f.some((x) => x.type.startsWith("image/"))) { addImages(f); return true; } return false; },

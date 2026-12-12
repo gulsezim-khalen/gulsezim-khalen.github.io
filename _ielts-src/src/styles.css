@@ -565,3 +565,16 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:p
 .live-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 14px;background:#f5fbf7;border:1px solid #cfe9da;color:#24142f;text-decoration:none;font-size:14px}
 .live-banner .btn{margin-left:auto}
 .count.live-count{background:#eef8f2;color:#2f7a4f;display:inline-flex;align-items:center;gap:5px}
+
+/* resizable pictures in the writing editor */
+.ProseMirror [data-resize-container]{position:relative;display:block;width:fit-content;max-width:100%;margin:14px auto}
+.ProseMirror [data-resize-container] img{margin:0;display:block;max-width:100%;height:auto}
+.ProseMirror [data-resize-handle]{width:12px;height:12px;background:#fff;border:2px solid var(--violet);border-radius:3px;opacity:0;transition:opacity .15s;z-index:2}
+.ProseMirror [data-resize-container]:hover [data-resize-handle],.ProseMirror .ProseMirror-selectednode [data-resize-handle],.ProseMirror [data-resize-state="true"] [data-resize-handle]{opacity:1}
+.ProseMirror [data-resize-handle="top-left"],.ProseMirror [data-resize-handle="bottom-right"]{cursor:nwse-resize}
+.ProseMirror [data-resize-handle="top-right"],.ProseMirror [data-resize-handle="bottom-left"]{cursor:nesw-resize}
+.ProseMirror [data-resize-handle="top-left"]{transform:translate(-50%,-50%)}
+.ProseMirror [data-resize-handle="top-right"]{transform:translate(50%,-50%)}
+.ProseMirror [data-resize-handle="bottom-left"]{transform:translate(-50%,50%)}
+.ProseMirror [data-resize-handle="bottom-right"]{transform:translate(50%,50%)}
+.static img[width]{height:auto}

@@ -62,6 +62,24 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
 
   useEffect(() => { editor?.setEditable(editable); edRef.current = editor; }, [editable, editor]);
 
+  // keep each picture's on-screen size in step with its saved width (after S/M/L/Full, a drag, or a teammate's change)
+  useEffect(() => {
+    if (!editor) return;
+    const sync = () => {
+      editor.state.doc.descendants((n, pos) => {
+        if (n.type.name !== "image") return;
+        const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
+        const img = dom?.tagName === "IMG" ? (dom as HTMLImageElement) : dom?.querySelector?.("img");
+        if (!img) return;
+        const w = n.attrs.width ? `${n.attrs.width}px` : "";
+        if (img.style.width !== w) { img.style.width = w; img.style.height = "auto"; }
+      });
+    };
+    sync();
+    editor.on("transaction", sync);
+    return () => { editor.off("transaction", sync); };
+  }, [editor]);
+
   useEffect(() => {
     if (!editor) return;
     const color = COLORS[me.name.length % COLORS.length];

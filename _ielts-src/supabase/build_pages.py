@@ -279,7 +279,7 @@ def render_block(b):
                     if cur: inner+="<ul>"+"".join(f"<li>{E(x)}</li>" for x in cur)+"</ul>"; cur=[]
                     inner+=f'<span class="tag">{E(it[1:])}</span>'
                 else: cur.append(it)
-            if cur: inner+="<ul>"+"".join(f"<li>{E(x)}</li>" for x in cur)+"</ul>"
+            if cur: inner+=('<ul style="columns:2;column-gap:18px">' if len(cur)>9 else "<ul>")+"".join(f"<li>{E(x)}</li>" for x in cur)+"</ul>"
             out=out[:out.rfind('<div class="card">')]+f'<div class="card"><h4>{E(title)}</h4>{inner}</div>'
         return out+"</div>"
     if k=="box": return f'<div class="box">{"<b class=h>"+E(b[1])+"</b>" if b[1] else ""}{b[2]}</div>'

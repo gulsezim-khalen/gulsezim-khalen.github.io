@@ -18,7 +18,7 @@ def mock(p1a, p1b, card, says, explain, p3):
 LESSONS = {}
 
 # ---------- Lesson 2 · Week 3 · Home & Accommodation
-LESSONS["home"] = dict(n=2, week=3, title="Home &amp; <em>Accommodation</em>", name="Home & Accommodation",
+LESSONS["home"] = dict(n=2, week=2, title="Home &amp; <em>Accommodation</em>", name="Home & Accommodation",
  lede="Talk about where you live, describe homes in detail and discuss housing problems — with clear word stress.", slides=[
  plan("word stress"),
  dict(eyebrow="Warm-up", title="My dream home in 60 seconds", blocks=[
@@ -56,7 +56,7 @@ LESSONS["home"] = dict(n=2, week=3, title="Home &amp; <em>Accommodation</em>", n
 ]);
 
 # ---------- Lesson 3 · Week 4 · Education & Work
-LESSONS["education"] = dict(n=3, week=4, title="Education &amp; <em>Work</em>", name="Education & Work",
+LESSONS["education"] = dict(n=3, week=3, title="Education &amp; <em>Work</em>", name="Education & Work",
  lede="Speak about your studies, your job and your future career — and make your key ideas stand out with sentence stress.", slides=[
  plan("sentence stress"),
  dict(eyebrow="Warm-up", title="Find someone who…", blocks=[
@@ -92,8 +92,47 @@ LESSONS["education"] = dict(n=3, week=4, title="Education &amp; <em>Work</em>", 
        ["What qualities make a good teacher today?","Is it better to learn online or in a classroom?","Should schools teach practical life skills such as managing money?","What kinds of jobs will be popular in the future?","Is a high salary the most important thing when choosing a job?"]),
 ]);
 
-# ---------- Lesson 4 · Week 5 · Travel & Tourism
-LESSONS["travel"] = dict(n=4, week=5, title="Travel &amp; <em>Tourism</em>", name="Travel & Tourism",
+
+# ---------- Lesson 4 · Week 4 · People & Personality
+LESSONS["people"] = dict(n=4, week=4, title="People &amp; <em>Personality</em>", name="People & Personality",
+ lede="Describe people's character, talk about friends and relationships, and pronounce phrasal verbs naturally.", slides=[
+ plan("stress in phrasal verbs"),
+ dict(eyebrow="Warm-up", title="Three words about me", blocks=[
+   ("steps",["Write three adjectives that describe you.","Your partner guesses which one is the most true.","Explain each word with a short example: <i>I'm quite stubborn — once I decide something, I never change my mind.</i>"]),
+   ("p","<span class='small'>Then: which adjective would your best friend use to describe you?</span>")]),
+ dict(eyebrow="Vocabulary review", title="Opposites race", blocks=[
+   ("p","Say the opposite as fast as you can, then use one pair in a sentence about someone you know."),
+   ("steps",["outgoing ↔ …","reliable ↔ …","generous ↔ …","mature ↔ …","open-minded ↔ …","blunt ↔ …"]),
+   ("box","Answers","<p style='margin:0'>shy / reserved · unreliable · stingy · immature · narrow-minded · tactful</p>")]),
+ dict(eyebrow="Vocabulary list", title="Personality adjectives", blocks=[("cards",[
+   ("Positive",["outgoing","good fun","open-minded","reliable","easy-going","well-behaved","flexible","humble / modest","cheerful","self-assured","ambitious","empathetic","generous","mature","respectful","tactful / polite","calm / relaxed","assertive","charming","sensible","well-liked"]),
+   ("Negative",["boring / dull","narrow-minded","unreliable","spoilt","stubborn","arrogant","moody","insecure","unambitious","cold","stingy","immature","oversensitive","nosy","blunt","egotistical","gullible","cynical"]),
+   ("It depends",["shy","reserved","competitive","thick-skinned","anxious","eccentric","indecisive","clumsy","apprehensive","self-conscious"])])]),
+ dict(eyebrow="Vocabulary list", title="Relationships: phrasal verbs", blocks=[("cards",[
+   ("Good relationships",["hit it off","get on (with)","look up to","take after","grow up together","be in touch","get together (with)"]),
+   ("Problems",["fall out (with)","make up (with)","grow apart"])]),
+   ("box","Example","<p style='margin:0'>My best friend and I <b>hit it off</b> on the first day of school. We sometimes <b>fall out</b>, but we always <b>make up</b> quickly.</p>")]),
+ dict(eyebrow="Pronunciation", title="Stress in phrasal verbs", blocks=[
+   ("p","In phrasal verbs we usually stress the <b>particle</b> (the small word), not the verb. If you stress only the verb, it can sound like a different meaning."),
+   ("box","Listen and repeat","<ul style='margin-bottom:0'><li>We fell <b>OUT</b> last year, but we made <b>UP</b>.</li><li>I really look <b>UP</b> to my grandfather.</li><li>We hit it <b>OFF</b> straight away.</li><li>I get <b>ON</b> with everyone in my family.</li></ul>"),
+   ("p","With two particles, stress the first: <i>I look <b>UP</b> to him · I get <b>ON</b> with her.</i>")]),
+ dict(eyebrow="Pronunciation practice", title="Adjective word stress", blocks=[
+   ("p","Long adjectives are easy to mispronounce. Mark the stress, then check:"),
+   ("steps",["ambitious · generous · empathetic · eccentric · reliable","sensible · cynical · egotistical · apprehensive · indecisive"]),
+   ("box","Answers","<p style='margin:0'>am-BI-tious · GE-ne-rous · em-pa-THE-tic · ec-CEN-tric · re-LI-able · SEN-si-ble · CY-ni-cal · e-go-TIS-ti-cal · ap-pre-HEN-sive · in-de-CI-sive</p>")]),
+ dict(eyebrow="IELTS Speaking Part 2", title="Describing a person: show, don't just tell", blocks=[
+   ("p","Don't give a list of adjectives — give each adjective an <b>example</b> from real life."),
+   ("flow",[("Adjective","She's really generous"),("Example","she always pays for coffee"),("Effect","which makes everyone feel welcome")]),
+   ("p","Useful: <i>What I admire most about him is… · She's the kind of person who… · He's always been…</i>")]),
+ *mock(("Friends",["Do you have a lot of friends?","How did you meet your best friend?","What do you usually do with your friends?","Is it easy to make new friends as an adult?"]),
+       ("Personality",["How would you describe your personality?","Are you more similar to your mother or your father?","Do you prefer spending time alone or with other people?","Has your personality changed since you were a child?"]),
+       "Describe a person you admire",
+       ["who this person is","how you know him or her","what this person is like"],"explain why you admire him or her.",
+       ["What personality qualities are important for a leader?","Is personality something we are born with, or does it develop over time?","Why do some friendships last a lifetime while others end?","Do people judge others too quickly by their appearance?","Is it better to have many friends or a few close ones?"]),
+]);
+
+# ---------- Lesson 5 · Week 5 · Travel & Tourism
+LESSONS["travel"] = dict(n=5, week=5, title="Travel &amp; <em>Tourism</em>", name="Travel & Tourism",
  lede="Tell travel stories, describe places vividly and discuss the impact of tourism — with natural rising and falling intonation.", slides=[
  plan("intonation in questions and lists"),
  dict(eyebrow="Warm-up", title="Where in the world?", blocks=[
@@ -132,7 +171,7 @@ LESSONS["travel"] = dict(n=4, week=5, title="Travel &amp; <em>Tourism</em>", nam
 ]);
 
 # ---------- Lesson 5 · Week 6 · Money & Shopping
-LESSONS["money"] = dict(n=5, week=6, title="Money &amp; <em>Shopping</em>", name="Money & Shopping",
+LESSONS["money"] = dict(n=6, week=6, title="Money &amp; <em>Shopping</em>", name="Money & Shopping",
  lede="Discuss spending, saving and shopping habits — and speak more clearly by grouping words into chunks.", slides=[
  plan("chunking and pausing"),
  dict(eyebrow="Warm-up", title="Spend or save?", blocks=[
@@ -170,7 +209,7 @@ LESSONS["money"] = dict(n=5, week=6, title="Money &amp; <em>Shopping</em>", name
 ]);
 
 # ---------- Lesson 6 · Week 7 · Crime & Punishment
-LESSONS["crime"] = dict(n=6, week=7, title="Crime &amp; <em>Punishment</em>", name="Crime & Punishment",
+LESSONS["crime"] = dict(n=7, week=7, title="Crime &amp; <em>Punishment</em>", name="Crime & Punishment",
  lede="Discuss rules, laws, crime and punishment — and sound polite and balanced with fall-rise intonation.", slides=[
  plan("intonation for opinions and balanced answers"),
  dict(eyebrow="Warm-up", title="Is it a crime?", blocks=[
@@ -204,7 +243,7 @@ LESSONS["crime"] = dict(n=6, week=7, title="Crime &amp; <em>Punishment</em>", na
 ]);
 
 # ---------- Lesson 7 · Week 8 · The Environment
-LESSONS["environment"] = dict(n=7, week=8, title="The <em>Environment</em>", name="The Environment",
+LESSONS["environment"] = dict(n=8, week=8, title="The <em>Environment</em>", name="The Environment",
  lede="Talk about nature, environmental problems and solutions — and sound smoother with connected speech.", slides=[
  plan("connected speech (linking words)"),
  dict(eyebrow="Warm-up", title="Green or not?", blocks=[
@@ -238,7 +277,7 @@ LESSONS["environment"] = dict(n=7, week=8, title="The <em>Environment</em>", nam
 ]);
 
 # ---------- Lesson 8 · Week 9 · Hobbies, Sports & Health
-LESSONS["hobbies"] = dict(n=8, week=9, title="Hobbies, Sports &amp; <em>Health</em>", name="Hobbies, Sports & Health",
+LESSONS["hobbies"] = dict(n=9, week=9, title="Hobbies, Sports &amp; <em>Health</em>", name="Hobbies, Sports & Health",
  lede="Speak about free time, sport and a healthy lifestyle — and keep talking smoothly with discourse markers.", slides=[
  plan("rhythm and fluency with linking phrases"),
  dict(eyebrow="Warm-up", title="Guess my hobby", blocks=[
@@ -270,7 +309,7 @@ LESSONS["hobbies"] = dict(n=8, week=9, title="Hobbies, Sports &amp; <em>Health</
 ]);
 
 # ---------- Lesson 9 · Week 10 · Technology & Social Media
-LESSONS["technology"] = dict(n=9, week=10, title="Technology &amp; <em>Social Media</em>", name="Technology & Social Media",
+LESSONS["technology"] = dict(n=10, week=10, title="Technology &amp; <em>Social Media</em>", name="Technology & Social Media",
  lede="Discuss phones, the internet, AI and social media — and use contrastive stress to compare ideas clearly.", slides=[
  plan("contrastive stress"),
  dict(eyebrow="Warm-up", title="Screen time confession", blocks=[
@@ -303,7 +342,7 @@ LESSONS["technology"] = dict(n=9, week=10, title="Technology &amp; <em>Social Me
 ]);
 
 # ---------- Lesson 10 · Week 11 · Childhood & Family
-LESSONS["childhood"] = dict(n=10, week=11, title="Childhood &amp; <em>Family</em>", name="Childhood & Family",
+LESSONS["childhood"] = dict(n=11, week=11, title="Childhood &amp; <em>Family</em>", name="Childhood & Family",
  lede="Share childhood memories, talk about family and discuss parenting — and tell stories with expressive intonation.", slides=[
  plan("intonation in storytelling and -ed endings"),
  dict(eyebrow="Warm-up", title="Childhood photo", blocks=[
@@ -338,7 +377,7 @@ LESSONS["childhood"] = dict(n=10, week=11, title="Childhood &amp; <em>Family</em
 ]);
 
 # ---------- Lesson 11 · Week 12 · Food, Restaurants & Buildings
-LESSONS["food"] = dict(n=11, week=12, title="Food, Restaurants &amp; <em>Buildings</em>", name="Food, Restaurants & Buildings",
+LESSONS["food"] = dict(n=12, week=12, title="Food, Restaurants &amp; <em>Buildings</em>", name="Food, Restaurants & Buildings",
  lede="Talk about food, eating out and buildings — and sound natural with weak forms. Ends with a full mock test.", slides=[
  plan("weak forms and rhythm"),
  dict(eyebrow="Warm-up", title="Food in 3 words", blocks=[

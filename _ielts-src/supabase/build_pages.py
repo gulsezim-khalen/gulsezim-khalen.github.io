@@ -389,4 +389,8 @@ for key, d in ESSAYS.items():
 (OUT / "hometown.html").write_text(slides_page("Lesson 1 · <em>Hometown</em>", "Week 1 · Speaking", ["Speaking", "Vocabulary", "Mock test"], "Review and practise topic vocabulary about cities and hometowns, then take a mock IELTS Speaking test (Parts 1–3).", HOMETOWN))
 (OUT / "intro_wt2.html").write_text(slides_page("Introduction to <em>Writing Task 2</em>", "Week 1 · Writing", ["40 minutes", "250+ words", "5 essay types"], "The basics of IELTS Writing Task 2: the five essay types, the four-paragraph structure, a Band 7+ sample essay and how to use your 40 minutes.", INTRO_WT2))
 (OUT / "listening.html").write_text(listening_page()); meta["listening"] = "IELTS Listening Strategies"
+from speaking_lessons import LESSONS
+for key, L in LESSONS.items():
+    (OUT / f"speaking_{key}.html").write_text(slides_page(f"Lesson {L['n']} · {L['title']}", f"Week {L['week']} · Speaking", ["Speaking", "Vocabulary", "Pronunciation", "Mock test"], L["lede"], L["slides"]))
+    meta[f"speaking_{key}"] = f"Lesson {L['n']} · {L['name']}"
 print(json.dumps(meta, indent=1))

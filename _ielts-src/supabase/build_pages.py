@@ -38,7 +38,7 @@ details{border:1px dashed #cdb6dc;padding:12px 16px;margin-top:12px;background:#
 summary{cursor:pointer;font-weight:700;color:var(--plum)}
 details[open] summary{margin-bottom:12px}
 .task{background:linear-gradient(135deg,#2e1248,#5b2384 60%,#9b2f97);color:#fff;border:0}
-.task h2{color:#fff}.task .q{color:#fff;border-color:#f2a6d3}.task p{color:#f3e7f8}
+.task h2{color:#fff}.task .tip{color:#f3e7f8;border-color:rgba(255,255,255,.16)}.task .tip b{color:#fff}.task .tip .k{color:#f2a6d3}.task .q{color:#fff;border-color:#f2a6d3}.task p{color:#f3e7f8}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card{border:1px solid var(--line);padding:14px 16px;background:var(--paper)}
 .card b{display:block;margin-bottom:4px}
@@ -214,8 +214,38 @@ def reading_page():
     return page("IELTS Reading <em>Strategies</em>", "IELTS Reading", ["60 minutes", "40 questions", "3 passages"],
                 "Everything you need before your first Cambridge practice test: timing, skimming and scanning, and a lifehack for every question type.", "".join(body))
 
+LISTEN = [
+ ("The basics — what to expect", [("Time", "About 30 minutes of audio. You hear each recording ONLY ONCE."), ("Questions", "40 questions in 4 parts, 10 questions in each part."), ("The 4 parts", "Part 1 — a conversation about everyday life. Part 2 — one speaker about everyday life. Part 3 — a conversation in an academic setting. Part 4 — an academic lecture."), ("Transfer time", "Paper test: 10 extra minutes to copy your answers to the answer sheet. Computer test: 2 minutes to check your answers.")]),
+ ("Completion tasks (filling gaps) — strategy ✍️", [("1", "Read the instructions carefully (word limit)."), ("2", "Understand the task, look through all the questions."), ("3", "While looking through the questions, underline key words and think of their meanings."), ("4", "While looking through the text, predict the type of information which is needed (word type — nouns, adjectives, numbers etc.).")]),
+ ("Completion tasks — tips 💡", [("1", "Look at two questions at once while listening."), ("2", "While listening, look only at the underlined key words. Do not read everything."), ("3", "Stay focused."), ("4", "Answers always come in order."), ("5", "Titles are useful for understanding the topic of the speech."), ("6", "Write the answer in the same way as in the audio.")]),
+ ("Multiple choice tasks 🎯", [("1", "LOOK THROUGH all questions and options."), ("2", "While looking through, underline KEYWORDS in questions and options that possibly contain the meaning of the sentence and think of their translations. Also try to think of possible paraphrases and synonyms."), ("3", "Understand the difference between options."), ("4", "Then move back to the first question and try to keep in mind the question (the meaning of the question) and the options (try to remember the options by keywords). At the same time, keep an eye on the next question."), ("5", "If you hear an answer, put a tick, but listen to the end of the fragment."), ("6", "Almost everything is paraphrased."), ("7", "Technical and academic vocabulary are not usually paraphrased.")]),
+ ("Map labelling tasks 🗺️ — before you listen", [("1", "Read the instructions carefully — this is so you know what you need to do and the maximum number of words and / or numbers you can use (for example, no more than two words)."), ("2", "Know the vocabulary of location — you need to know words commonly used to describe where things are located."), ("3", "Identify where the numbers start and finish. The numbers will follow the order of the listening."), ("4", "Understand the context — listen carefully at the beginning, as the speaker will give you the context (where you are, for example), which will help you follow the talk. Also, look over the map: this will help you identify exactly what you are labelling. Note the things that are already labelled to get a feel for where things are.")]),
+ ("Map labelling tasks 🧭 — while you listen", [("5", "Pay particular attention to things close by — for example, if number 15 is by the ‘station’, it is quite likely (though not definite) that the station will be mentioned just before number 15."), ("6", "Pay attention to any other clues in the map — for example, a compass icon in the corner shows where North, South, East and West are. This means these words are likely to be used to direct you. Listen carefully at the beginning of the audio to see where the description starts."), ("7", "Look at two questions at once — always do this in the listening test. If you hear the answer to question 16, you know you missed 15. Forget about it and move on. If you only look at 15, you could miss both and get lost.")]),
+ ("Summary 📌", [("Three task types", "Completion, Multiple Choice and Map Labelling all require strong focus, prediction skills and the ability to understand paraphrased information."), ("What each one tests", "Completion — filling gaps with accurate words. Multiple Choice — finding the correct answer among similar options. Map Labelling — understanding directions and locations with the help of visual clues."), ("The key to success", "Careful reading, attention to keywords and staying focused during the audio.")]),
+]
+
+def listening_page():
+    body = []
+    for i, (title, items) in enumerate(LISTEN, 1):
+        body.append(f'<section><h2><span class="n">{i:02d}</span>{html.escape(title)}</h2>' + "".join(
+            f'<div class="tip"><span class="k">{html.escape(k) if k.isdigit() else "·"}</span><div>{"" if k.isdigit() else "<b>"+html.escape(k)+"</b><br>"}{html.escape(v)}</div></div>' for k, v in items) + "</section>")
+    n = len(LISTEN) + 1
+    body.append(f"""<section class="task"><h2><span class="n">{n:02d}</span>Now practise on Engnovate 🎧</h2>
+<p class="q">Do one full Cambridge Listening test every week — and use the strategies from this guide.</p>
+<div class="tip"><span class="k">1</span><div>Open <b>engnovate.com</b> → <b>IELTS Listening Tests</b> → choose a <b>Cambridge IELTS Academic</b> test (for example Cambridge IELTS 20 Academic Listening Test 1).</div></div>
+<div class="tip"><span class="k">2</span><div>Do the whole test in one go, like the real exam: all 4 parts, play the audio only once and don't pause it.</div></div>
+<div class="tip"><span class="k">3</span><div>Before each part, use the time to underline key words and predict the answers — exactly as in this guide.</div></div>
+<div class="tip"><span class="k">4</span><div>Check your answers and count how many are correct out of 40 (your raw score).</div></div>
+<div class="tip"><span class="k">5</span><div>Back on our platform, open <b>My course</b> → this week → <b>Cambridge practice</b> and enter your score. The platform turns it into a band and your teacher sees your result.</div></div>
+<div class="tip"><span class="k">6</span><div>Look at every mistake: read the transcript, find the place where the answer was, and write new words into <b>My words</b>.</div></div>
+<p style="margin-top:18px"><a href="https://engnovate.com/ielts-listening-tests/" target="_blank" rel="noopener" style="display:inline-block;background:#fff;color:#5b2384;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;padding:12px 18px;text-decoration:none">Open Engnovate Listening tests ↗</a></p>
+</section>""")
+    return page("IELTS Listening <em>Strategies</em>", "IELTS Listening", ["30 minutes", "40 questions", "4 parts"],
+                "Learning objective: understand the structure of IELTS Listening and use a strategy for every task type — completion, multiple choice and map labelling.", "".join(body))
+
 meta = {}
 for key, d in ESSAYS.items():
     (OUT / f"{key}.html").write_text(essay_page(key, d)); meta[key] = re.sub("<[^>]+>", "", d["title"]).replace("&amp;", "&")
 (OUT / "reading.html").write_text(reading_page()); meta["reading"] = "IELTS Reading Strategies"
+(OUT / "listening.html").write_text(listening_page()); meta["listening"] = "IELTS Listening Strategies"
 print(json.dumps(meta, indent=1))

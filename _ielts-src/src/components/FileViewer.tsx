@@ -49,7 +49,7 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
   let body = <div className="center" style={{ minHeight: 0, flex: 1 }}><div className="spin" /></div>;
   if (err) body = <div className="center" style={{ flex: 1, color: "#fff" }}>{err}</div>;
   else if (url) {
-    if (m.kind === "page") body = <iframe ref={frame} className="viewer-frame book" title={m.name} onLoad={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.focus()} srcDoc={withHighlighter(m.html ?? "")} sandbox="allow-scripts allow-popups" />;
+    if (m.kind === "page") body = <iframe ref={frame} className="viewer-frame book" title={m.name} onLoad={(e) => (e.currentTarget as HTMLIFrameElement).contentWindow?.focus()} srcDoc={withHighlighter(m.html ?? "")} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />;
     else if (m.kind === "image") body = <img className="viewer-img" src={url} alt={m.name} />;
     else if (m.kind === "pdf") body = <iframe className="viewer-frame" src={url} title={m.name} />;
     else if (["pptx", "xlsx", "docx"].includes(m.kind))

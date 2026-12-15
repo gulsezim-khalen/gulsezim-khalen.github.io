@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Lesson } from "../lib/types";
 
-const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
+const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening", "Practice"];
 type L = Pick<Lesson, "id" | "title" | "section" | "position">;
 
 /** The lessons in the order they are done: a student's own weeks, or the weekly programme for the teacher. */

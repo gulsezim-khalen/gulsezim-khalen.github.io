@@ -13,7 +13,7 @@ import Radar from "../components/Radar";
 import FileViewer from "../components/FileViewer";
 import { Deadline, Empty, FileIcon, Icon, Spinner, sectionIcon } from "../components/ui";
 
-const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening"];
+const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening", "Practice"];
 
 /** The student's course, week by week (also used by the teacher on a student's page). */
 export default function MyCourse({ student: forStudent }: { student?: Profile }) {

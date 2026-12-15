@@ -1,5 +1,5 @@
 export type Role = "admin" | "student" | "none";
-export const SECTIONS = ["Vocabulary", "Grammar", "Writing", "Speaking", "Listening", "Reading"] as const;
+export const SECTIONS = ["Vocabulary", "Grammar", "Writing", "Speaking", "Listening", "Reading", "Practice"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export interface Profile {

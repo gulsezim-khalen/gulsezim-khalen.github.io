@@ -586,3 +586,6 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:p
 
 /* teacher assignment */
 select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:auto}
+
+.pill.Practice{background:#fdeef3;color:#a8325f}
+.viewer-dl{position:absolute;right:16px;bottom:64px;z-index:5}

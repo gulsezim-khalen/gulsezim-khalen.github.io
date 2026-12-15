@@ -24,8 +24,8 @@ export async function callAdmin<T = any>(action: string, payload: Record<string,
   return json as T;
 }
 
-export async function signedUrl(path: string, seconds = 3600) {
-  const { data, error } = await supabase.storage.from("materials").createSignedUrl(path, seconds);
+export async function signedUrl(path: string, seconds = 3600, download?: string) {
+  const { data, error } = await supabase.storage.from("materials").createSignedUrl(path, seconds, download ? { download } : undefined);
   if (error) throw error;
   return data.signedUrl;
 }

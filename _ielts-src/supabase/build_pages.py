@@ -69,6 +69,23 @@ body.book .wrap{max-width:none;padding:0;height:100%;display:flex;flex-direction
 @media (max-width:600px){.bar button{padding:9px 11px;letter-spacing:.06em}.dots{display:none}}
 @media print{body.book{overflow:visible}.stage{overflow:visible}.page{position:static;transform:none!important;opacity:1!important;page-break-after:always}.bar{display:none}}
 
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:6px 0 10px}
+.cols .card h4{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;color:var(--plum);margin:0 0 8px;line-height:1.2}
+.cols .card ul{margin:0 0 4px 1.1em}.cols .card li::marker{color:var(--orchid)}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--magenta);border:1px solid #e9b3da;border-radius:999px;padding:2px 10px;margin:4px 0 2px}
+.steps{list-style:none;margin:4px 0 12px;padding:0;counter-reset:st}
+.steps li{counter-increment:st;display:flex;gap:14px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(st);flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7c3aa6,#b2328f);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.box{background:var(--paper2);border:1px solid #ead9f1;padding:14px 18px;margin:8px 0 12px}
+.box b.h{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;color:var(--plum);display:block;margin-bottom:4px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0 12px}
+.flow .card{flex:1;min-width:150px}.flow .card b{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;color:var(--plum);font-weight:600}
+.flow .arr{align-self:center;color:var(--orchid);font-size:20px}
+.essaybox{font-family:Georgia,'Times New Roman',serif;font-size:16.5px;line-height:1.85;background:#fff;border-left:3px solid var(--orchid);padding:10px 16px;margin:8px 0 12px}
+.btnlink{display:inline-block;background:var(--plum);color:#fff!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;padding:11px 16px;text-decoration:none;margin:4px 0}
+.small{font-size:13px;color:var(--muted)}
+
 @media (max-width:700px){.grid{grid-template-columns:1fr}section{padding:20px}}
 """
 
@@ -243,9 +260,133 @@ def listening_page():
     return page("IELTS Listening <em>Strategies</em>", "IELTS Listening", ["30 minutes", "40 questions", "4 parts"],
                 "Learning objective: understand the structure of IELTS Listening and use a strategy for every task type — completion, multiple choice and map labelling.", "".join(body))
 
+def E(t): return html.escape(t)
+def render_block(b):
+    k=b[0]
+    if k=="p": return f"<p>{b[1]}</p>"
+    if k=="steps": return '<ol class="steps">'+"".join(f"<li><span>{x}</span></li>" for x in b[1])+"</ol>"
+    if k=="list": return "<ul>"+"".join(f"<li>{x}</li>" for x in b[1])+"</ul>"
+    if k=="cards":
+        out='<div class="cols">'
+        for title, items in b[1]:
+            out+=f'<div class="card"><h4>{E(title)}</h4>'
+            for it in items:
+                out+= f'<span class="tag">{E(it[1:])}</span>' if it.startswith("#") else ""
+            out=out  # tags handled inline below
+            cur=[]; inner=""
+            for it in items:
+                if it.startswith("#"):
+                    if cur: inner+="<ul>"+"".join(f"<li>{E(x)}</li>" for x in cur)+"</ul>"; cur=[]
+                    inner+=f'<span class="tag">{E(it[1:])}</span>'
+                else: cur.append(it)
+            if cur: inner+="<ul>"+"".join(f"<li>{E(x)}</li>" for x in cur)+"</ul>"
+            out=out[:out.rfind('<div class="card">')]+f'<div class="card"><h4>{E(title)}</h4>{inner}</div>'
+        return out+"</div>"
+    if k=="box": return f'<div class="box">{"<b class=h>"+E(b[1])+"</b>" if b[1] else ""}{b[2]}</div>'
+    if k=="flow": return '<div class="flow">'+'<span class="arr">→</span>'.join(f'<div class="card"><b>{E(t)}</b><br>{E(d)}</div>' for t,d in b[1])+"</div>"
+    if k=="q": return f'<p class="q">{b[1]}</p>'
+    if k=="essay": return f'<div class="essaybox">{E(b[1])}</div>'
+    if k=="link": return f'<p><a class="btnlink" href="{E(b[2])}" target="_blank" rel="noopener">{E(b[1])} ↗</a></p>'
+    raise ValueError(k)
+
+def slides_page(title_html, eyebrow, meta, lede, slides):
+    body=[]
+    for i,sl in enumerate(slides,1):
+        eb=f'<div class="eyebrow" style="margin-bottom:6px">{E(sl["eyebrow"])}</div>' if sl.get("eyebrow") else ""
+        body.append(f'<section{" class=task" if sl.get("dark") else ""}>{eb}<h2><span class="n">{i:02d}</span>{E(sl["title"])}</h2>'+"".join(render_block(b) for b in sl["blocks"])+"</section>")
+    return page(title_html, eyebrow, meta, lede, "".join(body))
+
+HOMETOWN = [
+ dict(eyebrow="Lesson plan", title="Today you will", blocks=[("steps",["Review and practise using topic-specific vocabulary","Take a mock IELTS Speaking test"])]),
+ dict(eyebrow="Warm-up", title="Two truths and a lie", blocks=[
+   ("steps",["Think of 3 statements about your hometown.","Make 2 of them TRUE and 1 of them a LIE.","Read your statements to us.","We guess which one is the lie!","Then, switch roles. It’s your turn to guess!"]),
+   ("box","Example","<p style='margin:0 0 4px'>My hometown…</p><ul><li>has a beautiful river that runs through the city.</li><li>is famous for its delicious apples.</li><li>is located near the ocean.</li></ul>"),
+   ("p","<span class='small'>Be creative, be honest, and most importantly, have fun!</span>")]),
+ dict(eyebrow="Vocabulary review", title="Hot seat: let’s review the vocabulary!", blocks=[("steps",["Choose a word or phrase from the vocabulary list.","Explain it in your own words, but don’t say the word itself!","I’ll try to guess the word based on your explanation. Correct guess: one point!","Then we’ll switch roles."])]),
+ dict(eyebrow="Vocabulary list", title="Living in a city: advantages", blocks=[("cards",[
+   ("Daily convenience",["facilities","amenities","long opening hours","within walking distance","exceptional customer service","better access to healthcare"]),
+   ("Education & career opportunities",["employment opportunities","broader career prospects","education","social interaction"]),
+   ("Why people move to cities",["perceived better quality of life","more advanced infrastructure"])])]),
+ dict(eyebrow="Vocabulary list", title="Urban problems", blocks=[("cards",[
+   ("Population & housing",["overpopulation","overcrowding","housing shortages","high living costs"]),
+   ("Traffic & transport",["congested roads","crowded streets","traffic congestion","poor public transportation systems"]),
+   ("Planning issues",["poor urban planning","urban planning"]),
+   ("Environmental & social problems",["pollution","environmental degradation","crime rates"])])]),
+ dict(eyebrow="Vocabulary list · Advanced IELTS Part 3", title="Sustainable cities & countryside", blocks=[("cards",[
+   ("Environment",["sustainability","green spaces","urban green spaces"]),
+   ("Long-term development",["sustainable solutions","renewable energy","emission regulations","waste recycling programs","bike-friendly infrastructure"]),
+   ("Countryside life",["#Nature","unspoilt countryside","breathtaking scenery","#Community & lifestyle","close-knit community","get away from it all"])])]),
+ dict(eyebrow="Vocabulary list · Advanced IELTS Part 3", title="Government solutions", blocks=[("cards",[
+   ("Infrastructure",["investment in infrastructure","efficient public transportation systems","bike-friendly infrastructure"]),
+   ("Housing & urban development",["sustainable solutions"]),
+   ("Environmental policies",["renewable energy","emission regulations","waste recycling programs"])])]),
+ dict(eyebrow="Vocabulary game", title="Speaking practice", dark=True, blocks=[("p","Play the vocabulary game and practise the words from this lesson."),("link","Open the Wordwall game","https://wordwall.net/resource/92925945")]),
+ dict(eyebrow="Listening & speaking", title="Predict before watching the video", blocks=[
+   ("p","Bangladesh is one of the most densely populated countries in the world."),
+   ("q","What problems do you think the city might have?"),
+   ("box","",'<ul style="margin-bottom:0"><li>overcrowding</li><li>pollution</li><li>expensive housing</li><li>traffic congestion</li><li>lack of green spaces</li></ul>')]),
+ dict(eyebrow="Video task", title="Watch the video and answer the questions", blocks=[
+   ("steps",["What problems does the city have?","Do you have similar problems in your city?","How is your city different?"]),
+   ("box","Play from 4m:30s to 7m:30s",'<a class="btnlink" href="https://www.youtube.com/watch?v=TdWBuzfcRs8&amp;t=270s" target="_blank" rel="noopener">Watch on YouTube ↗</a>')]),
+ dict(eyebrow="IELTS Speaking Part 1", title="How to answer Part 1 questions", blocks=[
+   ("p","<b>Good formula</b>"),
+   ("flow",[("Answer","Answer the question"),("Reason","Give a reason"),("Example","Add specific detail")]),
+   ("box","Q: Do you like your neighbourhood?","<p style='margin:0'>A: Yes, I do. It’s quiet and safe, so I feel comfortable living there. I also like that there are several shops and parks within walking distance.</p>")]),
+ dict(eyebrow="IELTS Speaking Part 1", title="Common mistakes in Part 1", blocks=[
+   ("q","Q: Do you like your neighbourhood?"),
+   ("steps",["<b>A1:</b> Yes, I do. My neighbours are very friendly. The family next door always helps us, and the people upstairs are really quiet.",
+             "<b>A2:</b> I live in Almaty on Abay Street, near the city centre. My apartment is on the seventh floor, and I’ve lived there for about ten years.",
+             "<b>A3:</b> Yes.",
+             "<b>A4:</b> Yes, I do. I’ve lived there since I was born, and over the years many things have changed. When I was a child, there were fewer buildings, but now there are many new apartments. My parents bought our flat about fifteen years ago after looking at lots of different places. My father works in another part of the city, and every morning he drives to work because public transport isn’t very convenient. I think life has changed a lot in general…"]),
+   ("box","Match each answer to the mistake","<p style='margin:0'>Off topic · Too long / unnecessary details · Too short</p>")]),
+ dict(eyebrow="IELTS Speaking Part 1", title="Strange and difficult questions", blocks=[
+   ("p","Some questions might catch you off guard. Be ready for anything and practise answering them:"),
+   ("steps",["Do you like watching the sky?","Do you like wearing T-shirts?","Have you got or had any nicknames?","What is your favourite room?","What hobby would you take up if you had more time?"]),
+   ("link","More in the recent exams","https://www.ielts-blog.com/category/recent-ielts-exams/")]),
+ dict(eyebrow="Mock test · Part 1", title="Part 1", blocks=[("cards",[
+   ("Set 1",["Do you work or are you a student?","Why do you enjoy your work or studies?","How do you manage your time at work or during study?"]),
+   ("Set 2",["Could you tell me a little about your hometown?","What do you like most about living there?","Has your hometown changed much since you were a child?","Do you think it is a good place for young people? Why or why not?"])])]),
+ dict(eyebrow="Mock test · Part 1", title="Set 3", blocks=[("list",["Are there many public places in your hometown?","Which public place do you visit most often?","What makes a public place enjoyable?","Do you think cities need more public spaces?"])]),
+ dict(eyebrow="Mock test · Part 2", title="Describe a city that you have visited and would like to visit again", blocks=[
+   ("box","You should say:","<ul><li>where the city is</li><li>when you visited it</li><li>what you did there</li></ul><p style='margin:0'>and explain why you would like to visit it again.</p>"),
+   ("p","<span class='small'>1 minute to prepare · speak for 1–2 minutes</span>")]),
+ dict(eyebrow="Mock test · Part 3", title="Discussion questions", blocks=[("list",["Why do some people prefer living in cities while others prefer small towns?","What makes a city a good place to live?","How have cities changed over the last twenty years?","Do governments spend enough money on improving cities?","Is it important for cities to preserve historical buildings?","Do you think people feel a stronger sense of community in small towns than in large cities?"])]),
+ dict(eyebrow="Last step", title="Feedback & reflection", dark=True, blocks=[("q","What are your key takeaways from today’s lesson?")]),
+]
+
+WT2_TASK = "As computers translate quickly and accurately, learning languages is a waste of time. To what extent do you agree or disagree?"
+INTRO_WT2 = [
+ dict(eyebrow="Lesson plan", title="Today you will", blocks=[("steps",["Understand the basics of Writing Task 2","Practise writing a body paragraph"])]),
+ dict(eyebrow="Warm-up", title="Types of Writing Task 2", blocks=[
+   ("steps",["Opinion Essay","Discussion Essay","Advantages & Disadvantages Essay","Problem & Solution Essay","Double Question Essay"]),
+   ("box","Structure of each type","<ul><li>Introduction</li><li>Body Paragraph 1</li><li>Body Paragraph 2</li><li>Conclusion</li></ul><p style='margin:0'><b>40 minutes · 250 words (minimum)</b></p>")]),
+ dict(eyebrow="Sample essay for Band 7+", title="Introduction", blocks=[("q",E(WT2_TASK)),
+   ("essay","With machine translation becoming increasingly fast and accurate, some view language learning as an unnecessary use of time. However, I disagree that learning languages is a waste of time. This is because machines cannot translate emotions and body language. Additionally, learning a foreign language helps speakers develop linguistic identity."),
+   ("box","How it is built","<ul style='margin-bottom:0'><li>1st sentence — paraphrase the task</li><li>2nd sentence — answer the question</li><li>3rd sentence — give your arguments</li></ul>")]),
+ dict(eyebrow="Sample essay for Band 7+", title="Body Paragraph 1", blocks=[("q",E(WT2_TASK)),
+   ("essay","One reason I believe that quick and accurate translating machines do not devalue learning languages is that translation involves more than just text - it also carries emotions and body language that machines cannot replicate. Physical behaviors including body language and facial expressions play a vital role in communication, often occurring without conscious awareness. Although auto-translating apps can recognize the speech and translate in the blink of an eye, this often results in robotic translation. For instance, it is deprived of meaning coming from facial expressions, body posture, gestures, eye movement, touch and the use of space."),
+   ("box","How it is built","<ul style='margin-bottom:0'><li>1st sentence — topic sentence</li><li>2–3 sentences — supporting sentences</li></ul>")]),
+ dict(eyebrow="Sample essay for Band 7+", title="Body Paragraph 2", blocks=[("q",E(WT2_TASK)),
+   ("essay","Another reason why I believe learning languages is not a waste of time is that knowing a foreign language forms a new linguistic identity. This is because translation is not a sole reason for learning languages as language is not simply an assortment of words but an entity that plays a crucial role in shaping an individual’s personality. As a result, knowing a language gives us a new worldview, making us more aware of the cultures, lifestyles, customs and beliefs of other people. For example, Russian speakers who have two colour terms to describe light and dark blue – “siniy” and “goluboi” – are more prone to see these two colours as more similar after living for long periods of time in the UK, where these two colours are described in English by the same colour term: blue."),
+   ("box","How it is built","<ul style='margin-bottom:0'><li>1st sentence — topic sentence</li><li>2–3 sentences — supporting sentences</li></ul>")]),
+ dict(eyebrow="Sample essay for Band 7+", title="Conclusion", blocks=[("q",E(WT2_TASK)),
+   ("essay","In conclusion, I strongly disagree that machine translation devalues mastering a foreign language. This is because however accurate machine translation is, knowing the language allows for understanding not only a range of emotions expressed, but also how it feels to live in that culture."),
+   ("box","How it is built","<ul style='margin-bottom:0'><li>Start with “In conclusion”</li><li>Paraphrase the introduction</li></ul>")]),
+ dict(eyebrow="Time management", title="How to use your time effectively?", blocks=[("cards",[
+   ("Planning (3–5 minutes)",["Understand the question","Decide your position","Think of the arguments"]),
+   ("Writing (25–30 minutes)",["Write your paragraphs","Develop your ideas","Provide good examples"]),
+   ("Editing (2–3 minutes)",["Check spelling","Check punctuation","Check word count"])])]),
+ dict(eyebrow="Practice time", title="Write a body paragraph", dark=True, blocks=[
+   ("q","There are problems with traffic and housing in big cities. They can be solved by moving companies, factories, and employers to the countryside. Do you agree or disagree?"),
+   ("p","Write one body paragraph: a topic sentence and 2–3 supporting sentences with an example.")]),
+ dict(eyebrow="Last step", title="Reflection", blocks=[("q","Do you have any questions?")]),
+]
+
 meta = {}
 for key, d in ESSAYS.items():
     (OUT / f"{key}.html").write_text(essay_page(key, d)); meta[key] = re.sub("<[^>]+>", "", d["title"]).replace("&amp;", "&")
 (OUT / "reading.html").write_text(reading_page()); meta["reading"] = "IELTS Reading Strategies"
+(OUT / "hometown.html").write_text(slides_page("Lesson 1 · <em>Hometown</em>", "Week 1 · Speaking", ["Speaking", "Vocabulary", "Mock test"], "Review and practise topic vocabulary about cities and hometowns, then take a mock IELTS Speaking test (Parts 1–3).", HOMETOWN))
+(OUT / "intro_wt2.html").write_text(slides_page("Introduction to <em>Writing Task 2</em>", "Week 1 · Writing", ["40 minutes", "250+ words", "5 essay types"], "The basics of IELTS Writing Task 2: the five essay types, the four-paragraph structure, a Band 7+ sample essay and how to use your 40 minutes.", INTRO_WT2))
 (OUT / "listening.html").write_text(listening_page()); meta["listening"] = "IELTS Listening Strategies"
 print(json.dumps(meta, indent=1))

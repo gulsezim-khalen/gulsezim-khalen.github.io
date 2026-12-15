@@ -20,6 +20,13 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { materialUrl(m).then(setUrl).catch((e) => setErr(e.message)); }, [m]);
+  // web-page guides can also carry the original presentation as a PDF to download
+  const [dl, setDl] = useState<string | null>(null);
+  useEffect(() => {
+    setDl(null);
+    if (m.kind === "page" && m.storage_path)
+      signedUrl(m.storage_path, 3600, `${m.name.replace(/\s+[—–-]\s+.*$/, "").trim() || "presentation"}.pdf`).then(setDl).catch(() => {});
+  }, [m]);
 
   // personal highlights in web-page guides: loaded from and saved to the reader's own account
   const frame = useRef<HTMLIFrameElement>(null);
@@ -62,7 +69,11 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
 
   return (
     <Modal wide title={m.name} onClose={onClose}
-      foot={m.kind === "page" ? undefined : <>
+      foot={m.kind === "page" ? (m.storage_path ? <>
+        <span className="muted small" style={{ marginRight: "auto" }}>Want it offline? Download the original presentation.</span>
+        {dl ? <a className="btn sm fill" href={dl} download>⬇ Download PDF</a> : <span className="btn sm fill" aria-disabled>Preparing PDF…</span>}
+        <button className="btn sm quiet" onClick={onClose}>Close</button>
+      </> : undefined) : <>
         {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>{googleEmbed(m.url ?? "") ? "Not showing? The file must be shared as “Anyone with the link”." : "Some websites block previews — open them in a new tab."}</span>}
         {url && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
         <button className="btn sm quiet" onClick={onClose}>Close</button>

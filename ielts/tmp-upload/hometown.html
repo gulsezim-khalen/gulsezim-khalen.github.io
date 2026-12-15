@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 1 · Hometown</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap');
+:root{--paper:#fcfafd;--paper2:#f5eff8;--ink:#24142f;--ink2:#4b3a58;--muted:#7d6e89;--line:#e6dcec;--plum:#5b2384;--violet:#7c3aa6;--magenta:#b2328f;--orchid:#d45bb0;--bad:#b42346}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px 80px}
+header{padding:56px 0 34px;border-bottom:1px solid var(--line);margin-bottom:34px;position:relative}
+header::after{content:"";position:absolute;right:-60px;top:-40px;width:280px;height:280px;border-radius:50%;background:radial-gradient(closest-side,rgba(212,91,176,.18),transparent);pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--magenta);font-weight:700;display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:30px;height:1px;background:currentColor}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(40px,6vw,62px);line-height:1.02;margin:12px 0 10px;font-variant-numeric:lining-nums}
+h1 em{font-style:italic;color:var(--violet)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.pill{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--paper2);color:var(--plum)}
+.lede{font-size:18px;color:var(--ink2);max-width:680px}
+.by{margin-top:16px;font-size:13px;color:var(--muted)}
+section{margin:0 0 30px;background:#fff;border:1px solid var(--line);padding:26px 28px;box-shadow:0 20px 50px -34px rgba(36,20,47,.35)}
+h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:28px;line-height:1.15;margin-bottom:14px;display:flex;align-items:baseline;gap:12px;font-variant-numeric:lining-nums}
+h2 .n{font-size:30px;color:var(--orchid);font-weight:500}
+h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--plum);margin:18px 0 8px}
+h3:first-child{margin-top:0}
+p{margin:0 0 .8em}
+ul,ol{margin:0 0 .8em 1.3em}
+li{margin:.25em 0}
+.q{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600;line-height:1.35;color:var(--ink);border-left:3px solid var(--orchid);padding:4px 0 4px 16px;margin:4px 0 16px}
+.essay p{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.85;color:var(--ink)}
+.note{color:var(--bad);font-family:Manrope,sans-serif;font-size:13.5px;font-weight:600;background:#fbe5ea;padding:1px 6px;border-radius:4px}
+.formula{background:var(--paper2);border-left:3px solid var(--violet);padding:12px 16px;margin:6px 0 12px}
+.formula b{color:var(--plum)}
+details{border:1px dashed #cdb6dc;padding:12px 16px;margin-top:12px;background:#fdfaff}
+summary{cursor:pointer;font-weight:700;color:var(--plum)}
+details[open] summary{margin-bottom:12px}
+.task{background:linear-gradient(135deg,#2e1248,#5b2384 60%,#9b2f97);color:#fff;border:0}
+.task h2{color:#fff}.task .tip{color:#f3e7f8;border-color:rgba(255,255,255,.16)}.task .tip b{color:#fff}.task .tip .k{color:#f2a6d3}.task .q{color:#fff;border-color:#f2a6d3}.task p{color:#f3e7f8}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);padding:14px 16px;background:var(--paper)}
+.card b{display:block;margin-bottom:4px}
+.tip{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.tip:last-child{border-bottom:0}
+.tip .k{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--orchid);line-height:1;min-width:34px;font-variant-numeric:lining-nums}
+a{color:var(--magenta)}
+/* book mode: one page at a time, flip with buttons, arrow keys or swipe */
+html,body{height:100%}
+body.book{overflow:hidden;background:radial-gradient(1200px 600px at 80% -10%,#f3e4f4,transparent),var(--paper)}
+body.book .wrap{max-width:none;padding:0;height:100%;display:flex;flex-direction:column}
+.stage{flex:1;position:relative;perspective:2200px;overflow:hidden}
+.page{position:absolute;inset:0;overflow-y:auto;padding:34px max(28px,calc((100% - 820px)/2)) 40px;background:var(--paper);backface-visibility:hidden;transform-origin:left center;transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .7s,box-shadow .7s}
+.page.cover{display:flex;flex-direction:column;justify-content:center}
+.page.cover header{border:0;margin:0;padding:0}
+.page section{box-shadow:none;margin:0}
+.page.next{transform:translateX(30px);opacity:0;pointer-events:none}
+.page.prev{transform:rotateY(-100deg);opacity:0;pointer-events:none;box-shadow:-30px 0 60px rgba(36,20,47,.25)}
+.page.cur{transform:none;opacity:1;z-index:2}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,calc((100% - 820px)/2));border-top:1px solid var(--line);background:rgba(255,255,255,.92)}
+.bar button{font:600 12px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 16px;border:1px solid var(--plum);background:#fff;color:var(--plum);cursor:pointer}
+.bar button.go{background:var(--plum);color:#fff}
+.bar button:disabled{opacity:.3;cursor:default}
+.dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:#e2d3ec;cursor:pointer;transition:all .3s}
+.dots i.on{background:var(--magenta);width:22px;border-radius:5px}
+.count{font-size:12px;color:var(--muted);min-width:44px;text-align:center}
+@media (max-width:600px){.bar button{padding:9px 11px;letter-spacing:.06em}.dots{display:none}}
+@media print{body.book{overflow:visible}.stage{overflow:visible}.page{position:static;transform:none!important;opacity:1!important;page-break-after:always}.bar{display:none}}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:6px 0 10px}
+.cols .card h4{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;color:var(--plum);margin:0 0 8px;line-height:1.2}
+.cols .card ul{margin:0 0 4px 1.1em}.cols .card li::marker{color:var(--orchid)}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--magenta);border:1px solid #e9b3da;border-radius:999px;padding:2px 10px;margin:4px 0 2px}
+.steps{list-style:none;margin:4px 0 12px;padding:0;counter-reset:st}
+.steps li{counter-increment:st;display:flex;gap:14px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(st);flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7c3aa6,#b2328f);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.box{background:var(--paper2);border:1px solid #ead9f1;padding:14px 18px;margin:8px 0 12px}
+.box b.h{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;color:var(--plum);display:block;margin-bottom:4px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0 12px}
+.flow .card{flex:1;min-width:150px}.flow .card b{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;color:var(--plum);font-weight:600}
+.flow .arr{align-self:center;color:var(--orchid);font-size:20px}
+.essaybox{font-family:Georgia,'Times New Roman',serif;font-size:16.5px;line-height:1.85;background:#fff;border-left:3px solid var(--orchid);padding:10px 16px;margin:8px 0 12px}
+.btnlink{display:inline-block;background:var(--plum);color:#fff!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;padding:11px 16px;text-decoration:none;margin:4px 0}
+.small{font-size:13px;color:var(--muted)}
+
+@media (max-width:700px){.grid{grid-template-columns:1fr}section{padding:20px}}
+</style></head><body><div class="wrap">
+<header><div class="eyebrow">Week 1 · Speaking</div><h1>Lesson 1 · <em>Hometown</em></h1><div class="meta"><span class="pill">Speaking</span><span class="pill">Vocabulary</span><span class="pill">Mock test</span></div><p class="lede">Review and practise topic vocabulary about cities and hometowns, then take a mock IELTS Speaking test (Parts 1–3).</p>
+<p class="by">Made by Gulsezim Khalen</p></header><section><div class="eyebrow" style="margin-bottom:6px">Lesson plan</div><h2><span class="n">01</span>Today you will</h2><ol class="steps"><li><span>Review and practise using topic-specific vocabulary</span></li><li><span>Take a mock IELTS Speaking test</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">Warm-up</div><h2><span class="n">02</span>Two truths and a lie</h2><ol class="steps"><li><span>Think of 3 statements about your hometown.</span></li><li><span>Make 2 of them TRUE and 1 of them a LIE.</span></li><li><span>Read your statements to us.</span></li><li><span>We guess which one is the lie!</span></li><li><span>Then, switch roles. It’s your turn to guess!</span></li></ol><div class="box"><b class=h>Example</b><p style='margin:0 0 4px'>My hometown…</p><ul><li>has a beautiful river that runs through the city.</li><li>is famous for its delicious apples.</li><li>is located near the ocean.</li></ul></div><p><span class='small'>Be creative, be honest, and most importantly, have fun!</span></p></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary review</div><h2><span class="n">03</span>Hot seat: let’s review the vocabulary!</h2><ol class="steps"><li><span>Choose a word or phrase from the vocabulary list.</span></li><li><span>Explain it in your own words, but don’t say the word itself!</span></li><li><span>I’ll try to guess the word based on your explanation. Correct guess: one point!</span></li><li><span>Then we’ll switch roles.</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list</div><h2><span class="n">04</span>Living in a city: advantages</h2><div class="cols"><div class="card"><h4>Daily convenience</h4><ul><li>facilities</li><li>amenities</li><li>long opening hours</li><li>within walking distance</li><li>exceptional customer service</li><li>better access to healthcare</li></ul></div><div class="card"><h4>Education &amp; career opportunities</h4><ul><li>employment opportunities</li><li>broader career prospects</li><li>education</li><li>social interaction</li></ul></div><div class="card"><h4>Why people move to cities</h4><ul><li>perceived better quality of life</li><li>more advanced infrastructure</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list</div><h2><span class="n">05</span>Urban problems</h2><div class="cols"><div class="card"><h4>Population &amp; housing</h4><ul><li>overpopulation</li><li>overcrowding</li><li>housing shortages</li><li>high living costs</li></ul></div><div class="card"><h4>Traffic &amp; transport</h4><ul><li>congested roads</li><li>crowded streets</li><li>traffic congestion</li><li>poor public transportation systems</li></ul></div><div class="card"><h4>Planning issues</h4><ul><li>poor urban planning</li><li>urban planning</li></ul></div><div class="card"><h4>Environmental &amp; social problems</h4><ul><li>pollution</li><li>environmental degradation</li><li>crime rates</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list · Advanced IELTS Part 3</div><h2><span class="n">06</span>Sustainable cities &amp; countryside</h2><div class="cols"><div class="card"><h4>Environment</h4><ul><li>sustainability</li><li>green spaces</li><li>urban green spaces</li></ul></div><div class="card"><h4>Long-term development</h4><ul><li>sustainable solutions</li><li>renewable energy</li><li>emission regulations</li><li>waste recycling programs</li><li>bike-friendly infrastructure</li></ul></div><div class="card"><h4>Countryside life</h4><span class="tag">Nature</span><ul><li>unspoilt countryside</li><li>breathtaking scenery</li></ul><span class="tag">Community &amp; lifestyle</span><ul><li>close-knit community</li><li>get away from it all</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list · Advanced IELTS Part 3</div><h2><span class="n">07</span>Government solutions</h2><div class="cols"><div class="card"><h4>Infrastructure</h4><ul><li>investment in infrastructure</li><li>efficient public transportation systems</li><li>bike-friendly infrastructure</li></ul></div><div class="card"><h4>Housing &amp; urban development</h4><ul><li>sustainable solutions</li></ul></div><div class="card"><h4>Environmental policies</h4><ul><li>renewable energy</li><li>emission regulations</li><li>waste recycling programs</li></ul></div></div></section><section class=task><div class="eyebrow" style="margin-bottom:6px">Vocabulary game</div><h2><span class="n">08</span>Speaking practice</h2><p>Play the vocabulary game and practise the words from this lesson.</p><p><a class="btnlink" href="https://wordwall.net/resource/92925945" target="_blank" rel="noopener">Open the Wordwall game ↗</a></p></section><section><div class="eyebrow" style="margin-bottom:6px">Listening &amp; speaking</div><h2><span class="n">09</span>Predict before watching the video</h2><p>Bangladesh is one of the most densely populated countries in the world.</p><p class="q">What problems do you think the city might have?</p><div class="box"><ul style="margin-bottom:0"><li>overcrowding</li><li>pollution</li><li>expensive housing</li><li>traffic congestion</li><li>lack of green spaces</li></ul></div></section><section><div class="eyebrow" style="margin-bottom:6px">Video task</div><h2><span class="n">10</span>Watch the video and answer the questions</h2><ol class="steps"><li><span>What problems does the city have?</span></li><li><span>Do you have similar problems in your city?</span></li><li><span>How is your city different?</span></li></ol><div class="box"><b class=h>Play from 4m:30s to 7m:30s</b><a class="btnlink" href="https://www.youtube.com/watch?v=TdWBuzfcRs8&amp;t=270s" target="_blank" rel="noopener">Watch on YouTube ↗</a></div></section><section><div class="eyebrow" style="margin-bottom:6px">IELTS Speaking Part 1</div><h2><span class="n">11</span>How to answer Part 1 questions</h2><p><b>Good formula</b></p><div class="flow"><div class="card"><b>Answer</b><br>Answer the question</div><span class="arr">→</span><div class="card"><b>Reason</b><br>Give a reason</div><span class="arr">→</span><div class="card"><b>Example</b><br>Add specific detail</div></div><div class="box"><b class=h>Q: Do you like your neighbourhood?</b><p style='margin:0'>A: Yes, I do. It’s quiet and safe, so I feel comfortable living there. I also like that there are several shops and parks within walking distance.</p></div></section><section><div class="eyebrow" style="margin-bottom:6px">IELTS Speaking Part 1</div><h2><span class="n">12</span>Common mistakes in Part 1</h2><p class="q">Q: Do you like your neighbourhood?</p><ol class="steps"><li><span><b>A1:</b> Yes, I do. My neighbours are very friendly. The family next door always helps us, and the people upstairs are really quiet.</span></li><li><span><b>A2:</b> I live in Almaty on Abay Street, near the city centre. My apartment is on the seventh floor, and I’ve lived there for about ten years.</span></li><li><span><b>A3:</b> Yes.</span></li><li><span><b>A4:</b> Yes, I do. I’ve lived there since I was born, and over the years many things have changed. When I was a child, there were fewer buildings, but now there are many new apartments. My parents bought our flat about fifteen years ago after looking at lots of different places. My father works in another part of the city, and every morning he drives to work because public transport isn’t very convenient. I think life has changed a lot in general…</span></li></ol><div class="box"><b class=h>Match each answer to the mistake</b><p style='margin:0'>Off topic · Too long / unnecessary details · Too short</p></div></section><section><div class="eyebrow" style="margin-bottom:6px">IELTS Speaking Part 1</div><h2><span class="n">13</span>Strange and difficult questions</h2><p>Some questions might catch you off guard. Be ready for anything and practise answering them:</p><ol class="steps"><li><span>Do you like watching the sky?</span></li><li><span>Do you like wearing T-shirts?</span></li><li><span>Have you got or had any nicknames?</span></li><li><span>What is your favourite room?</span></li><li><span>What hobby would you take up if you had more time?</span></li></ol><p><a class="btnlink" href="https://www.ielts-blog.com/category/recent-ielts-exams/" target="_blank" rel="noopener">More in the recent exams ↗</a></p></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 1</div><h2><span class="n">14</span>Part 1</h2><div class="cols"><div class="card"><h4>Set 1</h4><ul><li>Do you work or are you a student?</li><li>Why do you enjoy your work or studies?</li><li>How do you manage your time at work or during study?</li></ul></div><div class="card"><h4>Set 2</h4><ul><li>Could you tell me a little about your hometown?</li><li>What do you like most about living there?</li><li>Has your hometown changed much since you were a child?</li><li>Do you think it is a good place for young people? Why or why not?</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 1</div><h2><span class="n">15</span>Set 3</h2><ul><li>Are there many public places in your hometown?</li><li>Which public place do you visit most often?</li><li>What makes a public place enjoyable?</li><li>Do you think cities need more public spaces?</li></ul></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 2</div><h2><span class="n">16</span>Describe a city that you have visited and would like to visit again</h2><div class="box"><b class=h>You should say:</b><ul><li>where the city is</li><li>when you visited it</li><li>what you did there</li></ul><p style='margin:0'>and explain why you would like to visit it again.</p></div><p><span class='small'>1 minute to prepare · speak for 1–2 minutes</span></p></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 3</div><h2><span class="n">17</span>Discussion questions</h2><ul><li>Why do some people prefer living in cities while others prefer small towns?</li><li>What makes a city a good place to live?</li><li>How have cities changed over the last twenty years?</li><li>Do governments spend enough money on improving cities?</li><li>Is it important for cities to preserve historical buildings?</li><li>Do you think people feel a stronger sense of community in small towns than in large cities?</li></ul></section><section class=task><div class="eyebrow" style="margin-bottom:6px">Last step</div><h2><span class="n">18</span>Feedback &amp; reflection</h2><p class="q">What are your key takeaways from today’s lesson?</p></section></div><script>
+(function(){
+  var wrap=document.querySelector('.wrap'), parts=[].slice.call(wrap.children);
+  if(parts.length<2) return;
+  document.body.classList.add('book');
+  var stage=document.createElement('div'); stage.className='stage';
+  var pages=parts.map(function(el,i){var p=document.createElement('div'); p.className='page'+(i===0?' cover':''); p.appendChild(el); stage.appendChild(p); return p;});
+  var bar=document.createElement('div'); bar.className='bar';
+  bar.innerHTML='<button class="pv">&larr; Back</button><div class="dots"></div><span class="count"></span><button class="nx go">Next &rarr;</button>';
+  wrap.appendChild(stage); wrap.appendChild(bar);
+  var dots=bar.querySelector('.dots'), cnt=bar.querySelector('.count'), pv=bar.querySelector('.pv'), nx=bar.querySelector('.nx');
+  pages.forEach(function(_,i){var d=document.createElement('i'); d.onclick=function(){go(i)}; dots.appendChild(d);});
+  var cur=0;
+  function go(n){ if(n<0||n>=pages.length) return; cur=n;
+    pages.forEach(function(p,i){p.className=p.className.replace(/ (prev|cur|next)/g,'')+(i<n?' prev':i>n?' next':' cur'); if(i===n) p.scrollTop=0;});
+    [].forEach.call(dots.children,function(d,i){d.className=i===n?'on':'';});
+    cnt.textContent=(n+1)+' / '+pages.length; pv.disabled=n===0; nx.disabled=n===pages.length-1;
+    nx.innerHTML=n===0?'Start &rarr;':'Next &rarr;'; }
+  pv.onclick=function(){go(cur-1)}; nx.onclick=function(){go(cur+1)};
+  document.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'||e.key==='PageDown') go(cur+1); if(e.key==='ArrowLeft'||e.key==='PageUp') go(cur-1); });
+  var x0=null; stage.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>60) go(cur+(dx<0?1:-1)); x0=null; });
+  go(0);
+})();
+</script></body></html>

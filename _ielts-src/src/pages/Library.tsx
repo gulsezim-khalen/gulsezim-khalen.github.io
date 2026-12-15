@@ -22,10 +22,20 @@ export default function Library() {
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState({ name: "", url: "", folder: "" });
   const [folder, setFolder] = useState("");
+  const [order, setOrder] = useState<Record<string, number>>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function load() {
     const { data } = await supabase.from("materials").select("*").order("created_at", { ascending: false });
+    // course order: a material sits where its first lesson sits in the weekly programme
+    const [{ data: lmo }, { data: pw }] = await Promise.all([
+      supabase.from("lesson_materials").select("material_id, lesson_id, position"),
+      supabase.from("program_weeks").select("lesson_id, week, position"),
+    ]);
+    const lp = new Map((pw ?? []).map((p: any) => [p.lesson_id, p.week * 100 + p.position * 10]));
+    const ord: Record<string, number> = {};
+    (lmo ?? []).forEach((x: any) => { const v = lp.get(x.lesson_id); if (v != null) ord[x.material_id] = Math.min(ord[x.material_id] ?? 1e9, v + (x.position ?? 0)); });
+    setOrder(ord);
     setItems((data ?? []) as Material[]);
     if (isAdmin) {
       const { data: lm } = await supabase.from("lesson_materials").select("material_id, lessons(title)");
@@ -50,7 +60,11 @@ export default function Library() {
   const folders = [...new Set(items.map((m) => m.folder).filter(Boolean))];
   const shown = items.filter((m) => (filter === "all" || m.kind === filter) && m.name.toLowerCase().includes(q.toLowerCase()));
   const groups = new Map<string, Material[]>();
-  shown.forEach((m) => { const k = m.folder || ""; groups.set(k, [...(groups.get(k) ?? []), m]); });
+  const key = (m: Material) => order[m.id] ?? 1e9;
+  const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  [...shown].sort((a, b) => key(a) - key(b) || natural(a.name, b.name))
+    .forEach((m) => { const k = m.folder || ""; groups.set(k, [...(groups.get(k) ?? []), m]); });
+  const gkey = (ms: Material[]) => Math.min(...ms.map(key));
 
   return (
     <div>
@@ -88,7 +102,7 @@ export default function Library() {
 
       {shown.length === 0 ? <Empty title={isAdmin ? "Nothing here yet" : "No materials yet"}>{!isAdmin && <p>Your teacher will open files for you.</p>}</Empty> : (
         <div className="stack lg">
-          {[...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([g, ms]) => (
+          {[...groups.entries()].sort(([a, x], [b, y]) => gkey(x) - gkey(y) || natural(a, b)).map(([g, ms]) => (
             <div key={g}>
               {groups.size > 1 && <div className="eyebrow" style={{ marginBottom: 10 }}>{g || "Unsorted"}</div>}
               <div className="list">

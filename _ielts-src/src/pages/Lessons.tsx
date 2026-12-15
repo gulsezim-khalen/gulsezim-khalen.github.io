@@ -14,6 +14,7 @@ const intro: Record<Section, string> = {
   Speaking: "Parts 1–3: ideas, vocabulary and fluent answers before we meet.",
   Listening: "Recordings, note-taking and question types to practise at home.",
   Reading: "Passages, skimming and scanning strategies, question practice.",
+  Practice: "The third class of every week: we practise everything from the week together.",
 };
 
 export default function Lessons() {

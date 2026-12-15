@@ -36,6 +36,7 @@ export const sectionIcon = {
   Vocabulary: svg("M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z", "M9 9h6", "M9 13h4"),
   Grammar: svg("M4 19 9 5l5 14", "M6 14h6", "M16 9h4M18 7v4"),
   Writing: Icon.pen, Speaking: Icon.mic, Listening: Icon.ear, Reading: Icon.read,
+  Practice: Icon.check,
 };
 
 export function Spinner() { return <div className="center"><div className="spin" /></div>; }

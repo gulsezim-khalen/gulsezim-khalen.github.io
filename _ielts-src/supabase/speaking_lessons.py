@@ -18,7 +18,7 @@ def mock(p1a, p1b, card, says, explain, p3):
 LESSONS = {}
 
 # ---------- Lesson 2 · Week 3 · Home & Accommodation
-LESSONS["home"] = dict(n=2, week=2, title="Home &amp; <em>Accommodation</em>", name="Home & Accommodation",
+LESSONS["home"] = dict(n=2, week=3, title="Home &amp; <em>Accommodation</em>", name="Home & Accommodation",
  lede="Talk about where you live, describe homes in detail and discuss housing problems — with clear word stress.", slides=[
  plan("word stress"),
  dict(eyebrow="Warm-up", title="My dream home in 60 seconds", blocks=[
@@ -56,7 +56,7 @@ LESSONS["home"] = dict(n=2, week=2, title="Home &amp; <em>Accommodation</em>", n
 ]);
 
 # ---------- Lesson 3 · Week 4 · Education & Work
-LESSONS["education"] = dict(n=3, week=3, title="Education &amp; <em>Work</em>", name="Education & Work",
+LESSONS["education"] = dict(n=3, week=4, title="Education &amp; <em>Work</em>", name="Education & Work",
  lede="Speak about your studies, your job and your future career — and make your key ideas stand out with sentence stress.", slides=[
  plan("sentence stress"),
  dict(eyebrow="Warm-up", title="Find someone who…", blocks=[
@@ -94,7 +94,7 @@ LESSONS["education"] = dict(n=3, week=3, title="Education &amp; <em>Work</em>", 
 
 
 # ---------- Lesson 4 · Week 4 · People & Personality
-LESSONS["people"] = dict(n=4, week=4, title="People &amp; <em>Personality</em>", name="People & Personality",
+LESSONS["people"] = dict(n=4, week=5, title="People &amp; <em>Personality</em>", name="People & Personality",
  lede="Describe people's character, talk about friends and relationships, and pronounce phrasal verbs naturally.", slides=[
  plan("stress in phrasal verbs"),
  dict(eyebrow="Warm-up", title="Three words about me", blocks=[
@@ -132,7 +132,7 @@ LESSONS["people"] = dict(n=4, week=4, title="People &amp; <em>Personality</em>",
 ]);
 
 # ---------- Lesson 5 · Week 5 · Travel & Tourism
-LESSONS["travel"] = dict(n=5, week=5, title="Travel &amp; <em>Tourism</em>", name="Travel & Tourism",
+LESSONS["travel"] = dict(n=5, week=6, title="Travel &amp; <em>Tourism</em>", name="Travel & Tourism",
  lede="Tell travel stories, describe places vividly and discuss the impact of tourism — with natural rising and falling intonation.", slides=[
  plan("intonation in questions and lists"),
  dict(eyebrow="Warm-up", title="Where in the world?", blocks=[
@@ -171,7 +171,7 @@ LESSONS["travel"] = dict(n=5, week=5, title="Travel &amp; <em>Tourism</em>", nam
 ]);
 
 # ---------- Lesson 5 · Week 6 · Money & Shopping
-LESSONS["money"] = dict(n=6, week=6, title="Money &amp; <em>Shopping</em>", name="Money & Shopping",
+LESSONS["money"] = dict(n=6, week=7, title="Money &amp; <em>Shopping</em>", name="Money & Shopping",
  lede="Discuss spending, saving and shopping habits — and speak more clearly by grouping words into chunks.", slides=[
  plan("chunking and pausing"),
  dict(eyebrow="Warm-up", title="Spend or save?", blocks=[
@@ -209,7 +209,7 @@ LESSONS["money"] = dict(n=6, week=6, title="Money &amp; <em>Shopping</em>", name
 ]);
 
 # ---------- Lesson 6 · Week 7 · Crime & Punishment
-LESSONS["crime"] = dict(n=7, week=7, title="Crime &amp; <em>Punishment</em>", name="Crime & Punishment",
+LESSONS["crime"] = dict(n=7, week=8, title="Crime &amp; <em>Punishment</em>", name="Crime & Punishment",
  lede="Discuss rules, laws, crime and punishment — and sound polite and balanced with fall-rise intonation.", slides=[
  plan("intonation for opinions and balanced answers"),
  dict(eyebrow="Warm-up", title="Is it a crime?", blocks=[
@@ -243,7 +243,7 @@ LESSONS["crime"] = dict(n=7, week=7, title="Crime &amp; <em>Punishment</em>", na
 ]);
 
 # ---------- Lesson 7 · Week 8 · The Environment
-LESSONS["environment"] = dict(n=8, week=8, title="The <em>Environment</em>", name="The Environment",
+LESSONS["environment"] = dict(n=8, week=9, title="The <em>Environment</em>", name="The Environment",
  lede="Talk about nature, environmental problems and solutions — and sound smoother with connected speech.", slides=[
  plan("connected speech (linking words)"),
  dict(eyebrow="Warm-up", title="Green or not?", blocks=[
@@ -277,7 +277,7 @@ LESSONS["environment"] = dict(n=8, week=8, title="The <em>Environment</em>", nam
 ]);
 
 # ---------- Lesson 8 · Week 9 · Hobbies, Sports & Health
-LESSONS["hobbies"] = dict(n=9, week=9, title="Hobbies, Sports &amp; <em>Health</em>", name="Hobbies, Sports & Health",
+LESSONS["hobbies"] = dict(n=9, week=10, title="Hobbies, Sports &amp; <em>Health</em>", name="Hobbies, Sports & Health",
  lede="Speak about free time, sport and a healthy lifestyle — and keep talking smoothly with discourse markers.", slides=[
  plan("rhythm and fluency with linking phrases"),
  dict(eyebrow="Warm-up", title="Guess my hobby", blocks=[
@@ -309,7 +309,7 @@ LESSONS["hobbies"] = dict(n=9, week=9, title="Hobbies, Sports &amp; <em>Health</
 ]);
 
 # ---------- Lesson 9 · Week 10 · Technology & Social Media
-LESSONS["technology"] = dict(n=10, week=10, title="Technology &amp; <em>Social Media</em>", name="Technology & Social Media",
+LESSONS["technology"] = dict(n=10, week=11, title="Technology &amp; <em>Social Media</em>", name="Technology & Social Media",
  lede="Discuss phones, the internet, AI and social media — and use contrastive stress to compare ideas clearly.", slides=[
  plan("contrastive stress"),
  dict(eyebrow="Warm-up", title="Screen time confession", blocks=[
@@ -342,7 +342,7 @@ LESSONS["technology"] = dict(n=10, week=10, title="Technology &amp; <em>Social M
 ]);
 
 # ---------- Lesson 10 · Week 11 · Childhood & Family
-LESSONS["childhood"] = dict(n=11, week=11, title="Childhood &amp; <em>Family</em>", name="Childhood & Family",
+LESSONS["childhood"] = dict(n=11, week=12, title="Childhood &amp; <em>Family</em>", name="Childhood & Family",
  lede="Share childhood memories, talk about family and discuss parenting — and tell stories with expressive intonation.", slides=[
  plan("intonation in storytelling and -ed endings"),
  dict(eyebrow="Warm-up", title="Childhood photo", blocks=[
@@ -377,7 +377,7 @@ LESSONS["childhood"] = dict(n=11, week=11, title="Childhood &amp; <em>Family</em
 ]);
 
 # ---------- Lesson 11 · Week 12 · Food, Restaurants & Buildings
-LESSONS["food"] = dict(n=12, week=12, title="Food, Restaurants &amp; <em>Buildings</em>", name="Food, Restaurants & Buildings",
+LESSONS["food"] = dict(n=12, week=13, title="Food, Restaurants &amp; <em>Buildings</em>", name="Food, Restaurants & Buildings",
  lede="Talk about food, eating out and buildings — and sound natural with weak forms. Ends with a full mock test.", slides=[
  plan("weak forms and rhythm"),
  dict(eyebrow="Warm-up", title="Food in 3 words", blocks=[

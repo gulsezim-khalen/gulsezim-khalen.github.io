@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson 7 · Crime &amp; Punishment</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap');
+:root{--paper:#fcfafd;--paper2:#f5eff8;--ink:#24142f;--ink2:#4b3a58;--muted:#7d6e89;--line:#e6dcec;--plum:#5b2384;--violet:#7c3aa6;--magenta:#b2328f;--orchid:#d45bb0;--bad:#b42346}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 28px 80px}
+header{padding:56px 0 34px;border-bottom:1px solid var(--line);margin-bottom:34px;position:relative}
+header::after{content:"";position:absolute;right:-60px;top:-40px;width:280px;height:280px;border-radius:50%;background:radial-gradient(closest-side,rgba(212,91,176,.18),transparent);pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--magenta);font-weight:700;display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:30px;height:1px;background:currentColor}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(40px,6vw,62px);line-height:1.02;margin:12px 0 10px;font-variant-numeric:lining-nums}
+h1 em{font-style:italic;color:var(--violet)}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
+.pill{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--paper2);color:var(--plum)}
+.lede{font-size:18px;color:var(--ink2);max-width:680px}
+.by{margin-top:16px;font-size:13px;color:var(--muted)}
+section{margin:0 0 30px;background:#fff;border:1px solid var(--line);padding:26px 28px;box-shadow:0 20px 50px -34px rgba(36,20,47,.35)}
+h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:28px;line-height:1.15;margin-bottom:14px;display:flex;align-items:baseline;gap:12px;font-variant-numeric:lining-nums}
+h2 .n{font-size:30px;color:var(--orchid);font-weight:500}
+h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--plum);margin:18px 0 8px}
+h3:first-child{margin-top:0}
+p{margin:0 0 .8em}
+ul,ol{margin:0 0 .8em 1.3em}
+li{margin:.25em 0}
+.q{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600;line-height:1.35;color:var(--ink);border-left:3px solid var(--orchid);padding:4px 0 4px 16px;margin:4px 0 16px}
+.essay p{font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.85;color:var(--ink)}
+.note{color:var(--bad);font-family:Manrope,sans-serif;font-size:13.5px;font-weight:600;background:#fbe5ea;padding:1px 6px;border-radius:4px}
+.formula{background:var(--paper2);border-left:3px solid var(--violet);padding:12px 16px;margin:6px 0 12px}
+.formula b{color:var(--plum)}
+details{border:1px dashed #cdb6dc;padding:12px 16px;margin-top:12px;background:#fdfaff}
+summary{cursor:pointer;font-weight:700;color:var(--plum)}
+details[open] summary{margin-bottom:12px}
+.task{background:linear-gradient(135deg,#2e1248,#5b2384 60%,#9b2f97);color:#fff;border:0}
+.task h2{color:#fff}.task .tip{color:#f3e7f8;border-color:rgba(255,255,255,.16)}.task .tip b{color:#fff}.task .tip .k{color:#f2a6d3}.task .q{color:#fff;border-color:#f2a6d3}.task p{color:#f3e7f8}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);padding:14px 16px;background:var(--paper)}
+.card b{display:block;margin-bottom:4px}
+.tip{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.tip:last-child{border-bottom:0}
+.tip .k{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--orchid);line-height:1;min-width:34px;font-variant-numeric:lining-nums}
+a{color:var(--magenta)}
+/* book mode: one page at a time, flip with buttons, arrow keys or swipe */
+html,body{height:100%}
+body.book{overflow:hidden;background:radial-gradient(1200px 600px at 80% -10%,#f3e4f4,transparent),var(--paper)}
+body.book .wrap{max-width:none;padding:0;height:100%;display:flex;flex-direction:column}
+.stage{flex:1;position:relative;perspective:2200px;overflow:hidden}
+.page{position:absolute;inset:0;overflow-y:auto;padding:34px max(28px,calc((100% - 820px)/2)) 40px;background:var(--paper);backface-visibility:hidden;transform-origin:left center;transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .7s,box-shadow .7s}
+.page.cover{display:flex;flex-direction:column;justify-content:center}
+.page.cover header{border:0;margin:0;padding:0}
+.page section{box-shadow:none;margin:0}
+.page.next{transform:translateX(30px);opacity:0;pointer-events:none}
+.page.prev{transform:rotateY(-100deg);opacity:0;pointer-events:none;box-shadow:-30px 0 60px rgba(36,20,47,.25)}
+.page.cur{transform:none;opacity:1;z-index:2}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,calc((100% - 820px)/2));border-top:1px solid var(--line);background:rgba(255,255,255,.92)}
+.bar button{font:600 12px Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:10px 16px;border:1px solid var(--plum);background:#fff;color:var(--plum);cursor:pointer}
+.bar button.go{background:var(--plum);color:#fff}
+.bar button:disabled{opacity:.3;cursor:default}
+.dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:#e2d3ec;cursor:pointer;transition:all .3s}
+.dots i.on{background:var(--magenta);width:22px;border-radius:5px}
+.count{font-size:12px;color:var(--muted);min-width:44px;text-align:center}
+@media (max-width:600px){.bar button{padding:9px 11px;letter-spacing:.06em}.dots{display:none}}
+@media print{body.book{overflow:visible}.stage{overflow:visible}.page{position:static;transform:none!important;opacity:1!important;page-break-after:always}.bar{display:none}}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:6px 0 10px}
+.cols .card h4{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;color:var(--plum);margin:0 0 8px;line-height:1.2}
+.cols .card ul{margin:0 0 4px 1.1em}.cols .card li::marker{color:var(--orchid)}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--magenta);border:1px solid #e9b3da;border-radius:999px;padding:2px 10px;margin:4px 0 2px}
+.steps{list-style:none;margin:4px 0 12px;padding:0;counter-reset:st}
+.steps li{counter-increment:st;display:flex;gap:14px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);margin:0}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(st);flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7c3aa6,#b2328f);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.box{background:var(--paper2);border:1px solid #ead9f1;padding:14px 18px;margin:8px 0 12px}
+.box b.h{font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;color:var(--plum);display:block;margin-bottom:4px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0 12px}
+.flow .card{flex:1;min-width:150px}.flow .card b{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;color:var(--plum);font-weight:600}
+.flow .arr{align-self:center;color:var(--orchid);font-size:20px}
+.essaybox{font-family:Georgia,'Times New Roman',serif;font-size:16.5px;line-height:1.85;background:#fff;border-left:3px solid var(--orchid);padding:10px 16px;margin:8px 0 12px}
+.btnlink{display:inline-block;background:var(--plum);color:#fff!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;padding:11px 16px;text-decoration:none;margin:4px 0}
+.small{font-size:13px;color:var(--muted)}
+
+@media (max-width:700px){.grid{grid-template-columns:1fr}section{padding:20px}}
+</style></head><body><div class="wrap">
+<header><div class="eyebrow">Week 8 · Speaking</div><h1>Lesson 7 · Crime &amp; <em>Punishment</em></h1><div class="meta"><span class="pill">Speaking</span><span class="pill">Vocabulary</span><span class="pill">Pronunciation</span><span class="pill">Mock test</span></div><p class="lede">Discuss rules, laws, crime and punishment — and sound polite and balanced with fall-rise intonation.</p>
+<p class="by">Made by Gulsezim Khalen</p></header><section><div class="eyebrow" style="margin-bottom:6px">Lesson plan</div><h2><span class="n">01</span>Today you will</h2><ol class="steps"><li><span>Review and practise using topic-specific vocabulary</span></li><li><span>Practise pronunciation: intonation for opinions and balanced answers</span></li><li><span>Take a mock IELTS Speaking test</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">Warm-up</div><h2><span class="n">02</span>Is it a crime?</h2><p>Rate each action from 1 (not serious) to 5 (very serious). Then compare and explain.</p><ol class="steps"><li><span>crossing the road on a red light</span></li><li><span>downloading films illegally</span></li><li><span>not paying for a bus ticket</span></li><li><span>shoplifting a chocolate bar</span></li><li><span>driving after one glass of wine</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary review</div><h2><span class="n">03</span>Define it</h2><p>Explain each phrase in your own words and give an example:</p><ol class="steps"><li><span>serve as a deterrent</span></li><li><span>get off lightly</span></li><li><span>peer pressure</span></li><li><span>cycle of crime</span></li><li><span>wrongful conviction</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list</div><h2><span class="n">04</span>Crime &amp; punishment</h2><div class="cols"><div class="card"><h4>Causes</h4><ul><li>peer pressure</li><li>opportunistic</li><li>lack of guidance</li><li>limited job prospects</li><li>address root causes of crime</li></ul></div><div class="card"><h4>Punishment</h4><ul><li>strict penalty</li><li>serve as a deterrent</li><li>harsh prison environment</li><li>capital punishment</li><li>risk of wrongful conviction</li><li>get off lightly</li></ul></div><div class="card"><h4>After prison</h4><ul><li>lack of rehabilitation programs</li><li>have difficulty reintegrating into society</li><li>cycle of crime</li><li>shun</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Vocabulary list · Advanced IELTS Part 3</div><h2><span class="n">05</span>Preventing crime</h2><div class="cols"><div class="card"><h4>Government</h4><ul><li>implement rehabilitation programs</li><li>offer training programs</li><li>support reintegration into society</li><li>invest in youth programs</li><li>social benefits</li><li>alleviate poverty</li></ul></div><div class="card"><h4>Police &amp; community</h4><ul><li>on the beat</li><li>guidance</li></ul></div></div></section><section><div class="eyebrow" style="margin-bottom:6px">Pronunciation</div><h2><span class="n">06</span>Fall-rise intonation: “it depends…”</h2><p>When you are not 100% sure, or there is a “but” coming, your voice goes <b>down and then up</b> ↘↗. It sounds polite, thoughtful and unfinished — perfect for Part 3.</p><div class="box"><b class=h>Examples</b><ul style='margin-bottom:0'><li>Well ↘↗, it depends.</li><li>In theory ↘↗, prison should be a deterrent, but…</li><li>Some people ↘↗ believe in strict penalties.</li></ul></div><p>Then finish with a clear fall ↘ on your real opinion: <i>…but personally, I think rehabilitation works better ↘.</i></p></section><section><div class="eyebrow" style="margin-bottom:6px">Pronunciation practice</div><h2><span class="n">07</span>Balance your answer</h2><ol class="steps"><li><span>Read with fall-rise ↘↗ then fall ↘: <i>Strict punishments ↘↗ may reduce crime, but education ↘ is more effective.</i></span></li><li><span>Answer with the same pattern: <i>Should young offenders go to prison?</i></span></li><li><span>Partner: did the voice “wait” before the but?</span></li></ol></section><section><div class="eyebrow" style="margin-bottom:6px">IELTS Speaking Part 3</div><h2><span class="n">08</span>Buying time politely</h2><p>Difficult questions are normal in Part 3. Don't stay silent — use a phrase while you think:</p><ul><li>That's an interesting question — I've never really thought about it before…</li><li>Well, it's hard to say, but I suppose…</li><li>There are a few ways to look at this…</li></ul><p><span class='small'>Use them once or twice — not before every answer.</span></p></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 1</div><h2><span class="n">09</span>Part 1</h2><div class="cols"><div class="card"><h4>Rules</h4><ul><li>Were there many rules at your school?</li><li>Do you think rules are important?</li><li>Have you ever broken a rule?</li><li>What rules do you have at home?</li></ul></div><div class="card"><h4>Safety</h4><ul><li>Do you feel safe in your city?</li><li>Is your area safer now than in the past?</li><li>What do you do to stay safe when you travel?</li><li>Do you think the police do a good job in your country?</li></ul></div></div><p><span class='small'>Questions based on topics reported by candidates from real IELTS Speaking tests (see ieltsliz.com and ielts-blog.com).</span></p></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 2</div><h2><span class="n">10</span>Describe a law or rule in your country that you think is important</h2><div class="box"><b class=h>You should say:</b><ul><li>what the law or rule is</li><li>how you know about it</li><li>who it affects</li></ul><p style='margin:0'>and explain why you think it is important.</p></div><p><span class='small'>1 minute to prepare · speak for 1–2 minutes · try to use at least 5 words from this lesson</span></p></section><section><div class="eyebrow" style="margin-bottom:6px">Mock test · Part 3</div><h2><span class="n">11</span>Discussion questions</h2><ul><li>Why do some young people commit crimes?</li><li>Is prison the best punishment for criminals?</li><li>Should people who commit crimes get a second chance?</li><li>How can communities help reduce crime?</li><li>Do you think the media makes crime seem more common than it is?</li></ul></section><section class=task><div class="eyebrow" style="margin-bottom:6px">Last step</div><h2><span class="n">12</span>Feedback &amp; reflection</h2><p class="q">What are your key takeaways from today’s lesson?</p><p>Which 5 new words did you use today? Which pronunciation point do you want to work on this week?</p></section></div><script>
+(function(){
+  var wrap=document.querySelector('.wrap'), parts=[].slice.call(wrap.children);
+  if(parts.length<2) return;
+  document.body.classList.add('book');
+  var stage=document.createElement('div'); stage.className='stage';
+  var pages=parts.map(function(el,i){var p=document.createElement('div'); p.className='page'+(i===0?' cover':''); p.appendChild(el); stage.appendChild(p); return p;});
+  var bar=document.createElement('div'); bar.className='bar';
+  bar.innerHTML='<button class="pv">&larr; Back</button><div class="dots"></div><span class="count"></span><button class="nx go">Next &rarr;</button>';
+  wrap.appendChild(stage); wrap.appendChild(bar);
+  var dots=bar.querySelector('.dots'), cnt=bar.querySelector('.count'), pv=bar.querySelector('.pv'), nx=bar.querySelector('.nx');
+  pages.forEach(function(_,i){var d=document.createElement('i'); d.onclick=function(){go(i)}; dots.appendChild(d);});
+  var cur=0;
+  function go(n){ if(n<0||n>=pages.length) return; cur=n;
+    pages.forEach(function(p,i){p.className=p.className.replace(/ (prev|cur|next)/g,'')+(i<n?' prev':i>n?' next':' cur'); if(i===n) p.scrollTop=0;});
+    [].forEach.call(dots.children,function(d,i){d.className=i===n?'on':'';});
+    cnt.textContent=(n+1)+' / '+pages.length; pv.disabled=n===0; nx.disabled=n===pages.length-1;
+    nx.innerHTML=n===0?'Start &rarr;':'Next &rarr;'; }
+  pv.onclick=function(){go(cur-1)}; nx.onclick=function(){go(cur+1)};
+  document.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'||e.key==='PageDown') go(cur+1); if(e.key==='ArrowLeft'||e.key==='PageUp') go(cur-1); });
+  var x0=null; stage.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  stage.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>60) go(cur+(dx<0?1:-1)); x0=null; });
+  go(0);
+})();
+</script></body></html>

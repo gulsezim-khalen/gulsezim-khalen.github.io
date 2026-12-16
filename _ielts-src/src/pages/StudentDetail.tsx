@@ -20,6 +20,7 @@ export default function StudentDetail() {
   const nav = useNavigate();
   const toast = useToast();
   const [s, setS] = useState<Profile | null>(null);
+  const [missing, setMissing] = useState(false);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [mats, setMats] = useState<Material[]>([]);
@@ -56,6 +57,7 @@ export default function StudentDetail() {
         supabase.from("lesson_access").select("lesson_id").eq("student_id", id),
         supabase.from("material_access").select("material_id").eq("student_id", id),
       ]);
+      if (!p.data) { setMissing(true); return; }
       setS(p.data as Profile);
       setLessons((l.data ?? []) as Lesson[]);
       setTasks((t.data ?? []) as Task[]);
@@ -86,6 +88,7 @@ export default function StudentDetail() {
     setSaving(false);
   }
 
+  if (missing) return <div className="empty"><h3>Student not found</h3><p>This student was removed, or is assigned to another teacher.</p><Link to="/students" className="btn sm">← All students</Link></div>;
   if (!s || !work) return <Spinner />;
   const docs = [...(work.docs as WritingDoc[])].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
   const liveIds = new Set(live.map((d) => d.id));

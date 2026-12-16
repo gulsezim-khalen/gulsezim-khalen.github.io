@@ -605,7 +605,7 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .pill.Writing,.pill.Speaking,.pill.Listening,.pill.Reading,.pill.Vocabulary,.pill.Grammar,.pill.Practice{min-width:112px;justify-content:center;box-sizing:border-box}
 .lesson-card[class*="sec-"]{border-left:4px solid var(--sec);background:linear-gradient(180deg,var(--sec-bg),#fff 70px)}
 .lesson-card[class*="sec-"]::before{display:none}
-.lib-group{--sec:var(--plum);--sec-bg:#f7f1fa}
+.lib-group:not([class*="sec-"]){--sec:var(--plum);--sec-bg:#f7f1fa}
 .lib-head{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--sec);margin:0 0 10px}
 .lib-dot{width:10px;height:10px;border-radius:50%;background:var(--sec)}
 .lib-group .list{border-left:4px solid var(--sec)}
@@ -641,3 +641,6 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .pick-card.on .pick-check{background:var(--sec);border-color:var(--sec)}
 .add-lessons svg{width:16px;height:16px;flex:none}
 .modal.wide:has(.pick-grid) .modal-body,.modal.wide:has(.pick-empty) .modal-body{display:block;padding:22px;background:var(--paper);overflow:auto}
+.lib-group[class*="sec-"] .ficon{background:var(--sec)!important;color:#fff}
+.lib-group[class*="sec-"] .list{background:linear-gradient(90deg,var(--sec-bg),#fff 220px)}
+.lib-group[class*="sec-"] .lib-head{padding:8px 12px;background:var(--sec-bg);border-left:4px solid var(--sec)}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, callAdmin } from "../lib/supabase";
+import { useUnsavedGuard } from "../lib/unsaved";
 import { city, myTz, offset } from "../lib/tz";
 import { useLiveDocs } from "../components/LiveWriting";
 import { SECTIONS, type Lesson, type Material, type Profile, type Task, type WritingDoc } from "../lib/types";

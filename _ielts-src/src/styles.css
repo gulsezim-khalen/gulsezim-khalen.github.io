@@ -644,3 +644,16 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .lib-group[class*="sec-"] .ficon{background:var(--sec)!important;color:#fff}
 .lib-group[class*="sec-"] .list{background:linear-gradient(90deg,var(--sec-bg),#fff 220px)}
 .lib-group[class*="sec-"] .lib-head{padding:8px 12px;background:var(--sec-bg);border-left:4px solid var(--sec)}
+
+/* writing: task stays in view while the student writes */
+.write-split{display:grid;grid-template-columns:minmax(300px,40%) minmax(0,1fr);gap:22px;align-items:start}
+.write-task{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;margin:0}
+.write-task .task-imgs.large img{width:100%;max-width:none}
+.write-task-x,.task-fab{display:none!important}
+@media (max-width:1000px){
+  .write-split{grid-template-columns:1fr}
+  .write-task{display:none;position:fixed;left:10px;right:10px;bottom:72px;top:auto;max-height:62vh;z-index:70;box-shadow:0 24px 60px -18px rgba(36,20,47,.55);background:#fff}
+  .write-task.open{display:block}
+  .write-task-x{display:inline-flex!important}
+  .task-fab{display:inline-flex!important;position:fixed;right:16px;bottom:16px;z-index:71;box-shadow:0 12px 30px -10px rgba(91,35,132,.6)}
+}

@@ -31,6 +31,7 @@ export default function WritingPage() {
   const toast = useToast();
   const [doc, setDoc] = useState<WritingDoc | null>(null);
   const [task, setTask] = useState<Task | null>(null);
+  const [taskOpen, setTaskOpen] = useState(false);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [student, setStudent] = useState<Profile | null>(null);
   const [review, setReview] = useState<Partial<WritingReview>>({ feedback: "" });
@@ -219,8 +220,23 @@ export default function WritingPage() {
     return (
       <div>
         {header}
-        {instructions}
-        <CollabEditor docId={doc.id} me={me} editable onReady={onEditorReady} onWords={setWords} />
+        {task && (task.instructions || task.images?.length) ? (
+          <div className="write-split">
+            <aside className={`write-task card plain tight ${taskOpen ? "open" : ""}`}>
+              <div className="row between" style={{ marginBottom: 8 }}>
+                <b>Task{task.min_words ? ` · min ${task.min_words} words` : ""}</b>
+                <button className="icon-btn write-task-x" title="Hide task" onClick={() => setTaskOpen(false)}>{Icon.x}</button>
+              </div>
+              {task.instructions && <div className="prose" dangerouslySetInnerHTML={{ __html: task.instructions }} />}
+              <div style={{ marginTop: 10 }}><TaskImages paths={task.images ?? []} large /></div>
+              <p className="muted small" style={{ marginTop: 8 }}>Tap the picture to enlarge.</p>
+            </aside>
+            <div className="write-main">
+              <CollabEditor docId={doc.id} me={me} editable onReady={onEditorReady} onWords={setWords} />
+            </div>
+            <button className="btn fill task-fab" onClick={() => setTaskOpen((v) => !v)}>{taskOpen ? "Hide task" : "📄 Show task"}</button>
+          </div>
+        ) : <CollabEditor docId={doc.id} me={me} editable onReady={onEditorReady} onWords={setWords} />}
         <p className="muted small" style={{ marginTop: 10, textAlign: "center" }}>Saved automatically. Your teacher can see your writing live. Paste or drop a picture (a chart, a table) — or use 🖼 Picture.</p>
         {isNotebook && <div style={{ textAlign: "center", marginTop: 6 }}><button className="btn quiet sm" onClick={() => newNotebook(false)}>{Icon.plus} New notebook</button></div>}
       </div>

@@ -163,7 +163,7 @@ function LessonPicker({ week, lessons, taken, weekOf, onClose, onAdd }: {
         <div className="tabs sm">{(["All", ...SECTIONS] as const).map((s) => <button key={s} className={sec === s ? "on" : ""} onClick={() => setSec(s)}>{s}</button>)}</div>
         <input className="input" style={{ width: 220 }} placeholder="Search lessons…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
       </div>
-      {list.length === 0 ? <p className="muted">No lessons match.</p> : (
+      {list.length === 0 ? <p className="muted pick-empty">No lessons match.</p> : (
         <div className="pick-grid">
           {list.map((l) => {
             const on = sel.includes(l.id);

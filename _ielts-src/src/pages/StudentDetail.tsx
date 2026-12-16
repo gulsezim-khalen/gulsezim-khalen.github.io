@@ -27,6 +27,7 @@ export default function StudentDetail() {
   const [lessonMats, setLessonMats] = useState<Record<string, string[]>>({});
   const [la, setLa] = useState<Set<string>>(new Set());
   const [ma, setMa] = useState<Set<string>>(new Set());
+  const [allMode, setAllMode] = useState(false);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [tab, setTab] = useState<"course" | "table" | "plan" | "access" | "work" | "mock">("course");
   const live = useLiveDocs(id);
@@ -59,6 +60,7 @@ export default function StudentDetail() {
       ]);
       if (!p.data) { setMissing(true); return; }
       setS(p.data as Profile);
+      setAllMode(!!(p.data as Profile).all_materials);
       setLessons((l.data ?? []) as Lesson[]);
       setTasks((t.data ?? []) as Task[]);
       setMats((m.data ?? []) as Material[]);
@@ -83,6 +85,11 @@ export default function StudentDetail() {
       if (la.size) await supabase.from("lesson_access").upsert([...la].map((l) => ({ student_id: id, lesson_id: l })), { ignoreDuplicates: true });
       await supabase.from("material_access").delete().eq("student_id", id).not("material_id", "in", `(${[...ma].join(",") || none})`);
       if (ma.size) await supabase.from("material_access").upsert([...ma].map((m) => ({ student_id: id, material_id: m })), { ignoreDuplicates: true });
+      if (allMode !== !!s?.all_materials) {
+        const { error } = await supabase.from("profiles").update({ all_materials: allMode }).eq("id", id);
+        if (error) throw error;
+        setS((x) => (x ? { ...x, all_materials: allMode } : x));
+      }
       setDirty(false); toast("Access saved");
     } catch (e: any) { toast(e.message); }
     setSaving(false);
@@ -154,7 +161,11 @@ export default function StudentDetail() {
         <div className="grid g2" style={{ alignItems: "start" }}>
           <div className="card">
             <h3 style={{ marginBottom: 4 }}>Lessons</h3>
-            <p className="muted small" style={{ marginBottom: 14 }}>Ticked lessons appear in the student's sections.</p>
+            <div className="row between" style={{ marginBottom: 14 }}>
+              <p className="muted small" style={{ margin: 0 }}>Ticked lessons appear in the student's sections.</p>
+              {lessons.length > 0 && (() => { const allL = lessons.every((l) => la.has(l.id)); return (
+                <button className="btn quiet sm" onClick={() => { setLa(allL ? new Set() : new Set(lessons.map((l) => l.id))); if (!allL) { const n = new Set(ma); Object.values(lessonMats).flat().forEach((m) => n.add(m)); setMa(n); } setDirty(true); }}>{allL ? "Untick every lesson" : "Open every lesson"}</button>); })()}
+            </div>
             {SECTIONS.map((sec) => {
               const ls = lessons.filter((l) => l.section === sec);
               if (!ls.length) return null;
@@ -182,13 +193,29 @@ export default function StudentDetail() {
           </div>
           <div className="card">
             <h3 style={{ marginBottom: 4 }}>Files & links</h3>
-            <p className="muted small" style={{ marginBottom: 14 }}>Only ticked materials can be opened by the student — also inside lessons.</p>
+            <div className="tabs sm" style={{ margin: "8px 0 10px" }}>
+              <button className={allMode ? "on" : ""} onClick={() => { if (!allMode) { setAllMode(true); setMa(new Set(mats.map((m) => m.id))); setDirty(true); } }}>All materials</button>
+              <button className={!allMode ? "on" : ""} onClick={() => { if (allMode) { setAllMode(false); setDirty(true); } }}>Only chosen</button>
+            </div>
+            <p className="muted small" style={{ marginBottom: 14 }}>{allMode
+              ? <>The student gets <b>every file</b>, including ones you add later. Press <b>Exclude</b> on anything they shouldn't see. · {mats.filter((m) => ma.has(m.id)).length} open, {mats.filter((m) => !ma.has(m.id)).length} excluded</>
+              : <>Only ticked materials can be opened by the student — also inside lessons. · {mats.filter((m) => ma.has(m.id)).length} of {mats.length} open</>}</p>
             {folders.map((fo) => {
               const ms = mats.filter((m) => (m.folder || "") === fo);
+              const allOn = ms.every((m) => ma.has(m.id));
+              const setAll = (on: boolean) => { const n = new Set(ma); ms.forEach((m) => (on ? n.add(m.id) : n.delete(m.id))); setMa(n); setDirty(true); };
               return (
                 <div key={fo} style={{ marginBottom: 14 }}>
-                  {folders.length > 1 && <div className="eyebrow" style={{ margin: "6px 0" }}>{fo || "Unsorted"}</div>}
-                  {ms.map((m) => (
+                  <div className="row between" style={{ margin: "6px 0" }}>
+                    <span className="eyebrow">{fo || "Unsorted"}</span>
+                    <button className="btn quiet sm" onClick={() => setAll(!allOn)}>{allMode ? (allOn ? "Exclude folder" : "Include folder") : (allOn ? "Untick all" : "Tick all")}</button>
+                  </div>
+                  {ms.map((m) => allMode ? (
+                    <div key={m.id} className={`check ${ma.has(m.id) ? "on" : "excluded"}`}>
+                      <FileIcon kind={m.kind} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</span>
+                      <button className={`btn sm ${ma.has(m.id) ? "quiet" : ""}`} onClick={() => toggle(ma, setMa, m.id)}>{ma.has(m.id) ? "Exclude" : "Include"}</button>
+                    </div>
+                  ) : (
                     <label key={m.id} className={`check ${ma.has(m.id) ? "on" : ""}`}>
                       <input type="checkbox" checked={ma.has(m.id)} onChange={() => toggle(ma, setMa, m.id)} />
                       <FileIcon kind={m.kind} /><span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</span>

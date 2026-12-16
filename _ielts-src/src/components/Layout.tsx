@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import { supabase } from "../lib/supabase";
-import { Avatar, Icon } from "./ui";
+import { Avatar, Icon, Modal } from "./ui";
 import { endPreview, resetPreview, startPreview } from "../lib/preview";
 import { useLiveDocs } from "./LiveWriting";
 
 export default function Layout() {
   const { profile, isAdmin, signOut } = useAuth();
+  const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [toReview, setToReview] = useState(0);
   const loc = useLocation();
@@ -62,9 +63,14 @@ export default function Layout() {
         <div className="side-foot">
           <Avatar p={profile} />
           <div className="who"><b>{profile?.full_name || profile?.username}</b><small>{isAdmin ? "Teacher" : "Student"}</small></div>
-          <button className="icon-btn" title="Sign out" onClick={signOut}>{Icon.out}</button>
+          <button className="icon-btn" title="Sign out" onClick={() => setAskOut(true)}>{Icon.out}</button>
         </div>
       </aside>
+      {askOut && <Modal title="Sign out?" onClose={() => setAskOut(false)}
+        foot={<><button className="btn quiet sm" onClick={() => setAskOut(false)}>Stay</button>
+          <button className="btn fill sm" onClick={async () => { setAskOut(false); await signOut(); }}>Sign out</button></>}>
+        <p style={{ margin: 0 }}>Are you sure you want to sign out of IELTS Studio?</p>
+      </Modal>}
       <main className="main">
         {isPreview && (
           <div className="preview-bar">

@@ -33,6 +33,9 @@ function ClassCalendar() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [students, setStudents] = useState<Profile[]>([]);
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  // the calendar opens on the current week; the teacher can switch to 2 weeks or a month
+  const [range, setRange] = useState<"week" | "2weeks" | "month">("week");
+  const [anchor, setAnchor] = useState(() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; });
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<string>("all");
@@ -68,7 +71,15 @@ function ClassCalendar() {
   // month grid starting Monday
   const first = new Date(month);
   const offset = (first.getDay() + 6) % 7;
-  const cells = Array.from({ length: 42 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i));
+  const span = range === "week" ? 7 : range === "2weeks" ? 14 : 42;
+  const cells = range === "month"
+    ? Array.from({ length: 42 }, (_, i) => new Date(month.getFullYear(), month.getMonth(), 1 - offset + i))
+    : Array.from({ length: span }, (_, i) => new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + i));
+  const step = (dir: number) => range === "month"
+    ? setMonth(new Date(month.getFullYear(), month.getMonth() + dir, 1))
+    : setAnchor(new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + dir * span));
+  const fmtD = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const heading = range === "month" ? month.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : `${fmtD(cells[0])} – ${fmtD(cells[cells.length - 1])} ${cells[cells.length - 1].getFullYear()}`;
   const todayKey = dayKey(new Date());
   // homework to check is due by that student's next class after it was sent (or in 2 days if no class is planned)
   const reviews = toCheck.filter((d) => filter === "all" || d.student_id === filter).map((d) => {
@@ -160,18 +171,25 @@ function ClassCalendar() {
 
       <div className="cal-layout">
         <div className="card" style={{ padding: 18 }}>
-          <div className="row between" style={{ marginBottom: 12 }}>
-            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
-            <h3>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
-            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+          <div className="row between" style={{ marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
+            <div className="tabs sm">
+              {([["week", "Week"], ["2weeks", "2 weeks"], ["month", "Month"]] as const).map(([v, t]) =>
+                <button key={v} className={range === v ? "on" : ""} onClick={() => { setRange(v); setPicked(null); }}>{t}</button>)}
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="icon-btn" onClick={() => step(-1)}>‹</button>
+              <h3 style={{ minWidth: 190, textAlign: "center" }}>{heading}</h3>
+              <button className="icon-btn" onClick={() => step(1)}>›</button>
+              <button className="btn quiet sm" onClick={() => { const d = new Date(); d.setHours(0, 0, 0, 0); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); setAnchor(d); }}>Today</button>
+            </div>
           </div>
-          <div className="cal-grid">
+          <div className={`cal-grid ${range}`}>
             {DAYS.map((d) => <div key={d} className="cal-dow">{d}</div>)}
             {cells.map((d) => {
               const k = dayKey(d);
               const items = byDay.get(k) ?? [];
               return (
-                <div key={k} className={`cal-cell click ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${picked === k ? "picked" : ""}`}
+                <div key={k} className={`cal-cell click fixed-${range} ${range === "month" && d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${picked === k ? "picked" : ""}`}
                   onClick={() => setPicked(picked === k ? null : k)} title="Show this day">
                   <span className="cal-num">{d.getDate()}</span>
                   {(() => {
@@ -185,7 +203,7 @@ function ClassCalendar() {
                       }),
                       ...revs.map((r) => <Link key={r.id} to={`/writing/${r.id}`} className="cal-ev due" onClick={(e) => e.stopPropagation()} title={`Check by this class: ${name(r.student_id)} — ${r.title}`}>✎ {name(r.student_id).split(" ")[0]}</Link>),
                     ];
-                    const MAX = 3;
+                    const MAX = range === "week" ? 6 : 3;
                     return <>{chips.slice(0, MAX)}{chips.length > MAX && <span className="cal-more">+{chips.length - MAX} more</span>}</>;
                   })()}
                 </div>

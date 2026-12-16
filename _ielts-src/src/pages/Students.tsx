@@ -72,7 +72,7 @@ export default function Students() {
             <Link key={s.id} to={`/students/${s.id}`}>
               <Avatar p={s} />
               <span className="grow"><b>{s.full_name || s.username}</b><span className="muted small">@{s.username} · since {fmtDate(s.created_at, false)}</span></span>
-              {s.current_band && <span className="band sm" title="Latest band">{Number(s.current_band).toFixed(1)}</span>}
+              {s.current_band && <span className="band-chip" title="The student's latest IELTS band score"><small>Latest band</small><b>{Number(s.current_band).toFixed(1)}</b></span>}
               {owner && teachers.length > 1 && <span className="pill ghost" title="Teacher">{tName(s.teacher_id)}</span>}
               <span className="pill ghost">{counts[s.id]?.lessons ?? 0} lessons open</span>
               {counts[s.id]?.pending ? <span className="pill warn">{counts[s.id].pending} to check</span> : null}

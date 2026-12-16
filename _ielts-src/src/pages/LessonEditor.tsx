@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useUnsavedGuard } from "../lib/unsaved";
 import { supabase } from "../lib/supabase";
 import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, type Task, type TaskKind } from "../lib/types";
 import RichEditor from "../components/RichEditor";
@@ -41,6 +42,8 @@ export default function LessonEditor() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [vocabCount, setVocabCount] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  useUnsavedGuard(dirty);
 
   useEffect(() => {
     (async () => {
@@ -62,7 +65,7 @@ export default function LessonEditor() {
       setStudents((st.data ?? []) as Profile[]);
       setAccess(new Set((la.data ?? []).map((x: any) => x.student_id)));
     })();
-  }, [id]);
+  }, [id, reloadKey]);
 
   const upd = <K extends keyof Lesson>(k: K, v: Lesson[K]) => { setLesson((l) => l && { ...l, [k]: v }); setDirty(true); };
   const updTask = (k: string, patch: Partial<DraftTask>) => { setTasks((ts) => ts.map((t) => (t.key === k ? { ...t, ...patch } : t))); setDirty(true); };
@@ -139,6 +142,7 @@ export default function LessonEditor() {
           <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
           <button className="btn quiet sm" onClick={duplicate}>{Icon.copy} Duplicate</button>
           <button className="btn danger sm" onClick={remove}>{Icon.trash} Delete</button>
+          {dirty && <button className="btn quiet sm" onClick={() => { if (window.confirm("Discard all unsaved changes to this lesson?")) { setDirty(false); setReloadKey((k) => k + 1); } }}>Reset changes</button>}
           <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save changes" : "Saved"}</button>
         </div>
       </div>

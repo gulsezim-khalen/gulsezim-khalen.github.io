@@ -59,6 +59,7 @@ function MyDictionary() {
   const [words, setWords] = useState<StudentWord[] | null>(null);
   const [f, setF] = useState({ word: "", ru: "", kk: "", note: "" });
   const [busy, setBusy] = useState(false);
+  const [autoFor, setAutoFor] = useState(""); // the word the current translations were made for
   const [mode, setMode] = useState<"edit" | "learn">("edit");
 
   const load = () => profile && supabase.from("student_words").select("*").eq("student_id", profile.id).order("created_at", { ascending: false })
@@ -68,15 +69,18 @@ function MyDictionary() {
   async function autoTranslate() {
     if (!f.word.trim()) return;
     setBusy(true);
-    const [ru, kk] = await Promise.all([f.ru ? f.ru : translate(f.word, "ru"), f.kk ? f.kk : translate(f.word, "kk")]);
-    setF({ ...f, ru, kk }); setBusy(false);
+    // always translate the word that is in the box now (the old translation may belong to the previous word)
+    const word = f.word.trim();
+    const [ru, kk] = await Promise.all([translate(word, "ru"), translate(word, "kk")]);
+    setF((cur) => (cur.word.trim() === word ? { ...cur, ru: ru || cur.ru, kk: kk || cur.kk } : cur)); setBusy(false);
+    setAutoFor(word);
     if (!ru && !kk) toast("No translation found — type it yourself");
   }
   async function add() {
     if (!f.word.trim() || !profile) return;
     const { error } = await supabase.from("student_words").insert({ student_id: profile.id, word: f.word.trim(), ru: f.ru.trim(), kk: f.kk.trim(), note: f.note.trim() });
     if (error) return toast(error.message);
-    setF({ word: "", ru: "", kk: "", note: "" }); load();
+    setF({ word: "", ru: "", kk: "", note: "" }); setAutoFor(""); load();
   }
   async function save(w: StudentWord, patch: Partial<StudentWord>) {
     setWords((words ?? []).map((x) => (x.id === w.id ? { ...x, ...patch } : x)));
@@ -90,7 +94,12 @@ function MyDictionary() {
       <div className="card">
         <h3 style={{ marginBottom: 12 }}>Add a new word</h3>
         <div className="grid g4" style={{ gap: 10 }}>
-          <input className="input" placeholder="English word or phrase" value={f.word} onChange={(e) => setF({ ...f, word: e.target.value })} onBlur={() => !f.ru && !f.kk && f.word && autoTranslate()} />
+          <input className="input" placeholder="English word or phrase" value={f.word} onChange={(e) => {
+            const word = e.target.value;
+            // translations filled in automatically for another word are cleared, so the next translation is fresh
+            setF(autoFor && autoFor !== word.trim() ? { ...f, word, ru: "", kk: "" } : { ...f, word });
+            if (autoFor && autoFor !== word.trim()) setAutoFor("");
+          }} onBlur={() => !f.ru && !f.kk && f.word && autoTranslate()} />
           <input className="input" placeholder="Русский" value={f.ru} onChange={(e) => setF({ ...f, ru: e.target.value })} />
           <input className="input" placeholder="Қазақша" value={f.kk} onChange={(e) => setF({ ...f, kk: e.target.value })} />
           <input className="input" placeholder="Note / example (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />

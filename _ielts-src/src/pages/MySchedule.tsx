@@ -8,7 +8,7 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { engnovateUrl, testForWeek } from "../lib/practice";
 import ClassBar from "../components/ClassBar";
 import { city, myTz } from "../lib/tz";
-import { Empty, Spinner, SectionPill } from "../components/ui";
+import { Empty, Icon, Spinner, SectionPill } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -30,6 +30,7 @@ export default function MySchedule() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [practice, setPractice] = useState<PracticeResult[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
   const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [showDone, setShowDone] = useState(false);
   const [days, setDays] = useState(7); // how far ahead "Coming up" looks
@@ -137,14 +138,28 @@ export default function MySchedule() {
             {cells.map((d) => {
               const k = dayKey(d);
               return (
-                <div key={k} className={`cal-cell ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""}`}>
+                <div key={k} className={`cal-cell fixed ${d.getMonth() !== month.getMonth() ? "out" : ""} ${k === todayKey ? "today" : ""} ${picked === k ? "picked" : ""}`}
+                  onClick={() => (byDay.get(k) ?? []).length && setPicked(picked === k ? null : k)}>
                   <span className="cal-num">{d.getDate()}</span>
-                  {(byDay.get(k) ?? []).map((it, i) => <span key={i} style={{ display: "contents" }}>{chip(it)}</span>)}
+                  {/* classes are written out; homework is only counted, so the cell never grows */}
+                  {(byDay.get(k) ?? []).filter((it) => it.kind === "class").map((it, i) => <span key={i} style={{ display: "contents" }}>{chip(it)}</span>)}
+                  {(() => {
+                    const due = (byDay.get(k) ?? []).filter((it) => it.kind !== "class");
+                    if (!due.length) return null;
+                    const left = due.filter((it) => !(it as any).done).length;
+                    return <span className={`cal-count ${left ? "" : "ok"}`}>{left ? `${left} task${left === 1 ? "" : "s"} due` : `✓ ${due.length} done`}</span>;
+                  })()}
                 </div>
               );
             })}
           </div>
-          <div className="cal-legend"><span><i className="lgd cls" /> Class</span><span><i className="lgd due" /> Homework due</span><span><i className="lgd ok" /> Done</span></div>
+          <div className="cal-legend"><span><i className="lgd cls" /> Class</span><span><i className="lgd due" /> Homework due (number of tasks)</span><span><i className="lgd ok" /> Done</span><span className="muted small">Click a day to see its tasks</span></div>
+          {picked && (byDay.get(picked) ?? []).length > 0 && (
+            <div className="day-panel">
+              <div className="row between"><b>{dayLabel(cells.find((c) => dayKey(c) === picked) ?? new Date())}</b><button className="icon-btn" onClick={() => setPicked(null)}>{Icon.x}</button></div>
+              <div className="stack" style={{ gap: 6, marginTop: 8 }}>{(byDay.get(picked) ?? []).map((it, i) => <span key={i} style={{ display: "contents" }}>{chip(it)}</span>)}</div>
+            </div>
+          )}
         </div>
         <div>
           <div className="row between" style={{ marginBottom: 10 }}>

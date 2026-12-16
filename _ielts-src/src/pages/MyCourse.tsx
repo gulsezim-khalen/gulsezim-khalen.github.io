@@ -26,7 +26,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
   const [practice, setPractice] = useState<PracticeResult[]>([]);
   const [skills, setSkills] = useState<{ writing: number | null; speaking: number | null; vocab: number | null; grammar: number | null }>({ writing: null, speaking: null, vocab: null, grammar: null });
   const [open, setOpen] = useState<Set<number>>(new Set());
-  const [view, setView] = useState<"weeks" | "table">("weeks");
+  const [view, setView] = useState<"weeks" | "table">("table");
   const [vocab, setVocab] = useState<Pick<VocabItem, "lesson_id" | "word" | "translation">[]>([]);
   const [lm, setLm] = useState<{ lesson_id: string; material_id: string; position: number }[]>([]);
   const [mats, setMats] = useState<Map<string, Material>>(new Map());
@@ -110,8 +110,8 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
             </div>
           </div>
           <div className="tabs">
-            <button className={view === "weeks" ? "on" : ""} onClick={() => setView("weeks")}>Weeks</button>
             <button className={view === "table" ? "on" : ""} onClick={() => setView("table")}>Table</button>
+            <button className={view === "weeks" ? "on" : ""} onClick={() => setView("weeks")}>Weeks</button>
           </div>
         </div>
       )}

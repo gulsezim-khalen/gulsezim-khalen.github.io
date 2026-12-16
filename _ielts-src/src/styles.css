@@ -589,3 +589,53 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 
 .pill.Practice{background:#fdeef3;color:#a8325f}
 .viewer-dl{position:absolute;right:16px;bottom:64px;z-index:5}
+
+/* ---- section colours (one source of truth) ---- */
+.sec-Vocabulary{--sec:#2f5f9f;--sec-bg:#eaf2fc}
+.sec-Speaking{--sec:#1b6b78;--sec-bg:#e2f3f5}
+.sec-Grammar{--sec:#3e7a2f;--sec-bg:#edf6e8}
+.sec-Writing{--sec:#7c2a8a;--sec-bg:#f5eaf8}
+.sec-Reading{--sec:#9a5512;--sec-bg:#fbf0e3}
+.sec-Listening{--sec:#5b3aa6;--sec-bg:#eee8fb}
+.sec-Practice{--sec:#b02a5b;--sec-bg:#fdebf1}
+.pill.Speaking{background:#e2f3f5;color:#1b6b78}
+.pill.Reading{background:#fbf0e3;color:#9a5512}
+.pill.Practice{background:#fdebf1;color:#b02a5b}
+/* every section badge has the same size */
+.pill.Writing,.pill.Speaking,.pill.Listening,.pill.Reading,.pill.Vocabulary,.pill.Grammar,.pill.Practice{min-width:112px;justify-content:center;box-sizing:border-box}
+.lesson-card[class*="sec-"]{border-left:4px solid var(--sec);background:linear-gradient(180deg,var(--sec-bg),#fff 70px)}
+.lesson-card[class*="sec-"]::before{display:none}
+.lib-group{--sec:var(--plum);--sec-bg:#f7f1fa}
+.lib-head{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--sec);margin:0 0 10px}
+.lib-dot{width:10px;height:10px;border-radius:50%;background:var(--sec)}
+.lib-group .list{border-left:4px solid var(--sec)}
+.lib-group .list > *:hover{background:var(--sec-bg)}
+.band-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 12px;background:#fff;white-space:nowrap}
+.band-chip small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--ink-2)}
+.band-chip b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;border-radius:999px;background:linear-gradient(135deg,#5b2384,#b2328f);color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;padding:0 6px}
+/* calendar cells keep one size: classes are listed, homework is counted */
+.cal-cell.fixed{height:118px;min-height:0;overflow:hidden;cursor:default}
+.cal-cell.fixed:has(.cal-count){cursor:pointer}
+.cal-cell.fixed.picked{outline:2px solid var(--orchid);outline-offset:-2px}
+.cal-count{display:block;margin-top:4px;font-size:11.5px;font-weight:600;color:#9a5512;background:#fbf0e3;border-radius:6px;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-count.ok{color:var(--ok);background:var(--ok-bg)}
+.day-panel{margin-top:14px;border:1px solid var(--line);background:#fff;padding:14px 16px}
+@media (max-width:700px){.cal-cell.fixed{height:74px}.cal-count{font-size:10px;padding:2px 4px}}
+.tabs.sm button{padding:6px 12px;font-size:11px}
+.cal-cell.fixed-month{height:118px;min-height:0;overflow:hidden}
+.cal-cell.fixed-2weeks{height:150px;min-height:0;overflow:hidden}
+.cal-cell.fixed-week{height:260px;min-height:0;overflow:hidden}
+@media (max-width:700px){.cal-cell.fixed-month{height:74px}.cal-cell.fixed-2weeks{height:96px}.cal-cell.fixed-week{height:160px}}
+/* programme builder */
+.course-item[class*="sec-"]{border-left:4px solid var(--sec)}
+.add-lessons{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:1.5px dashed #d8c6e4;background:transparent;color:var(--plum);font:inherit;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s}
+.add-lessons:hover{background:#faf5fc;border-color:var(--orchid)}
+.prog-week.flash{animation:progflash 2.4s var(--ease)}
+@keyframes progflash{0%,40%{box-shadow:0 0 0 3px var(--orchid);background:#fbf3fa}100%{box-shadow:none}}
+.save-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:18px;justify-content:space-between;width:min(940px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);box-shadow:0 18px 50px -18px rgba(60,20,90,.45);padding:12px 16px;flex-wrap:wrap}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-height:56vh;overflow:auto;padding:2px}
+.pick-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:14px 14px 12px;border:1px solid var(--line);border-left:4px solid var(--sec);background:linear-gradient(180deg,var(--sec-bg),#fff 60px);font:inherit;color:inherit;cursor:pointer;transition:box-shadow .2s,border-color .2s}
+.pick-card:hover{box-shadow:var(--shadow)}
+.pick-card.on{border-color:var(--sec);box-shadow:0 0 0 2px var(--sec)}
+.pick-check{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:1.5px solid #cdb8db;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:#fff}
+.pick-card.on .pick-check{background:var(--sec);border-color:var(--sec)}

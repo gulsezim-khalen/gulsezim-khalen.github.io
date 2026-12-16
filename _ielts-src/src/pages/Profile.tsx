@@ -76,6 +76,7 @@ export default function Profile() {
           <div><b>Latest writing band</b><div className="muted small">{profile.target_band ? `Target ${Number(profile.target_band).toFixed(1)}` : "Set a target band above"}</div></div>
         </div>
       )}
+      {isAdmin && <JulYeraCard />}
       <div className="card plain">
         <h3 style={{ marginBottom: 12 }}>Change password</h3>
         <div className="grid g2">
@@ -84,6 +85,49 @@ export default function Profile() {
         </div>
         <button className="btn sm" style={{ marginTop: 12 }} onClick={changePw}>{Icon.key} Update password</button>
       </div>
+    </div>
+  );
+}
+
+function JulYeraCard() {
+  const { profile, refreshProfile } = useAuth();
+  const toast = useToast();
+  const [tg, setTg] = useState(profile?.julyera_telegram_id ? String(profile.julyera_telegram_id) : "");
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [key, setKey] = useState("");
+  useEffect(() => { supabase.rpc("julyera_connected").then(({ data }) => setConnected(!!data)); }, []);
+  async function saveTg() {
+    const v = tg.trim();
+    if (v && !/^\d{5,15}$/.test(v)) return toast("Telegram ID is a number, e.g. 123456789");
+    const { error } = await supabase.from("profiles").update({ julyera_telegram_id: v ? +v : null }).eq("id", profile!.id);
+    if (error) return toast(error.message);
+    await refreshProfile(); toast(v ? "Classes and checks will go to your JulYera" : "JulYera turned off for you");
+  }
+  async function newKey() {
+    const { data, error } = await supabase.rpc("generate_julyera_secret");
+    if (error) return toast(error.message);
+    setKey(String(data)); setConnected(true);
+  }
+  return (
+    <div className="card plain" style={{ marginBottom: 22 }}>
+      <h3 style={{ marginBottom: 6 }}>JulYera assistant</h3>
+      <p className="muted small" style={{ marginBottom: 12 }}>Every class you schedule and every essay a student submits for checking appears in JulYera as its own task, with a reminder. Changes and cancellations follow automatically.</p>
+      <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+        <input className="input" style={{ maxWidth: 240 }} inputMode="numeric" placeholder="Your Telegram ID" value={tg} onChange={(e) => setTg(e.target.value)} />
+        <button className="btn sm" onClick={saveTg}>Save</button>
+        <span className="muted small">{connected === null ? "" : connected ? "✓ Platform linked to JulYera" : "Not linked yet"}</span>
+      </div>
+      <p className="muted small" style={{ marginTop: 8 }}>Send /start to the JulYera bot; your Telegram ID is the number in your JulYera profile (or ask @userinfobot).</p>
+      {profile?.is_owner && (
+        <div style={{ marginTop: 14 }}>
+          <button className="btn quiet sm" onClick={newKey}>{connected ? "Make a new link key" : "Create link key"}</button>
+          {key && <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: "var(--soft, #f6eef8)" }}>
+            <div className="small"><b>Link key</b> (shown once): put it on Render as <code>IELTS_SYNC_SECRET</code> for JulYera.</div>
+            <code style={{ wordBreak: "break-all", userSelect: "all" }}>{key}</code>
+            <div><button className="btn sm" style={{ marginTop: 8 }} onClick={() => { navigator.clipboard?.writeText(key); toast("Copied"); }}>Copy</button></div>
+          </div>}
+        </div>
+      )}
     </div>
   );
 }

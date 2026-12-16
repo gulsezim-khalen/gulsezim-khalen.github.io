@@ -81,7 +81,7 @@ export default function Lessons() {
             const due = isAdmin ? null : dueFor(l.id, sch);
             const wk = isAdmin ? null : weekOf(l.id, sch);
             return (
-              <Link key={l.id} to={isAdmin ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`} className="lesson-card">
+              <Link key={l.id} to={isAdmin ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`} className={`lesson-card sec-${l.section}`}>
                 <div className="row between"><SectionPill s={l.section} />{!isAdmin && <Deadline date={due} done={done} />}</div>
                 <h3>{l.title}</h3>
                 {l.topic && <div className="muted small">{l.topic}</div>}

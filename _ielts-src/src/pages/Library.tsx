@@ -103,8 +103,8 @@ export default function Library() {
       {shown.length === 0 ? <Empty title={isAdmin ? "Nothing here yet" : "No materials yet"}>{!isAdmin && <p>Your teacher will open files for you.</p>}</Empty> : (
         <div className="stack lg">
           {[...groups.entries()].sort(([a, x], [b, y]) => gkey(x) - gkey(y) || natural(a, b)).map(([g, ms]) => (
-            <div key={g}>
-              {groups.size > 1 && <div className="eyebrow" style={{ marginBottom: 10 }}>{g || "Unsorted"}</div>}
+            <div key={g} className={`lib-group sec-${(g || "none").replace(/\s+/g, "")}`}>
+              {groups.size > 1 && <div className="lib-head"><span className="lib-dot" />{g || "Unsorted"}<span className="muted small">{ms.length}</span></div>}
               <div className="list">
                 {ms.map((m) => (
                   <div key={m.id}>

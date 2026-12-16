@@ -29,6 +29,7 @@ export default function StudentDetail() {
   const live = useLiveDocs(id);
   const [reload, setReload] = useState(0);
   const [dirty, setDirty] = useState(false);
+  useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
   const { profile: me } = useAuth();

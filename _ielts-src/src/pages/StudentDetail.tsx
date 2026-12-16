@@ -100,7 +100,13 @@ export default function StudentDetail() {
   const docs = [...(work.docs as WritingDoc[])].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
   const liveIds = new Set(live.map((d) => d.id));
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
+  mats.sort((a, b) => (a.folder || "").localeCompare(b.folder || "") || a.name.localeCompare(b.name, undefined, { numeric: true }));
 
+  const weekOf = (t: string) => { const m = /^W(\d+)\./.exec(t); return m ? +m[1] : 999; };
+  const writingLessons = lessons.filter((l) => la.has(l.id))
+    .map((l) => ({ l, lt: tasks.filter((t) => t.lesson_id === l.id && t.kind === "writing") }))
+    .filter((x) => x.lt.length)
+    .sort((a, b) => weekOf(a.l.title) - weekOf(b.l.title) || a.l.title.localeCompare(b.l.title, undefined, { numeric: true }));
   const hasEmail = !!s.email && !s.email.endsWith("@students.julie-ielts.app");
   return (
     <div style={{ maxWidth: 1060 }}>
@@ -229,23 +235,26 @@ export default function StudentDetail() {
         </div>
       ) : (
         <div className="stack lg">
-          <div className="list">
-            {lessons.filter((l) => la.has(l.id)).map((l) => {
-              const lt = tasks.filter((t) => t.lesson_id === l.id);
-              const pr = lessonProgress(lt, work);
-              return (
-                <Link key={l.id} to={`/lessons/${l.id}`}>
-                  <SectionPill s={l.section} />
-                  <span className="grow"><b>{l.title}</b><span className="muted small">Class {fmtDate(l.class_date)}</span></span>
-                  <div style={{ width: 140 }}><div className="progress"><i style={{ width: `${pr.total ? (pr.done / pr.total) * 100 : 0}%` }} /></div></div>
-                  <span className="small muted" style={{ width: 70, textAlign: "right" }}>{pr.done}/{pr.total} tasks</span>
-                </Link>
-              );
-            })}
-            {!la.size && <div className="muted">No lessons opened yet.</div>}
+          <div>
+            <h2>Writing tasks by lesson</h2>
+            <p className="muted small" style={{ marginBottom: 10 }}>Only lessons that have writing tasks. Other lessons are on the Course tab.</p>
+            <div className="list">
+              {writingLessons.map(({ l, lt }) => {
+                const pr = lessonProgress(lt, work);
+                return (
+                  <Link key={l.id} to={`/lessons/${l.id}`}>
+                    <SectionPill s={l.section} />
+                    <span className="grow"><b>{l.title}</b><span className="muted small">{lt.length} writing task{lt.length === 1 ? "" : "s"}{l.class_date ? ` · class ${fmtDate(l.class_date)}` : ""}</span></span>
+                    <div style={{ width: 140 }}><div className="progress"><i style={{ width: `${pr.total ? (pr.done / pr.total) * 100 : 0}%` }} /></div></div>
+                    <span className="small muted" style={{ width: 70, textAlign: "right" }}>{pr.done}/{pr.total} done</span>
+                  </Link>
+                );
+              })}
+              {!writingLessons.length && <div className="muted" style={{ padding: 12 }}>No writing lessons opened yet.</div>}
+            </div>
           </div>
           <div>
-            <h2>Writing</h2>
+            <h2>Student's writing</h2>
             <div className="list">
               {docs.map((d) => (
                 <Link key={d.id} to={`/writing/${d.id}`}>

@@ -1,9 +1,10 @@
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { Spinner, ToastProvider } from "./components/ui";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 import Lessons from "./pages/Lessons";
 import LessonEditor from "./pages/LessonEditor";
@@ -30,6 +31,8 @@ function AdminOnly({ children }: { children: ReactNode }) {
 
 function Gate() {
   const { session, profile, loading, signOut } = useAuth();
+  const loc = useLocation();
+  if (loc.pathname.startsWith("/welcome/")) return <Routes><Route path="/welcome/:token" element={<Welcome />} /></Routes>;
   if (loading) return <Spinner />;
   if (!session) return <Login />;
   if (!profile) return <Spinner />;

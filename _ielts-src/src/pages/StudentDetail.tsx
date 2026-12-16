@@ -8,6 +8,7 @@ import { SECTIONS, type Lesson, type Material, type Profile, type Task, type Wri
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 import { genPassword } from "./Students";
+import { InviteBox, type Invite } from "../components/InviteBox";
 import CoursePlan from "../components/CoursePlan";
 import { useAuth } from "../auth";
 import ScheduleTable from "../components/ScheduleTable";
@@ -33,6 +34,13 @@ export default function StudentDetail() {
   useUnsavedGuard(dirty);
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState<string | null>(null);
+  const [em, setEm] = useState<string | null>(null);
+  const [inv, setInv] = useState<Invite | null>(null);
+  async function sendLink() {
+    if (!s) return;
+    try { const l = await callAdmin<{ token: string; expires: string; email: string }>("student_link", { student_id: s.id }); setInv({ ...l, name: s.full_name, purpose: s.password_set_at ? "reset" : "invite" }); }
+    catch (e: any) { toast(e.message); }
+  }
   const { profile: me } = useAuth();
   const [teachers, setTeachers] = useState<Profile[]>([]);
   useEffect(() => { supabase.from("profiles").select("*").eq("role", "admin").order("created_at").then(({ data }) => setTeachers((data ?? []) as Profile[])); }, []);
@@ -83,6 +91,7 @@ export default function StudentDetail() {
   const liveIds = new Set(live.map((d) => d.id));
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
 
+  const hasEmail = !!s.email && !s.email.endsWith("@students.julie-ielts.app");
   return (
     <div style={{ maxWidth: 1060 }}>
       <Link to="/students" className="small">← All students</Link>
@@ -95,7 +104,7 @@ export default function StudentDetail() {
           <div>
             <div className="eyebrow">Student</div>
             <h1 style={{ margin: "6px 0" }}>{s.full_name || s.username}</h1>
-            <div className="row muted small"><span>Login: <b>{s.username}</b></span>
+            <div className="row muted small"><span>{hasEmail ? <>Login: <b>{s.email}</b></> : <>Login: <b>{s.username}</b> (old login name)</>}</span>
               <span>· Time zone: <b>{s.timezone ? `${city(s.timezone)} (${offset(s.timezone)})` : "not known yet — set when the student first signs in"}</b>{s.timezone && s.timezone !== myTz() ? ` · now ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.timezone })} there` : ""}</span>
               {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
               {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
@@ -115,7 +124,10 @@ export default function StudentDetail() {
           </div>
         </div>
         <div className="row">
-          <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>
+          {hasEmail
+            ? <button className="btn quiet sm" onClick={sendLink} title="A one-time link where the student chooses a new password">{Icon.key} Password link</button>
+            : <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>}
+          <button className="btn quiet sm" onClick={() => setEm(hasEmail ? s.email! : "")}>{hasEmail ? "Change email" : "Add email"}</button>
           <button className="btn danger sm" onClick={async () => {
             if (!confirm(`Delete ${s.full_name || s.username}? Their login and all their work will be removed.`)) return;
             try { await callAdmin("delete_student", { student_id: s.id }); nav("/students"); } catch (e: any) { toast(e.message); }
@@ -219,6 +231,27 @@ export default function StudentDetail() {
         </div>
       )}
 
+      {em !== null && (
+        <Modal title={hasEmail ? "Change email" : "Add the student's email"} onClose={() => setEm(null)}
+          foot={<><button className="btn quiet sm" onClick={() => setEm(null)}>Cancel</button>
+            <button className="btn fill sm" onClick={async () => {
+              try {
+                const r = await callAdmin<{ email: string }>("set_email", { student_id: s.id, email: em });
+                setS({ ...s, email: r.email }); setEm(null);
+                toast(hasEmail ? "Email changed — the student signs in with the new one" : "Email added");
+                if (!hasEmail) { const l = await callAdmin<{ token: string; expires: string; email: string }>("student_link", { student_id: s.id }); setInv({ ...l, name: s.full_name, purpose: "invite" }); }
+              } catch (e: any) { toast(e.message); }
+            }}>Save</button></>}>
+          <label className="f">Email<span className="hint">This becomes the student's login{hasEmail ? "" : ". The old login name stops working; you'll get a link for them to choose a password"}.</span>
+            <input className="input" type="email" value={em} onChange={(e) => setEm(e.target.value)} /></label>
+        </Modal>
+      )}
+      {inv && (
+        <Modal title={inv.purpose === "invite" ? "Link to set a password" : "Link for a new password"} onClose={() => setInv(null)}
+          foot={<button className="btn fill sm" onClick={() => setInv(null)}>Done</button>}>
+          <InviteBox invite={inv} />
+        </Modal>
+      )}
       {pw !== null && (
         <Modal title="Set a new password" onClose={() => setPw(null)}
           foot={<><button className="btn quiet sm" onClick={() => setPw(null)}>Cancel</button>

@@ -25,7 +25,7 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null);
     const { error } = await supabase.auth.signInWithPassword({ email: toLoginEmail(login), password });
-    if (error) setErr(error.message === "Invalid login credentials" ? "Wrong login or password" : error.message);
+    if (error) setErr(error.message === "Invalid login credentials" ? "Wrong email or password" : error.message);
     setBusy(false);
   }
 
@@ -36,11 +36,12 @@ export default function Login() {
       <form className="auth-form" onSubmit={submit}>
         <div className="eyebrow">IELTS Studio</div>
         <h1>Welcome <em>back</em></h1>
-        <p className="muted">Sign in with the login and password your teacher gave you.</p>
-        <label className="f">Login<input className="input" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required /></label>
+        <p className="muted">Sign in with your email and password.</p>
+        <label className="f">Email<input className="input" autoComplete="username" inputMode="email" placeholder="you@example.com" value={login} onChange={(e) => setLogin(e.target.value)} required /></label>
         <label className="f">Password<input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {err && <div className="err">{err}</div>}
         <button className="btn fill" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <p className="muted small" style={{ marginTop: 4 }}>Forgot your password, or no password yet? Ask your teacher for a link. Had a login name before? It still works here.</p>
       </form>
     </div>
   );

@@ -657,3 +657,4 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
   .write-task-x{display:inline-flex!important}
   .task-fab{display:inline-flex!important;position:fixed;right:16px;bottom:16px;z-index:71;box-shadow:0 12px 30px -10px rgba(91,35,132,.6)}
 }
+.invite-msg{white-space:pre-wrap;font-size:14px;line-height:1.55;background:#faf6fc;border:1px solid var(--line);border-radius:12px;padding:14px 16px;word-break:break-word}

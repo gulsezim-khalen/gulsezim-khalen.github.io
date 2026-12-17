@@ -121,8 +121,8 @@ function MyDictionary() {
       </div>
       {words.length === 0 ? <Empty title="Your dictionary is empty">Add words you don't know — or tap the bookmark next to a topic word.</Empty>
         : mode === "learn" ? <VocabStudy items={asItems} personal /> : (
+          <><p className="muted small vocab-hint">Tip: swipe a word to the right to mark it as known.</p>
           <div className="table-wrap">
-            <p className="muted small vocab-hint">Tip: swipe a word to the right to mark it as known.</p>
             <table className="sched vocab-ed">
               <thead><tr><th>English</th><th>Русский</th><th>Қазақша</th><th>Note</th><th className="c">Known</th><th></th></tr></thead>
               <tbody>{words.map((w) => (
@@ -139,7 +139,7 @@ function MyDictionary() {
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </div></>
         )}
     </div>
   );

@@ -908,8 +908,8 @@ background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(212,
 
 /* ===== Polish pass (charles.unemployed reels) ===== */
 /* no lonely last word in headings; nicer paragraph breaks */
-h1,h2,h3,.h1,.h2,.h3,.lesson-card h3,.modal-head h3{text-wrap:balance}
-p,.muted,.prose li{text-wrap:pretty}
+h1,h2,h3,.h1,.h2,.h3,.lesson-card h3,.modal-head h3{text-wrap-style:balance}
+p,.muted,.prose li{text-wrap-style:pretty}
 /* numbers line up and zeros are unmistakable */
 .stat b,.band,.odo,.score-done,.mock-score,.wc,.sched td,.cal-cell,time{font-variant-numeric:tabular-nums slashed-zero}
 /* quote marks hang outside the text edge */
@@ -1008,3 +1008,25 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 /* section pill stands out from the card's tinted top */
 .lesson-card[class*="sec-"] .pill,.course-item[class*="sec-"] .pill{background:color-mix(in srgb,var(--sec) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sec) 22%,transparent)}
 :root[data-theme="dark"] .lesson-card[class*="sec-"] .pill,:root[data-theme="dark"] .course-item[class*="sec-"] .pill{background:color-mix(in srgb,var(--sec) 35%,var(--card))}
+
+/* ===== Phone fixes ===== */
+.main{min-width:0}
+.btn{white-space:normal}
+@media (min-width:700px){.btn{white-space:nowrap}}
+.modal-foot{flex-wrap:wrap}
+.tabs{border-radius:22px}
+.list .grow{min-width:0}
+.list .grow .muted,.list .grow small{overflow-wrap:anywhere}
+.preview-bar{border-radius:var(--r-lg);margin-inline:0}
+@media (max-width:700px){
+  .week-acc > button{flex-wrap:wrap;gap:10px 14px;padding:16px}
+  .week-acc > button > .row{flex:1 1 100%;flex-wrap:wrap;gap:8px 12px}
+  .week-acc > button > div{flex:1;min-width:0}
+  .week-acc > button h3{white-space:nowrap}
+  .preview-bar{padding:10px 12px;gap:8px}
+  .preview-bar .btn{padding:8px 12px}
+  .sched td.nowrap,.sched .due{white-space:nowrap}
+}
+@media (hover:none){
+  .list > *:hover,.lib-group .list > *:hover{background:transparent}
+}

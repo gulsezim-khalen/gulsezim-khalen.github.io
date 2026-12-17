@@ -76,7 +76,7 @@ export function Results() {
         <div className="card" style={{ marginBottom: 24 }}>
           <div className="small muted" style={{ marginBottom: 10 }}>Band over time</div>
           <svg viewBox={`0 0 ${Math.max(1, bands.length - 1) * 80 + 40} 130`} style={{ width: "100%", height: 140 }}>
-            {[5, 6, 7, 8, 9].map((b) => <g key={b}><line x1="20" x2="100%" y1={120 - (b - 4) * 22} y2={120 - (b - 4) * 22} stroke="#eee3f2" /><text x="0" y={124 - (b - 4) * 22} fontSize="10" fill="#7d6e89">{b}</text></g>)}
+            {[5, 6, 7, 8, 9].map((b) => <g key={b}><line x1="20" x2="100%" y1={120 - (b - 4) * 22} y2={120 - (b - 4) * 22} stroke="var(--line)" /><text x="0" y={124 - (b - 4) * 22} fontSize="10" fill="#7d6e89">{b}</text></g>)}
             <polyline fill="none" stroke="#b2328f" strokeWidth="2.5" points={bands.map((b, i) => `${30 + i * 80},${120 - (b - 4) * 22}`).join(" ")} />
             {bands.map((b, i) => <circle key={i} cx={30 + i * 80} cy={120 - (b - 4) * 22} r="5" fill="#5b2384" />)}
           </svg>

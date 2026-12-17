@@ -121,7 +121,7 @@ function JulYeraCard() {
       {profile?.is_owner && (
         <div style={{ marginTop: 14 }}>
           <button className="btn quiet sm" onClick={newKey}>{connected ? "Make a new link key" : "Create link key"}</button>
-          {key && <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: "var(--soft, #f6eef8)" }}>
+          {key && <div style={{ marginTop: 10, padding: 12, borderRadius: 12, background: "var(--paper-2)" }}>
             <div className="small"><b>Link key</b> (shown once): put it on Render as <code>IELTS_SYNC_SECRET</code> for JulYera.</div>
             <code style={{ wordBreak: "break-all", userSelect: "all" }}>{key}</code>
             <div><button className="btn sm" style={{ marginTop: 8 }} onClick={() => { navigator.clipboard?.writeText(key); toast("Copied"); }}>Copy</button></div>

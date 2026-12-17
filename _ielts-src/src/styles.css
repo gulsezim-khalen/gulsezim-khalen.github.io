@@ -604,13 +604,13 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .viewer-dl{position:absolute;right:16px;bottom:64px;z-index:5}
 
 /* ---- section colours (one source of truth) ---- */
-.sec-Vocabulary{--sec:#2f5f9f;--sec-bg:#eaf2fc}
-.sec-Speaking{--sec:#1b6b78;--sec-bg:#e2f3f5}
-.sec-Grammar{--sec:#3e7a2f;--sec-bg:#edf6e8}
-.sec-Writing{--sec:#7c2a8a;--sec-bg:#f5eaf8}
-.sec-Reading{--sec:#9a5512;--sec-bg:#fbf0e3}
-.sec-Listening{--sec:#5b3aa6;--sec-bg:#eee8fb}
-.sec-Practice{--sec:#b02a5b;--sec-bg:#fdebf1}
+.sec-Vocabulary{--sec:#2f5f9f;--sec-bg:color-mix(in oklch,#eaf2fc var(--tk),var(--card))}
+.sec-Speaking{--sec:#1b6b78;--sec-bg:color-mix(in oklch,#e2f3f5 var(--tk),var(--card))}
+.sec-Grammar{--sec:#3e7a2f;--sec-bg:color-mix(in oklch,#edf6e8 var(--tk),var(--card))}
+.sec-Writing{--sec:#7c2a8a;--sec-bg:color-mix(in oklch,#f5eaf8 var(--tk),var(--card))}
+.sec-Reading{--sec:#9a5512;--sec-bg:color-mix(in oklch,#fbf0e3 var(--tk),var(--card))}
+.sec-Listening{--sec:#5b3aa6;--sec-bg:color-mix(in oklch,#eee8fb var(--tk),var(--card))}
+.sec-Practice{--sec:#b02a5b;--sec-bg:color-mix(in oklch,#fdebf1 var(--tk),var(--card))}
 .pill.Speaking{background:color-mix(in oklch,#e2f3f5 var(--tk),var(--card));color:color-mix(in oklch,#1b6b78 var(--ik),#fff)}
 .pill.Reading{background:color-mix(in oklch,#fbf0e3 var(--tk),var(--card));color:color-mix(in oklch,#9a5512 var(--ik),#fff)}
 .pill.Practice{background:color-mix(in oklch,#fdebf1 var(--tk),var(--card));color:color-mix(in oklch,#b02a5b var(--ik),#fff)}
@@ -618,8 +618,8 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .pill.Writing,.pill.Speaking,.pill.Listening,.pill.Reading,.pill.Vocabulary,.pill.Grammar,.pill.Practice{min-width:112px;justify-content:center;box-sizing:border-box}
 .lesson-card[class*="sec-"]{border-left:4px solid var(--sec);background:linear-gradient(180deg,var(--sec-bg),var(--card) 70px);background:linear-gradient(180deg in oklch,var(--sec-bg),var(--card) 70px)}
 .lesson-card[class*="sec-"]::before{display:none}
-.lib-group:not([class*="sec-"]){--sec:var(--plum);--sec-bg:#f7f1fa}
-.lib-head{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--sec);margin:0 0 10px}
+.lib-group:not([class*="sec-"]){--sec:var(--plum);--sec-bg:color-mix(in oklch,#f7f1fa var(--tk),var(--card))}
+.lib-head{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:color-mix(in oklch,var(--sec) var(--ik),#fff);margin:0 0 10px}
 .lib-dot{width:10px;height:10px;border-radius:50%;background:var(--sec)}
 .lib-group .list{border-left:4px solid var(--sec)}
 .lib-group .list > *:hover{background:var(--sec-bg)}

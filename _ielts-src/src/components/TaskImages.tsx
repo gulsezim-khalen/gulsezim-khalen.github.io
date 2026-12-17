@@ -23,7 +23,7 @@ export function TaskImages({ paths, large }: { paths: string[]; large?: boolean 
       </div>
       {open && (
         <Modal wide title="Task picture" onClose={() => setOpen(null)} foot={<a className="btn sm" href={open} target="_blank" rel="noreferrer">{Icon.ext} Open full size</a>}>
-          <img className="viewer-img" src={open} alt="Task" style={{ background: "#fff" }} />
+          <img className="viewer-img" src={open} alt="Task" style={{ background: "var(--card)" }} />
         </Modal>
       )}
     </>
@@ -58,7 +58,7 @@ export function TaskImagesEditor({ paths, onChange }: { paths: string[]; onChang
           {paths.map((p) => (
             <div key={p} style={{ position: "relative" }}>
               <TaskImages paths={[p]} />
-              <button className="icon-btn danger" title="Remove picture" style={{ position: "absolute", top: 4, right: 4, background: "#fff" }}
+              <button className="icon-btn danger" title="Remove picture" style={{ position: "absolute", top: 4, right: 4, background: "var(--card)" }}
                 onClick={() => onChange(paths.filter((x) => x !== p))}>{Icon.x}</button>
             </div>
           ))}

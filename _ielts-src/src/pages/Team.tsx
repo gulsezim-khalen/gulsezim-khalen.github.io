@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase, callAdmin } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Profile } from "../lib/types";
-import { Avatar, Icon, Modal, Spinner, fmtDate, useToast } from "../components/ui";
+import { Avatar, Icon, Modal, Spinner, fmtDate, useToast, HoldButton } from "../components/ui";
 
 const genPw = () => `Studio-${Math.random().toString(36).slice(2, 6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -61,10 +61,9 @@ export default function Team() {
             {!owner && a.can_preview && !a.is_owner && <span className="pill ghost">View as student</span>}
             {owner && a.id !== profile?.id && <>
               <button className="btn quiet sm" onClick={() => setPw({ p: a, value: genPw() })}>{Icon.key} New password</button>
-              <button className="icon-btn danger" title="Delete admin" onClick={async () => {
-                if (!confirm(`Delete the admin account of ${a.full_name || a.email}?`)) return;
+              <HoldButton className="icon" title={`Hold to delete ${a.full_name || a.email}`} onConfirm={async () => {
                 try { await callAdmin("delete_admin", { admin_id: a.id }); toast("Admin deleted"); load(); } catch (e: any) { toast(e.message); }
-              }}>{Icon.trash}</button>
+              }}>{Icon.trash}</HoldButton>
             </>}
           </div>
         ))}

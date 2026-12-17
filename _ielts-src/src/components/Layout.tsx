@@ -30,7 +30,7 @@ export default function Layout() {
     <div className="shell">
       <div className="topbar-mobile">
         <span className="mark">Julie</span>
-        <button className="icon-btn" onClick={() => setOpen(!open)}>{Icon.menu}</button>
+        <button className="icon-btn" title="Menu" onClick={() => setOpen(!open)}>{Icon.menu}</button>
       </div>
       <aside className={`side ${open ? "open" : ""}`}>
         <NavLink to="/" className="mark">Julie</NavLink>

@@ -5,7 +5,8 @@ import { SECTIONS, type Lesson, type Section } from "../lib/types";
 import { loadProgram } from "../lib/program";
 import { testForWeek } from "../lib/practice";
 import { useUnsavedGuard } from "../lib/unsaved";
-import { Icon, Modal, SectionPill, Spinner, sectionIcon, useToast } from "../components/ui";
+import { fuzzyMatch } from "../lib/fuzzy";
+import { HoldButton, Icon, Modal, SectionPill, Spinner, sectionIcon, useToast } from "../components/ui";
 
 type Draft = string[][]; // draft[weekIndex] = lesson ids in order
 
@@ -22,6 +23,8 @@ export default function Program() {
   const [askDelete, setAskDelete] = useState<number | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const drag = useRef<{ w: number; i: number } | null>(null);       // the lesson being dragged
+  const [over, setOver] = useState<{ w: number; i: number } | null>(null); // where it would land
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
 
   async function load() {
@@ -60,6 +63,16 @@ export default function Program() {
   function move(w: number, i: number, dir: number) {
     edit((d) => { const j = i + dir; if (j < 0 || j >= d[w].length) return; [d[w][i], d[w][j]] = [d[w][j], d[w][i]]; });
   }
+  /** Drag a lesson onto another place in the same or another week. */
+  function drop(w: number, i: number) {
+    const from = drag.current; drag.current = null; setOver(null);
+    if (!from) return;
+    edit((d) => {
+      const [id] = d[from.w].splice(from.i, 1);
+      let at = i; if (from.w === w && from.i < i) at -= 1;
+      d[w].splice(Math.max(0, Math.min(at, d[w].length)), 0, id);
+    });
+  }
   async function save() {
     setBusy(true);
     const items = draft!.flatMap((w, i) => w.map((lesson_id, position) => ({ week: i + 1, lesson_id, position })));
@@ -90,22 +103,30 @@ export default function Program() {
                 <h3>Week {w + 1}</h3>
                 <div className="row" style={{ gap: 8 }}>
                   <span className="muted small">{ids.length} lesson{ids.length === 1 ? "" : "s"} + Cambridge {ct.book} Test {ct.test} Reading & Listening</span>
-                  <button className="icon-btn danger" title={`Delete week ${w + 1}`} onClick={() => ids.length ? setAskDelete(w) : deleteWeek(w)}>{Icon.trash ?? Icon.x}</button>
+                  <HoldButton className="icon" title={`Hold to delete week ${w + 1} (lessons stay in the library)`} onConfirm={() => deleteWeek(w)}>{Icon.trash}</HoldButton>
                 </div>
               </div>
-              <div className="stack" style={{ gap: 6 }}>
+              <div className={`stack ${over?.w === w && over.i === ids.length ? "drop-end" : ""}`} style={{ gap: 6 }}
+                onDragOver={(e) => { if (!drag.current) return; e.preventDefault(); if (e.target === e.currentTarget) setOver({ w, i: ids.length }); }}
+                onDrop={(e) => { e.preventDefault(); drop(w, over?.w === w ? over.i : ids.length); }}>
                 {ids.length === 0 && <div className="muted small" style={{ padding: "6px 2px" }}>No lessons yet.</div>}
                 {ids.map((id, i) => {
                   const l = lessonMap.get(id);
                   if (!l) return null;
                   return (
-                    <div key={id} className={`course-item sec-${l.section}`}>
+                    <div key={id} className={`course-item sec-${l.section} ${over?.w === w && over.i === i ? "drop-before" : ""}`} draggable
+                      title="Drag to move it to another place or week"
+                      onDragStart={(e) => { drag.current = { w, i }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", id); (e.currentTarget as HTMLElement).classList.add("lift"); setTimeout(() => (e.target as HTMLElement).classList.add("dragging"), 0); }}
+                      onDragEnd={(e) => { (e.currentTarget as HTMLElement).classList.remove("dragging", "lift"); drag.current = null; setOver(null); }}
+                      onDragOver={(e) => { if (!drag.current) return; e.preventDefault(); e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setOver({ w, i: e.clientY < r.top + r.height / 2 ? i : i + 1 }); }}
+                      onDrop={(e) => { e.preventDefault(); e.stopPropagation(); drop(w, over?.w === w ? over.i : i); }}>
+                      <span className="drag-handle" aria-hidden="true">⋮⋮</span>
                       <span className={`ci-icon ${l.section}`}>{sectionIcon[l.section]}</span>
                       <div className="grow"><b>{l.title}</b><span className="muted small">{l.section}{l.topic ? ` · ${l.topic}` : ""}</span></div>
                       <Link className="icon-btn" to={`/lessons/${l.id}/edit`} title="Edit lesson">{Icon.edit}</Link>
                       <button className="icon-btn" title="Move up" onClick={() => move(w, i, -1)}>{Icon.up}</button>
                       <button className="icon-btn" title="Move down" onClick={() => move(w, i, 1)}>{Icon.down}</button>
-                      <button className="icon-btn danger" title="Remove from this week" onClick={() => edit((d) => d[w].splice(i, 1))}>{Icon.x}</button>
+                      <button className="icon-btn danger" title="Remove from this week" onClick={(e) => { (e.currentTarget as HTMLElement).closest(".course-item")?.classList.add("collapse-out"); setTimeout(() => edit((d) => d[w].splice(i, 1)), 260); }}>{Icon.x}</button>
                     </div>
                   );
                 })}
@@ -122,7 +143,7 @@ export default function Program() {
           <span><b>Unsaved changes</b> <span className="muted small">— students get the new programme only after you save</span></span>
           <div className="row" style={{ gap: 8 }}>
             <button className="btn quiet sm" onClick={() => setDraft(saved.map((x) => [...x]))}>Reset changes</button>
-            <button className="btn fill sm" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save programme"}</button>
+            <button className={`btn fill sm ${busy ? "working" : ""}`} disabled={busy} onClick={save}>{busy ? "Saving…" : "Save programme"}</button>
           </div>
         </div>
       )}
@@ -151,7 +172,7 @@ function LessonPicker({ week, lessons, taken, weekOf, onClose, onAdd }: {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string[]>([]);
   const list = lessons
-    .filter((l) => !taken.includes(l.id) && (sec === "All" || l.section === sec) && (!q || (l.title + " " + (l.topic ?? "")).toLowerCase().includes(q.toLowerCase())))
+    .filter((l) => !taken.includes(l.id) && (sec === "All" || l.section === sec) && (!q || fuzzyMatch(q, `${l.title} ${l.topic ?? ""} ${l.section}`)))
     .sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || natural(a.title, b.title));
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (

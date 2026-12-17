@@ -11,7 +11,8 @@ import ScheduleTable from "../components/ScheduleTable";
 import { PracticeItem } from "../components/Practice";
 import Radar from "../components/Radar";
 import FileViewer from "../components/FileViewer";
-import { Deadline, Empty, FileIcon, Icon, Spinner, sectionIcon } from "../components/ui";
+import { workload } from "../lib/workload";
+import { Deadline, Empty, FileIcon, Icon, Spinner, sectionIcon, DoneCheck, Odometer } from "../components/ui";
 
 const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening", "Practice"];
 
@@ -171,7 +172,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                               <span className={`ci-icon ${l.section}`}>{sectionIcon[l.section]}</span>
                               <div className="grow"><span className="eyebrow">{l.section}</span><b>{title(l)}</b>
                                 {l.summary && <span className="muted small">{l.summary}</span>}</div>
-                              {done ? <span className="pill ok">Done</span> : <Deadline date={a.due_at} />}
+                              {done ? <span className="pill ok"><DoneCheck />Done</span> : <Deadline date={a.due_at} />}
                             </div>
                             {words.length > 0 && (
                               <div className="lc-block">
@@ -190,7 +191,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                             )}
                             {lt.length > 0 && (
                               <div className="lc-block">
-                                <span className="lc-k">Homework · {p.done}/{p.total}</span>
+                                <span className="lc-k">Homework · {p.done}/{p.total} <span className="workload" style={{ textTransform: "none", letterSpacing: 0 }}>{workload(lt)}</span></span>
                                 <ul className="lc-tasks">{lt.map((t) => <li key={t.id} className={taskDone(t, work) ? "ok" : ""}><i>{taskDone(t, work) ? Icon.check : null}</i>{t.title}{t.kind === "writing" && t.min_words ? <span className="muted small"> · {t.min_words}+ words</span> : null}</li>)}</ul>
                               </div>
                             )}
@@ -222,7 +223,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
             </div>
             <div className="grid g2" style={{ gap: 10 }}>
               <div className="stat"><b>{cw}</b><span>Week now</span></div>
-              <div className="stat"><b>{practice.length}</b><span>Practice tests</span></div>
+              <div className="stat"><b><Odometer value={practice.length} digits={0} /></b><span>Practice tests</span></div>
             </div>
           </aside>
         </div>

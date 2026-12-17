@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
@@ -121,16 +122,20 @@ function MyDictionary() {
       {words.length === 0 ? <Empty title="Your dictionary is empty">Add words you don't know — or tap the bookmark next to a topic word.</Empty>
         : mode === "learn" ? <VocabStudy items={asItems} personal /> : (
           <div className="table-wrap">
+            <p className="muted small vocab-hint">Tip: swipe a word to the right to mark it as known.</p>
             <table className="sched vocab-ed">
               <thead><tr><th>English</th><th>Русский</th><th>Қазақша</th><th>Note</th><th className="c">Known</th><th></th></tr></thead>
               <tbody>{words.map((w) => (
-                <tr key={w.id} className={w.known ? "done" : ""}>
+                <tr key={w.id} className={w.known ? "done" : ""} {...swipeKnown(() => save(w, { known: !w.known }))}>
                   <td><input className="input" value={w.word} onChange={(e) => save(w, { word: e.target.value })} /></td>
                   <td><input className="input" value={w.ru} onChange={(e) => save(w, { ru: e.target.value })} /></td>
                   <td><input className="input" value={w.kk} onChange={(e) => save(w, { kk: e.target.value })} /></td>
                   <td><input className="input" value={w.note} onChange={(e) => save(w, { note: e.target.value })} /></td>
                   <td className="c"><label className="check" style={{ justifyContent: "center", padding: 4 }}><input type="checkbox" checked={w.known} onChange={(e) => save(w, { known: e.target.checked })} /></label></td>
-                  <td><button className="icon-btn danger" onClick={async () => { await supabase.from("student_words").delete().eq("id", w.id); load(); }}>{Icon.x}</button></td>
+                  <td><button className="icon-btn danger" title="Remove" onClick={async (e) => {
+                    const row = (e.currentTarget as HTMLElement).closest("tr"); row?.classList.add("collapse-out");
+                    await Promise.all([supabase.from("student_words").delete().eq("id", w.id), new Promise((r) => setTimeout(r, 280))]); load();
+                  }}>{Icon.x}</button></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -138,4 +143,22 @@ function MyDictionary() {
         )}
     </div>
   );
+}
+
+/** On a phone: swipe a word to the right to mark it known (or not known again). */
+function swipeKnown(onSwipe: () => void) {
+  let x0 = 0, y0 = 0, el: HTMLElement | null = null;
+  return {
+    onTouchStart: (e: React.TouchEvent<HTMLElement>) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; el = e.currentTarget; },
+    onTouchMove: (e: React.TouchEvent<HTMLElement>) => {
+      const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+      if (!el || Math.abs(dy) > Math.abs(dx) || dx < 0) return;
+      el.style.transform = `translateX(${Math.min(dx, 120)}px)`; el.classList.toggle("swipe-ready", dx > 80);
+    },
+    onTouchEnd: (e: React.TouchEvent<HTMLElement>) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (el) { el.style.transform = ""; el.classList.remove("swipe-ready"); }
+      if (dx > 80) onSwipe();
+    },
+  };
 }

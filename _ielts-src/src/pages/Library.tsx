@@ -4,7 +4,8 @@ import { useAuth } from "../auth";
 import type { Material, MaterialKind } from "../lib/types";
 import { uploadMaterial, addLink, deleteMaterial, fmtSize } from "../lib/materials";
 import FileViewer from "../components/FileViewer";
-import { Empty, FileIcon, Icon, Modal, Spinner, fmtDate, useToast } from "../components/ui";
+import { fuzzyMatch } from "../lib/fuzzy";
+import { Empty, FileIcon, Icon, Modal, Spinner, fmtDate, useToast, HoldButton } from "../components/ui";
 
 const FILTERS: (MaterialKind | "all")[] = ["all", "page", "pdf", "image", "pptx", "xlsx", "docx", "url"];
 const LABEL: Record<string, string> = { page: "Pages", all: "All", pdf: "PDF", image: "Images", pptx: "Slides", xlsx: "Sheets", docx: "Docs", url: "Links" };
@@ -58,7 +59,7 @@ export default function Library() {
 
   if (!items) return <Spinner />;
   const folders = [...new Set(items.map((m) => m.folder).filter(Boolean))];
-  const shown = items.filter((m) => (filter === "all" || m.kind === filter) && m.name.toLowerCase().includes(q.toLowerCase()));
+  const shown = items.filter((m) => (filter === "all" || m.kind === filter) && fuzzyMatch(q, `${m.name} ${m.folder ?? ""}`));
   const groups = new Map<string, Material[]>();
   const key = (m: Material) => order[m.id] ?? 1e9;
   const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
@@ -114,10 +115,9 @@ export default function Library() {
                       <span className="muted small">{[fmtSize(m.size), fmtDate(m.created_at, false), isAdmin && usage[m.id]?.length ? `in: ${usage[m.id].join(", ")}` : ""].filter(Boolean).join(" · ")}</span>
                     </span>
                     <button className="icon-btn" title="View" onClick={() => setView(m)}>{Icon.eye}</button>
-                    {isAdmin && <button className="icon-btn danger" title="Delete" onClick={async () => {
-                      if (!confirm(`Delete “${m.name}”? It will disappear from all lessons.`)) return;
-                      try { await deleteMaterial(m); load(); } catch (e: any) { toast(e.message); }
-                    }}>{Icon.trash}</button>}
+                    {isAdmin && <HoldButton className="icon" title={`Hold to delete “${m.name}” (it disappears from all lessons)`} onConfirm={async () => {
+                      try { await deleteMaterial(m); toast("Deleted"); load(); } catch (e: any) { toast(e.message); }
+                    }}>{Icon.trash}</HoldButton>}
                   </div>
                 ))}
               </div>

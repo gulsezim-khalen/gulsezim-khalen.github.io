@@ -17,7 +17,7 @@ export function QuizEditor({ quiz, onChange }: { quiz: QuizQ[]; onChange: (q: Qu
           <div className="row">
             <span className="muted small" style={{ width: 22 }}>{i + 1}.</span>
             <input className="input" style={{ flex: 1 }} placeholder="Question, e.g. She ___ (live) here since 2019." value={q.q} onChange={(e) => upd(i, { q: e.target.value })} />
-            <button className="icon-btn danger" onClick={() => onChange(quiz.filter((_, j) => j !== i))}>{Icon.x}</button>
+            <button className="icon-btn danger" title="Remove" onClick={() => onChange(quiz.filter((_, j) => j !== i))}>{Icon.x}</button>
           </div>
           <div className="grid g2" style={{ gap: 8 }}>
             <input className="input" placeholder="Options, comma-separated (optional)" value={(q.options ?? []).join(", ")}

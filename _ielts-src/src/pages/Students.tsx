@@ -4,6 +4,7 @@ import { supabase, callAdmin } from "../lib/supabase";
 import type { Profile } from "../lib/types";
 import { useAuth } from "../auth";
 import { Avatar, Empty, Icon, Modal, Spinner, fmtDate } from "../components/ui";
+import { fuzzyMatch } from "../lib/fuzzy";
 import { InviteBox, type Invite } from "../components/InviteBox";
 
 export function genPassword() {
@@ -54,7 +55,7 @@ export default function Students() {
 
   if (!list) return <Spinner />;
   const tName = (id?: string | null) => { const t = teachers.find((x) => x.id === id); return t ? (t.id === me?.id ? "You" : (t.full_name || t.email || "").split(" ")[0]) : "No teacher"; };
-  const shownList = list.filter((s) => !q || `${s.full_name} ${s.username} ${s.email}`.toLowerCase().includes(q.toLowerCase()));
+  const shownList = list.filter((s) => !q || fuzzyMatch(q, `${s.full_name} ${s.username} ${s.email}`));
   return (
     <div>
       <div className="page-head">
@@ -94,7 +95,10 @@ export default function Students() {
             <div className="stack">
               <label className="f">Full name<input className="input" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></label>
               <label className="f">Student's email<span className="hint">This becomes their login. No password needed — they choose it themselves from the link you'll get.</span>
-                <input className="input" type="email" autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+<input className={`input ${f.email.trim() ? (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()) ? "good" : "bad") : ""}`} type="email" autoComplete="off" placeholder="student@gmail.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+                {f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()) && <span className="field-msg">That doesn't look like an email yet — e.g. name@gmail.com</span>}
+                {/^[^@\s]+@?$/.test(f.email.trim()) && f.email.trim() && <span className="row" style={{ gap: 6, marginTop: 6 }}>{["gmail.com", "mail.ru", "icloud.com", "outlook.com"].map((d) => <button key={d} type="button" className="chip" onClick={() => setF({ ...f, email: f.email.trim().replace(/@$/, "") + "@" + d })}>@{d}</button>)}</span>}
+              </label>
               {owner && teachers.length > 1 && <label className="f">Teacher<span className="hint">Only this teacher (and you) will see the student</span>
                 <select className="input" value={tf || me!.id} onChange={(e) => setTf(e.target.value)}>
                   {teachers.map((t) => <option key={t.id} value={t.id}>{t.full_name || t.email}{t.id === me!.id ? " (you)" : ""}</option>)}

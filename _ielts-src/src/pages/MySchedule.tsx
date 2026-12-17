@@ -129,9 +129,9 @@ export default function MySchedule() {
       <div className="cal-layout">
         <div className="card" style={{ padding: 18 }}>
           <div className="row between" style={{ marginBottom: 12 }}>
-            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
+            <button className="icon-btn" title="Previous" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
             <h3>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
-            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
+            <button className="icon-btn" title="Next" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>›</button>
           </div>
           <div className="cal-grid">
             {DAYS.map((d) => <div key={d} className="cal-dow">{d}</div>)}
@@ -156,7 +156,7 @@ export default function MySchedule() {
           <div className="cal-legend"><span><i className="lgd cls" /> Class</span><span><i className="lgd due" /> Homework due (number of tasks)</span><span><i className="lgd ok" /> Done</span><span className="muted small">Click a day to see its tasks</span></div>
           {picked && (byDay.get(picked) ?? []).length > 0 && (
             <div className="day-panel">
-              <div className="row between"><b>{dayLabel(cells.find((c) => dayKey(c) === picked) ?? new Date())}</b><button className="icon-btn" onClick={() => setPicked(null)}>{Icon.x}</button></div>
+              <div className="row between"><b>{dayLabel(cells.find((c) => dayKey(c) === picked) ?? new Date())}</b><button className="icon-btn" title="Close" onClick={() => setPicked(null)}>{Icon.x}</button></div>
               <div className="stack" style={{ gap: 6, marginTop: 8 }}>{(byDay.get(picked) ?? []).map((it, i) => <span key={i} style={{ display: "contents" }}>{chip(it)}</span>)}</div>
             </div>
           )}

@@ -90,8 +90,8 @@ export default function VocabEditor({ lessonId, onCount }: { lessonId: string; o
                 <td><input className="input" value={it.translation_kk ?? ""} onChange={(e) => update(it, { translation_kk: e.target.value })} onBlur={() => persist(items[i])} /></td>
                 <td><input className="input" value={it.example} placeholder="Example sentence" onChange={(e) => update(it, { example: e.target.value })} onBlur={() => persist(items[i])} /></td>
                 <td className="nowrap">
-                  <button className="icon-btn" onClick={() => move(i, -1)}>{Icon.up}</button>
-                  <button className="icon-btn danger" onClick={() => remove(it)}>{Icon.x}</button>
+                  <button className="icon-btn" title="Move up" onClick={() => move(i, -1)}>{Icon.up}</button>
+                  <button className="icon-btn danger" title="Remove" onClick={() => remove(it)}>{Icon.x}</button>
                 </td>
               </tr>
             ))}</tbody>

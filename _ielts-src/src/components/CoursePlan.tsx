@@ -167,7 +167,7 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
             <div className="list">
               {self.map((a) => { const l = lessonMap.get(a.lesson_id)!; return (
                 <div key={a.lesson_id}><SectionPill s={l.section} /><span className="grow"><b>{l.title}</b></span>
-                  <Link className="icon-btn" to={`/lessons/${l.id}/edit`}>{Icon.edit}</Link>
+                  <Link className="icon-btn" title="Edit" to={`/lessons/${l.id}/edit`}>{Icon.edit}</Link>
                   <button className="icon-btn danger" title="Remove from this week" onClick={() => removeSelfStudy(a)}>{Icon.x}</button></div>
               ); })}
               <div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Material } from "../lib/types";
 import { uploadMaterial, addLink, fmtSize } from "../lib/materials";
+import { fuzzyMatch } from "../lib/fuzzy";
 import { FileIcon, Icon, Modal, useToast } from "./ui";
 
 /** Choose materials from the library (and upload new ones on the spot). */
@@ -32,7 +33,7 @@ export default function MaterialPicker({ selected, onClose, onSave }: { selected
     catch (e: any) { toast(e.message); }
   }
   const toggle = (id: string) => { const s = new Set(sel); s.has(id) ? s.delete(id) : s.add(id); setSel(s); };
-  const shown = all.filter((m) => m.name.toLowerCase().includes(q.toLowerCase()));
+  const shown = all.filter((m) => fuzzyMatch(q, `${m.name} ${m.folder ?? ""}`));
 
   return (
     <Modal title="Attach materials" onClose={onClose}

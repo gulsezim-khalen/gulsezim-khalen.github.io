@@ -123,7 +123,9 @@ function Cards({ items, known, onMark }: { items: VocabItem[]; known: Set<string
   return (
     <div className="stack" style={{ alignItems: "center" }}>
       <label className="check"><input type="checkbox" checked={onlyNew} onChange={(e) => { setOnlyNew(e.target.checked); setI(0); }} /> <span className="small">Only words I don't know yet</span></label>
-      <div className={`flash ${flip ? "flipped" : ""}`} onClick={() => setFlip(!flip)}>
+      <div className="flash-stage">
+      {pool.length > 1 && <button className="ghost-card left" aria-label="Previous word" onClick={() => { setFlip(false); setI(i - 1 + pool.length); }}>{pool[(i - 1 + pool.length) % pool.length].word}</button>}
+      <div key={i} className={`flash slide-in ${flip ? "flipped" : ""}`} onClick={() => setFlip(!flip)}>
         <div className="face front">
           <span className="muted small">{(i % pool.length) + 1} / {pool.length}</span>
           <div className="fw">{it.word}</div>
@@ -137,6 +139,8 @@ function Cards({ items, known, onMark }: { items: VocabItem[]; known: Set<string
           {it.example && <div className="vx">“{it.example}”</div>}
           <span className="muted small" style={{ marginTop: "auto" }}>{it.word}</span>
         </div>
+      </div>
+      {pool.length > 1 && <button className="ghost-card right" aria-label="Next word" onClick={next}>{pool[(i + 1) % pool.length].word}</button>}
       </div>
       <div className="row">
         <button className="btn quiet" onClick={() => { onMark(it, false); next(); }}>Still learning</button>

@@ -668,3 +668,117 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .score-form .f .input{min-width:0}
 .score-band{display:flex;align-items:center;gap:8px;min-height:38px}
 .score-done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:#f3fbf5;border:1px solid #cfe9d6}
+
+/* ===== UI lifehacks ===== */
+/* skeleton instead of a spinner */
+.skel{padding:32px 4px;max-width:900px}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,#f1e9f5 0%,#faf6fc 40%,#f1e9f5 80%);background-size:300% 100%;animation:shimmer 1.3s linear infinite}
+.sk-title{height:34px;width:42%;margin-bottom:14px}
+.sk-line{height:14px;width:100%}
+.sk-line.w60{width:60%;margin-bottom:26px}
+.sk-list{display:grid;gap:14px;border:1px solid var(--line);padding:18px;background:#fff}
+.sk-row{display:flex;align-items:center;gap:14px}
+.sk-dot{width:38px;height:38px;border-radius:10px;flex:none}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-200% 0}}
+main > *:not(.skel){animation:handoff .35s var(--ease)}
+@keyframes handoff{from{opacity:.0;transform:translateY(4px)}}
+
+/* windows grow from the button that was pressed */
+.modal.from-click{animation:grow .32s var(--ease)}
+@keyframes grow{from{opacity:0;transform:scale(.6)}}
+
+/* stacked toasts */
+.toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;pointer-events:none}
+.toasts .toast{position:static;transform:scale(calc(1 - var(--i) * .04));opacity:calc(1 - var(--i) * .18);transition:transform .3s var(--ease),opacity .3s}
+
+/* hold to delete */
+.hold-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;border:1px solid #d9a9b6;color:#a3243f;background:#fff;padding:8px 14px;font:700 11.5px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;min-height:36px}
+.hold-btn svg{width:16px;height:16px;position:relative}
+.hold-btn > *:not(.hold-fill){position:relative;z-index:1}
+.hold-fill{position:absolute;inset:0;background:#fbe3e9;transform-origin:left;transform:scaleX(var(--p));transition:transform .25s ease-out}
+.hold-btn[style*="--p: 0;"] .hold-fill,.hold-btn[style*="--p:0;"] .hold-fill{transition:transform .35s ease-in}
+.hold-tip{position:absolute!important;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:#fff;font-size:11px;letter-spacing:.06em;text-transform:none;padding:5px 9px;font-weight:600}
+.hold-btn{overflow:visible}
+.hold-btn .hold-fill{overflow:hidden}
+.hold-btn.icon{padding:8px;letter-spacing:0}
+
+/* odometer */
+.odo{display:inline-flex;line-height:1}
+.odo-col{display:inline-block;height:1em;overflow:hidden}
+.odo-strip{display:flex;flex-direction:column;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.odo-strip span{height:1em;display:block}
+
+/* self-drawing tick */
+.done-check{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.done-check circle{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:63;stroke-dashoffset:63;animation:draw .5s ease-out forwards}
+.done-check path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:16;animation:draw .35s .45s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* tabs: the pill glides to the chosen tab */
+.tabs{position:relative}
+.tabs.glide::before{content:"";position:absolute;left:0;top:var(--gy,4px);height:var(--gh,32px);width:var(--gw,0);transform:translateX(var(--gx,0));border-radius:999px;background:linear-gradient(100deg,var(--plum),var(--magenta));box-shadow:0 8px 20px -10px rgba(178,50,143,.7);transition:transform .38s var(--ease),width .38s var(--ease)}
+.tabs.glide.ready::before{transition:transform .38s var(--ease),width .38s var(--ease)}
+.tabs.glide button{position:relative;z-index:1}
+.tabs.glide button.on{background:transparent;box-shadow:none}
+
+/* button turns into a progress bar while it works */
+.btn.working{position:relative;overflow:hidden;pointer-events:none}
+.btn.working::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:rgba(255,255,255,.85);animation:workbar 1s ease-in-out infinite}
+.btn.quiet.working::after,.btn:not(.fill).working::after{background:var(--magenta)}
+@keyframes workbar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+
+/* sticky save buttons */
+.sticky-actions{position:sticky;bottom:12px;z-index:30;display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding:10px 12px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(36,20,47,.45)}
+
+/* delete collapse */
+.collapse-out{animation:collapse .28s ease-in forwards;overflow:hidden}
+@keyframes collapse{to{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin:0;transform:scaleY(.6)}}
+
+/* drag lift in the programme */
+.course-item[draggable="true"]{cursor:grab}
+.course-item.dragging{opacity:.4}
+.course-item.lift{transform:translateY(-2px) scale(1.01);box-shadow:0 18px 30px -16px rgba(36,20,47,.45)}
+.prog-week.drop-on{outline:2px dashed var(--orchid);outline-offset:3px;background:#fdf7fc}
+.drop-gap{height:4px;border-radius:4px;background:var(--orchid);margin:2px 0}
+
+/* inline validation */
+.input.bad{border-color:#d0556f;box-shadow:0 0 0 3px rgba(208,85,111,.12)}
+.input.good{border-color:#4f9d6b}
+.field-msg{font-size:12px;margin-top:4px;color:#b2394f}
+.field-msg.ok{color:#3e7a2f}
+
+/* icon labels */
+[data-tip]{position:relative}
+.icon-btn[data-tip]:hover::after,.icon-btn[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ink);color:#fff;font:600 11px/1 Manrope,sans-serif;padding:6px 8px;z-index:50;pointer-events:none}
+
+/* recently viewed */
+.recent-row{display:flex;gap:10px;flex-wrap:wrap}
+.recent-card{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);background:#fff;min-width:200px;flex:1;max-width:340px;text-decoration:none;color:inherit;transition:transform .2s,box-shadow .2s}
+.recent-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px -20px rgba(36,20,47,.5)}
+.recent-card small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--magenta);font-weight:700}
+
+/* workload on lesson cards */
+.workload{font-size:11.5px;color:var(--muted);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.course-item.drop-before{box-shadow:0 -3px 0 0 var(--orchid)}
+.stack.drop-end > .add-lessons{box-shadow:0 -3px 0 0 var(--orchid)}
+.drag-handle{color:#c4b3cf;letter-spacing:-3px;font-size:14px;cursor:grab;margin-right:-4px}
+@media (max-width:1000px){.task-fab{bottom:84px!important}}
+
+/* flashcards: neighbours sit smaller and blurred at the sides, the current card stays sharp */
+.flash-stage{position:relative;width:100%;display:flex;justify-content:center;align-items:center;padding:0 10px;overflow:hidden}
+.ghost-card{all:unset;cursor:pointer;position:absolute;top:50%;width:min(300px,40%);height:200px;display:grid;place-items:center;text-align:center;border:1px solid var(--line);background:#fff;font-family:var(--serif);font-size:26px;color:var(--plum);filter:blur(2.5px);opacity:.55;transform:translateY(-50%) scale(.78);transition:filter .3s,opacity .3s,transform .3s}
+.ghost-card:hover{filter:blur(1px);opacity:.8}
+.ghost-card.left{left:-6%}
+.ghost-card.right{right:-6%}
+.flash-stage .flash{z-index:2}
+.flash.slide-in{animation:cardin .4s var(--ease)}
+@keyframes cardin{from{opacity:0;transform:translateX(40px) scale(.92)}}
+@media (max-width:700px){.ghost-card{display:none}}
+
+.vocab-ed tr{transition:transform .2s ease-out}
+.vocab-ed tr.swipe-ready{background:#eaf6ee}
+.vocab-ed tr.collapse-out{animation:rowout .28s ease-in forwards}
+@keyframes rowout{to{opacity:0;transform:translateX(-30px)}}
+.vocab-hint{display:none}
+@media (max-width:700px){.vocab-hint{display:block}}

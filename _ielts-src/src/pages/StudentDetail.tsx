@@ -6,13 +6,14 @@ import { city, myTz, offset } from "../lib/tz";
 import { useLiveDocs } from "../components/LiveWriting";
 import { SECTIONS, type Lesson, type Material, type Profile, type Task, type WritingDoc } from "../lib/types";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
-import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast, HoldButton } from "../components/ui";
 import { genPassword } from "./Students";
 import { InviteBox, type Invite } from "../components/InviteBox";
 import CoursePlan from "../components/CoursePlan";
 import { useAuth } from "../auth";
 import ScheduleTable from "../components/ScheduleTable";
 import MyCourse from "./MyCourse";
+import { addRecent } from "../lib/recent";
 import MockList from "../components/MockList";
 
 export default function StudentDetail() {
@@ -60,6 +61,7 @@ export default function StudentDetail() {
       ]);
       if (!p.data) { setMissing(true); return; }
       setS(p.data as Profile);
+      addRecent(me?.id, { path: `/students/${id}`, title: (p.data as Profile).full_name || (p.data as Profile).username || "Student", kind: "student" });
       setAllMode(!!(p.data as Profile).all_materials);
       setLessons((l.data ?? []) as Lesson[]);
       setTasks((t.data ?? []) as Task[]);
@@ -144,10 +146,9 @@ export default function StudentDetail() {
             ? <button className="btn quiet sm" onClick={sendLink} title="A one-time link where the student chooses a new password">{Icon.key} Password link</button>
             : <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>}
           <button className="btn quiet sm" onClick={() => setEm(hasEmail ? s.email! : "")}>{hasEmail ? "Change email" : "Add email"}</button>
-          <button className="btn danger sm" onClick={async () => {
-            if (!confirm(`Delete ${s.full_name || s.username}? Their login and all their work will be removed.`)) return;
-            try { await callAdmin("delete_student", { student_id: s.id }); nav("/students"); } catch (e: any) { toast(e.message); }
-          }}>{Icon.trash}</button>
+          <HoldButton ms={1500} title={`Hold to delete ${s.full_name || s.username} and all their work`} onConfirm={async () => {
+            try { await callAdmin("delete_student", { student_id: s.id }); toast("Student deleted"); nav("/students"); } catch (e: any) { toast(e.message); }
+          }}>{Icon.trash} Hold to delete</HoldButton>
         </div>
       </div>
 
@@ -160,7 +161,7 @@ export default function StudentDetail() {
           <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Writing</button>
           <button className={tab === "mock" ? "on" : ""} onClick={() => setTab("mock")}>Mock tests{s.mock_enabled ? " ✓" : ""}</button>
         </div>
-        {tab === "access" && <button className="btn fill" disabled={!dirty || saving} onClick={saveAccess}>{saving ? "Saving…" : dirty ? "Save access" : "Saved"}</button>}
+        {tab === "access" && !dirty && <span className="muted small">✓ Saved</span>}
       </div>
 
       {tab === "course" ? <MyCourse key={reload} student={s} /> : tab === "mock" ? <MockList student={s} onChanged={async () => { const { data } = await supabase.from("profiles").select("*").eq("id", s.id).single(); setS(data as Profile); }} /> : tab === "table" ? <ScheduleTable key={reload} student={s} editable /> : tab === "plan" ? <CoursePlan student={s} onChanged={() => setReload((x) => x + 1)} /> : tab === "access" ? (
@@ -270,6 +271,12 @@ export default function StudentDetail() {
         </div>
       )}
 
+      {tab === "access" && dirty && (
+        <div className="sticky-actions">
+          <span className="small" style={{ marginRight: "auto", alignSelf: "center" }}><b>Unsaved access changes</b> <span className="muted">— the student sees them after you save</span></span>
+          <button className={`btn fill sm ${saving ? "working" : ""}`} disabled={saving} onClick={saveAccess}>{saving ? "Saving…" : "Save access"}</button>
+        </div>
+      )}
       {em !== null && (
         <Modal title={hasEmail ? "Change email" : "Add the student's email"} onClose={() => setEm(null)}
           foot={<><button className="btn quiet sm" onClick={() => setEm(null)}>Cancel</button>

@@ -6,6 +6,8 @@ import { SECTIONS, type Lesson, type Task, type Section } from "../lib/types";
 import { Deadline, Empty, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { dueFor, loadSchedule, weekOf, type Schedule } from "../lib/sessions";
+import { fuzzyMatch } from "../lib/fuzzy";
+import { workload } from "../lib/workload";
 
 const intro: Record<Section, string> = {
   Vocabulary: "Topic words for each week: pronunciation, translation, flashcards and a test before speaking class.",
@@ -27,6 +29,7 @@ export default function Lessons() {
   const [work, setWork] = useState<StudentWork | null>(null);
   const [sch, setSch] = useState<Schedule>({ sessions: [], access: [] });
   const [filter, setFilter] = useState<Section | "All">(section ?? "All");
+  const [q, setQ] = useState("");
   useEffect(() => setFilter(section ?? "All"), [section]);
 
   useEffect(() => {
@@ -51,7 +54,7 @@ export default function Lessons() {
   // in course order: week 1, week 2 … (then section order), lessons without a week number last, by name
   const wk = (t: string) => { const m = t.match(/^W(\d+)\./); return m ? +m[1] : 999; };
   const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening", "Practice"];
-  const shown = lessons.filter((l) => filter === "All" || l.section === filter)
+  const shown = lessons.filter((l) => (filter === "All" || l.section === filter) && fuzzyMatch(q, `${l.title} ${l.topic ?? ""} ${l.section}`))
     .sort((a, b) => wk(a.title) - wk(b.title) || ORDER.indexOf(a.section) - ORDER.indexOf(b.section) || a.title.localeCompare(b.title));
   return (
     <div>
@@ -63,14 +66,17 @@ export default function Lessons() {
         </div>
         {isAdmin && <button className="btn fill" onClick={() => create(filter === "All" ? "Writing" : filter)}>{Icon.plus} New lesson</button>}
       </div>
-      {!section && (
-        <div className="tabs" style={{ marginBottom: 24 }}>
-          {(["All", ...SECTIONS] as const).map((s) => <button key={s} className={filter === s ? "on" : ""} onClick={() => setFilter(s)}>{s}</button>)}
-        </div>
-      )}
+      <div className="row" style={{ marginBottom: 24, gap: 12, flexWrap: "wrap" }}>
+        {!section && (
+          <div className="tabs">
+            {(["All", ...SECTIONS] as const).map((s) => <button key={s} className={filter === s ? "on" : ""} onClick={() => setFilter(s)}>{s}</button>)}
+          </div>
+        )}
+        <input className="input search-in" style={{ maxWidth: 280 }} placeholder="Search lessons… (typos are fine)" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       {shown.length === 0 ? (
         <Empty title={isAdmin ? "No lessons yet" : "Nothing here yet"}>
-          {isAdmin ? <p>Create the first lesson — it takes a minute.</p> : <p>Your teacher will open lessons for you here.</p>}
+          {q ? <p>Nothing matches “{q}”.</p> : isAdmin ? <p>Create the first lesson — it takes a minute.</p> : <p>Your teacher will open lessons for you here.</p>}
         </Empty>
       ) : (
         <div className="grid g3">
@@ -89,7 +95,7 @@ export default function Lessons() {
                 <div className="meta">
                   {!isAdmin && <span className="pill ghost">{Icon.clock} {due ? fmtDate(due) : "No date"}</span>}
                   {wk && <span className="pill">Week {wk}</span>}
-                  <span className="muted small">{lt.length} task{lt.length === 1 ? "" : "s"}</span>
+                  <span className="workload" title="Estimated homework time">{workload(lt) || "No tasks"}</span>
                 </div>
               </Link>
             );

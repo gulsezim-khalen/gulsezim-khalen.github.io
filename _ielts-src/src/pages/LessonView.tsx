@@ -12,7 +12,8 @@ import VocabStudy from "../components/VocabStudy";
 import { QuizRunner } from "../components/Quiz";
 import { dueFor, loadSchedule, sessionForLesson } from "../lib/sessions";
 import { googleEmbed, googleKind } from "../lib/google";
-import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+import { addRecent } from "../lib/recent";
+import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast, DoneCheck, Odometer } from "../components/ui";
 
 const weekOf = (title: string) => { const m = /^W(\d+)\./.exec(title); return m ? +m[1] : null; };
 
@@ -34,7 +35,7 @@ function ScoreTask({ t, a, readOnly, week, onSave }: {
   if (a?.score != null && !edit) return (
     <div className="score-done">
       <span>Cambridge {prev.book} · Test {prev.test}</span>
-      <b>{prev.raw}/40</b><span className="muted">→</span><span className="band sm">{Number(a.score).toFixed(1)}</span>
+      <DoneCheck /><b>{prev.raw}/40</b><span className="muted">→</span><span className="band sm"><Odometer value={Number(a.score)} /></span>
       {!readOnly && <button className="btn quiet sm" onClick={() => setEdit(true)}>Change</button>}
     </div>
   );
@@ -44,8 +45,9 @@ function ScoreTask({ t, a, readOnly, week, onSave }: {
       <label className="f">Cambridge book<select className="input" value={book} onChange={(e) => setBook(+e.target.value)}>{BOOKS.map((b) => <option key={b} value={b}>Cambridge {b}</option>)}</select></label>
       <label className="f">Test<select className="input" value={test} onChange={(e) => setTest(+e.target.value)}>{[1, 2, 3, 4].map((x) => <option key={x} value={x}>Test {x}</option>)}</select></label>
       <a className="btn sm" href={engnovateUrl(skill, book, test)} target="_blank" rel="noreferrer">{Icon.ext} Open this test</a>
-      <label className="f">Correct answers<input className="input" type="number" min={0} max={40} placeholder="0–40" value={raw} onChange={(e) => setRaw(e.target.value)} /></label>
-      <div className="score-band">{valid ? <>IELTS band <span className="band sm">{rawToBand(skill, n).toFixed(1)}</span></> : <span className="muted small">Your band appears here</span>}</div>
+      <label className="f">Correct answers<input className={`input ${raw === "" ? "" : valid ? "good" : "bad"}`} type="number" min={0} max={40} placeholder="0–40" value={raw} onChange={(e) => setRaw(e.target.value)} />
+        {raw !== "" && !valid && <span className="field-msg">A whole number from 0 to 40</span>}</label>
+      <div className="score-band">{valid ? <>IELTS band <span className="band sm"><Odometer value={rawToBand(skill, n)} /></span></> : <span className="muted small">Your band appears here</span>}</div>
       <button className="btn fill sm" disabled={!valid || busy} onClick={async () => {
         setBusy(true);
         if (await onSave({ skill, book, test, raw: n, band: rawToBand(skill, n) })) setEdit(false);
@@ -91,6 +93,7 @@ export default function LessonView() {
       supabase.from("tasks").select("*").eq("lesson_id", id).order("position"),
     ]);
     setLesson(l as Lesson);
+    if (!reviewId) addRecent(profile?.id, { path: `/lessons/${id}`, title: (l as Lesson).title, kind: "lesson" });
     setLinks((ln.data ?? []) as LessonLink[]);
     setMats((lm.data ?? []).map((x: any) => x.materials).filter(Boolean));
     const ts = (t.data ?? []) as Task[];
@@ -255,12 +258,12 @@ export default function LessonView() {
                 <div className="task" key={t.id}>
                   <div className="row between" style={{ marginBottom: 8 }}>
                     <div className="row"><span className="pill">Task {i + 1}</span><h3>{t.title}</h3></div>
-                    {(!isAdmin || reviewId) && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? `Done · ${a.score ?? 0}%` : "To do"}</span>}
-                    {(!isAdmin || reviewId) && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? `Passed · ${a.answers?.[0] ?? ""}%` : "To do"}</span>}
-                    {(!isAdmin || reviewId) && t.kind === "score" && <span className={`pill ${a?.score != null ? "ok" : "ghost"}`}>{a?.score != null ? `Band ${Number(a.score).toFixed(1)}` : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? <><DoneCheck />Done · {a.score ?? 0}%</> : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? <><DoneCheck />Passed · {a.answers?.[0] ?? ""}%</> : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind === "score" && <span className={`pill ${a?.score != null ? "ok" : "ghost"}`}>{a?.score != null ? <><DoneCheck />Band {Number(a.score).toFixed(1)}</> : "To do"}</span>}
                     {(!isAdmin || reviewId) && t.kind !== "vocab" && t.kind !== "quiz" && t.kind !== "score" && (t.kind === "writing"
                       ? <span className={`pill ${d?.status === "reviewed" ? "ok" : d?.status === "submitted" ? "warn" : "ghost"}`}>{d?.status === "reviewed" ? "Checked" : d?.status === "submitted" ? "Submitted" : d ? "Draft" : "Not started"}</span>
-                      : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
+                      : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? <><DoneCheck />Done</> : "To do"}</span>)}
                   </div>
                   {t.instructions && <div className="prose" dangerouslySetInnerHTML={{ __html: t.instructions }} />}
                   <TaskImages paths={t.images ?? []} />

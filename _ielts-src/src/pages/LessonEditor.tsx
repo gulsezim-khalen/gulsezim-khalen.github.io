@@ -9,7 +9,7 @@ import { TaskImagesEditor } from "../components/TaskImages";
 import VocabEditor from "../components/VocabEditor";
 import { QuizEditor } from "../components/Quiz";
 import FileViewer from "../components/FileViewer";
-import { Avatar, FileIcon, Icon, Spinner, useToast } from "../components/ui";
+import { Avatar, FileIcon, Icon, Spinner, useToast, HoldButton } from "../components/ui";
 
 type DraftTask = Omit<Task, "id" | "lesson_id"> & { id?: string; key: string };
 type DraftLink = Omit<LessonLink, "id" | "lesson_id"> & { id?: string; key: string };
@@ -126,7 +126,7 @@ export default function LessonEditor() {
   }
 
   async function remove() {
-    if (!lesson || !confirm(`Delete “${lesson.title}”? Students' answers for it will be deleted too.`)) return;
+    if (!lesson) return;
     await supabase.from("lessons").delete().eq("id", lesson.id);
     nav("/lessons");
   }
@@ -142,7 +142,7 @@ export default function LessonEditor() {
         <div className="row">
           <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
           <button className="btn quiet sm" onClick={duplicate}>{Icon.copy} Duplicate</button>
-          <button className="btn danger sm" onClick={remove}>{Icon.trash} Delete</button>
+          <HoldButton title="Hold to delete this lesson (students' answers too)" onConfirm={remove}>{Icon.trash} Hold to delete</HoldButton>
           {dirty && <button className="btn quiet sm" onClick={() => { if (window.confirm("Discard all unsaved changes to this lesson?")) { setDirty(false); setReloadKey((k) => k + 1); } }}>Reset changes</button>}
           <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save changes" : "Saved"}</button>
         </div>
@@ -182,10 +182,10 @@ export default function LessonEditor() {
             <div key={m.id}>
               <FileIcon kind={m.kind} />
               <span className="grow"><b>{m.name}</b></span>
-              <button className="icon-btn" onClick={() => setView(m)}>{Icon.eye}</button>
-              <button className="icon-btn" onClick={() => { setMats(move(mats, i, -1)); setDirty(true); }}>{Icon.up}</button>
-              <button className="icon-btn" onClick={() => { setMats(move(mats, i, 1)); setDirty(true); }}>{Icon.down}</button>
-              <button className="icon-btn danger" onClick={() => { setMats(mats.filter((x) => x.id !== m.id)); setDirty(true); }}>{Icon.x}</button>
+              <button className="icon-btn" title="Preview" onClick={() => setView(m)}>{Icon.eye}</button>
+              <button className="icon-btn" title="Move up" onClick={() => { setMats(move(mats, i, -1)); setDirty(true); }}>{Icon.up}</button>
+              <button className="icon-btn" title="Move down" onClick={() => { setMats(move(mats, i, 1)); setDirty(true); }}>{Icon.down}</button>
+              <button className="icon-btn danger" title="Remove" onClick={() => { setMats(mats.filter((x) => x.id !== m.id)); setDirty(true); }}>{Icon.x}</button>
             </div>
           ))}
         </div>
@@ -196,8 +196,8 @@ export default function LessonEditor() {
                 onChange={(e) => { setLinks(links.map((x) => x.key === l.key ? { ...x, title: e.target.value } : x)); setDirty(true); }} />
               <input className="input" style={{ flex: 2 }} placeholder="https://…" value={l.url}
                 onChange={(e) => { setLinks(links.map((x) => x.key === l.key ? { ...x, url: e.target.value } : x)); setDirty(true); }} />
-              <button className="icon-btn" onClick={() => setLinks(move(links, i, -1))}>{Icon.up}</button>
-              <button className="icon-btn danger" onClick={() => { if (l.id) setRemovedLinks([...removedLinks, l.id]); setLinks(links.filter((x) => x.key !== l.key)); setDirty(true); }}>{Icon.x}</button>
+              <button className="icon-btn" title="Move up" onClick={() => setLinks(move(links, i, -1))}>{Icon.up}</button>
+              <button className="icon-btn danger" title="Remove" onClick={() => { if (l.id) setRemovedLinks([...removedLinks, l.id]); setLinks(links.filter((x) => x.key !== l.key)); setDirty(true); }}>{Icon.x}</button>
             </div>
           ))}
           <div><button className="btn quiet sm" onClick={() => setLinks([...links, { key: key(), title: "", url: "", position: links.length }])}>{Icon.link} Add link</button></div>
@@ -225,9 +225,9 @@ export default function LessonEditor() {
                   {(Object.keys(KIND_LABEL) as TaskKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
                 </select>
                 <span className="spacer" />
-                <button className="icon-btn" onClick={() => { setTasks(move(tasks, i, -1)); setDirty(true); }}>{Icon.up}</button>
-                <button className="icon-btn" onClick={() => { setTasks(move(tasks, i, 1)); setDirty(true); }}>{Icon.down}</button>
-                <button className="icon-btn danger" onClick={() => { if (t.id) setRemovedTasks([...removedTasks, t.id]); setTasks(tasks.filter((x) => x.key !== t.key)); setDirty(true); }}>{Icon.trash}</button>
+                <button className="icon-btn" title="Move up" onClick={() => { setTasks(move(tasks, i, -1)); setDirty(true); }}>{Icon.up}</button>
+                <button className="icon-btn" title="Move down" onClick={() => { setTasks(move(tasks, i, 1)); setDirty(true); }}>{Icon.down}</button>
+                <button className="icon-btn danger" title="Delete" onClick={() => { if (t.id) setRemovedTasks([...removedTasks, t.id]); setTasks(tasks.filter((x) => x.key !== t.key)); setDirty(true); }}>{Icon.trash}</button>
               </div>
               <div className="stack">
                 <label className="f">Task title<input className="input" value={t.title} onChange={(e) => updTask(t.key, { title: e.target.value })} /></label>
@@ -249,7 +249,7 @@ export default function LessonEditor() {
                       <div className="row" key={qi}>
                         <span className="muted small" style={{ width: 22 }}>{qi + 1}.</span>
                         <input className="input" style={{ flex: 1 }} value={q} onChange={(e) => updTask(t.key, { questions: t.questions.map((x, j) => (j === qi ? e.target.value : x)) })} />
-                        <button className="icon-btn danger" onClick={() => updTask(t.key, { questions: t.questions.filter((_, j) => j !== qi) })}>{Icon.x}</button>
+                        <button className="icon-btn danger" title="Remove" onClick={() => updTask(t.key, { questions: t.questions.filter((_, j) => j !== qi) })}>{Icon.x}</button>
                       </div>
                     ))}
                     <div><button className="btn quiet sm" onClick={() => updTask(t.key, { questions: [...t.questions, ""] })}>{Icon.plus} Add question</button></div>
@@ -294,8 +294,9 @@ export default function LessonEditor() {
         )}
       </div>
 
-      <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save lesson"}</button>
+      <div className={dirty ? "sticky-actions" : "row"} style={dirty ? undefined : { justifyContent: "flex-end" }}>
+        {dirty && <span className="muted small" style={{ marginRight: "auto", alignSelf: "center" }}><b>Unsaved changes</b></span>}
+        <button className={`btn fill ${saving ? "working" : ""}`} onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save lesson" : "Saved"}</button>
       </div>
 
       {picker && <MaterialPicker selected={mats.map((m) => m.id)} onClose={() => setPicker(false)}

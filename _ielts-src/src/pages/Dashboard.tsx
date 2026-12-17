@@ -8,7 +8,8 @@ import type { ClassSession, Lesson, Profile, Task } from "../lib/types";
 import { loadWork, taskDone, type StudentWork } from "../lib/progress";
 import { currentWeek, dueFor, loadSchedule, loadSessions, nextSession, sessionEnd, type Schedule } from "../lib/sessions";
 import ClassBar from "../components/ClassBar";
-import { Avatar, Deadline, Empty, Icon, SectionPill, Spinner, fmtDate } from "../components/ui";
+import { RecentStrip } from "../components/Recent";
+import { Avatar, Deadline, Empty, Icon, SectionPill, Spinner, fmtDate, Odometer } from "../components/ui";
 
 export default function Dashboard() {
   const { isAdmin } = useAuth();
@@ -56,11 +57,12 @@ function AdminDash() {
         </div>
       </div>
       <LiveWriting />
+      <RecentStrip uid={profile?.id} title="Recently opened" />
       <div className="grid g4" style={{ marginBottom: 30 }}>
-        <Link to="/students" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.students}</b><span>Students</span></Link>
-        <Link to="/lessons" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.lessons}</b><span>Lessons</span></Link>
-        <Link to="/reviews" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.toCheck}</b><span>To check</span></Link>
-        <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{d.week}</b><span>Classes in 7 days</span></Link>
+        <Link to="/students" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.students} digits={0} /></b><span>Students</span></Link>
+        <Link to="/lessons" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.lessons} digits={0} /></b><span>Lessons</span></Link>
+        <Link to="/reviews" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.toCheck} digits={0} /></b><span>To check</span></Link>
+        <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.week} digits={0} /></b><span>Classes in 7 days</span></Link>
       </div>
       <div className="grid g2" style={{ alignItems: "start" }}>
         <div>
@@ -152,6 +154,7 @@ function StudentDash() {
           <Link className="btn" to="/my-writing">{Icon.pen} My notebooks</Link>
         </div>
       </div>
+      <RecentStrip uid={profile.id} title="Continue where you left off" />
       {hasCourse && (
         <div className="card plain tight" style={{ marginBottom: 22 }}>
           <div className="row between small"><b>Course progress</b><span className="muted">Week {cw} / {profile.course_weeks}</span></div>
@@ -172,9 +175,9 @@ function StudentDash() {
         </div>
       )}
       <div className="grid g3" style={{ marginBottom: 30 }}>
-        <div className="stat"><b>{soon.length}</b><span>Lessons due this week</span></div>
+        <div className="stat"><b><Odometer value={soon.length} digits={0} /></b><span>Lessons due this week</span></div>
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{sch.sessions.filter((s) => sessionEnd(s) > Date.now()).length}</b><span>Upcoming classes</span></Link>
-        <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? Number(latest.band).toFixed(1) : "—"}</b><span>Latest writing band</span></Link>
+        <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? <Odometer value={Number(latest.band)} /> : "—"}</b><span>Latest writing band</span></Link>
       </div>
       <div className="dash-cols">
         <div>

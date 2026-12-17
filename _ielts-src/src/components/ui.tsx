@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useEffect, useRef, useCallback, useContext, useState, type ReactNode } from "react";
 import type { Profile, MaterialKind } from "../lib/types";
 
 const P = (d: string) => <path d={d} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />;
@@ -39,7 +39,15 @@ export const sectionIcon = {
   Practice: Icon.check,
 };
 
-export function Spinner() { return <div className="center"><div className="spin" /></div>; }
+/** Loading placeholder: grey outlines of the page that shimmer, instead of a spinning circle. */
+export function Spinner() {
+  return (
+    <div className="skel" aria-busy="true" aria-label="Loading">
+      <i className="sk sk-title" /><i className="sk sk-line w60" />
+      <div className="sk-list">{[0, 1, 2, 3, 4].map((k) => <div key={k} className="sk-row"><i className="sk sk-dot" /><i className="sk sk-line" style={{ width: `${72 - k * 7}%` }} /></div>)}</div>
+    </div>
+  );
+}
 
 export function Avatar({ p, lg }: { p: Pick<Profile, "full_name" | "avatar_url" | "username"> | null; lg?: boolean }) {
   const name = p?.full_name || p?.username || "?";
@@ -74,8 +82,8 @@ export function Deadline({ date, done }: { date: string | null; done?: boolean }
 export function Modal({ title, onClose, children, foot, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${wide ? "wide" : ""}`}>
-        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}>{Icon.x}</button></div>
+      <div className={`modal ${wide ? "wide" : ""}`} ref={growFromClick}>
+        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" title="Close" onClick={onClose}>{Icon.x}</button></div>
         <div className="modal-body">{children}</div>
         {foot && <div className="modal-foot">{foot}</div>}
       </div>
@@ -83,12 +91,75 @@ export function Modal({ title, onClose, children, foot, wide }: { title: ReactNo
   );
 }
 
+/** The window grows out of the button that was pressed, not out of nowhere. */
+let lastPress = { x: 0, y: 0, t: 0 };
+if (typeof window !== "undefined") window.addEventListener("pointerdown", (e) => { lastPress = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+function growFromClick(el: HTMLDivElement | null) {
+  if (!el || el.dataset.grown) return;
+  el.dataset.grown = "1";
+  if (Date.now() - lastPress.t > 1500) return;
+  const r = el.getBoundingClientRect();
+  el.style.transformOrigin = `${lastPress.x - r.left}px ${lastPress.y - r.top}px`;
+  el.classList.add("from-click");
+}
+
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
+/** Several messages in a row stack up neatly instead of replacing each other. */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const show = useCallback((m: string) => { setMsg(m); setTimeout(() => setMsg(null), 2600); }, []);
-  return <ToastCtx.Provider value={show}>{children}{msg && <div className="toast">{msg}</div>}</ToastCtx.Provider>;
+  const [msgs, setMsgs] = useState<{ id: number; m: string }[]>([]);
+  const show = useCallback((m: string) => {
+    const id = Date.now() + Math.random();
+    setMsgs((x) => [...x.slice(-3), { id, m }]);
+    setTimeout(() => setMsgs((x) => x.filter((t) => t.id !== id)), 2800);
+  }, []);
+  return <ToastCtx.Provider value={show}>{children}
+    {msgs.length > 0 && <div className="toasts">{msgs.map((t, i) => <div key={t.id} className="toast" style={{ ["--i" as string]: msgs.length - 1 - i }}>{t.m}</div>)}</div>}
+  </ToastCtx.Provider>;
+}
+
+/** Delete by holding the button: let go early and it drains back. No "are you sure?" window, no accidents. */
+export function HoldButton({ onConfirm, children, ms = 1100, className = "", title }: { onConfirm: () => void; children: ReactNode; ms?: number; className?: string; title?: string }) {
+  const [p, setP] = useState(0);
+  const timer = useRef<{ start: number; raf: number } | null>(null);
+  const stop = () => { if (timer.current) cancelAnimationFrame(timer.current.raf); timer.current = null; setP(0); };
+  const start = () => {
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const v = Math.min(1, (t - t0) / ms); setP(v);
+      if (v >= 1) { stop(); onConfirm(); return; }
+      timer.current = { start: t0, raf: requestAnimationFrame(tick) };
+    };
+    timer.current = { start: t0, raf: requestAnimationFrame(tick) };
+  };
+  useEffect(() => () => { if (timer.current) cancelAnimationFrame(timer.current.raf); }, []);
+  return (
+    <button type="button" className={`hold-btn ${className}`} title={title ?? "Hold to confirm"} aria-label={title ?? "Hold to confirm"}
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !timer.current) { e.preventDefault(); start(); } }} onKeyUp={stop}
+      onClick={(e) => e.preventDefault()} style={{ ["--p" as string]: p }}>
+      <span className="hold-fill" />{children}{p > 0 && p < 1 && <span className="hold-tip">Keep holding…</span>}
+    </button>
+  );
+}
+
+/** Digits roll into place instead of just swapping. */
+export function Odometer({ value, digits = 1 }: { value: number; digits?: number }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const r = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(r); }, []);
+  const text = Number(value).toFixed(digits);
+  return (
+    <span className="odo" aria-label={text}>
+      {text.split("").map((ch, i) => /\d/.test(ch)
+        ? <span key={i} className="odo-col"><span className="odo-strip" style={{ transform: `translateY(-${on ? Number(ch) * 10 : 0}%)` }}>{"0123456789".split("").map((d) => <span key={d}>{d}</span>)}</span></span>
+        : <span key={i}>{ch}</span>)}
+    </span>
+  );
+}
+
+/** A tick that draws itself when something is done. */
+export function DoneCheck() {
+  return <svg className="done-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7 12.5l3.2 3.2L17 9" /></svg>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

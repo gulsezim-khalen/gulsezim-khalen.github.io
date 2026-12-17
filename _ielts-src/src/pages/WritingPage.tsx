@@ -10,7 +10,8 @@ import { createNotebook, renameNotebook } from "../lib/notebook";
 import { TaskImages } from "../components/TaskImages";
 import type { SupabaseYProvider } from "../lib/yprovider";
 import { HL } from "../components/RichEditor";
-import { Avatar, Deadline, Icon, Spinner, fmtDate, useToast } from "../components/ui";
+import { addRecent } from "../lib/recent";
+import { Avatar, Deadline, Icon, Spinner, fmtDate, useToast, Odometer } from "../components/ui";
 
 const CRITERIA: [keyof WritingReview, string][] = [
   ["task_response", "Task response / achievement"], ["coherence", "Coherence & cohesion"],
@@ -45,6 +46,7 @@ export default function WritingPage() {
     const { data: d } = await supabase.from("writing_docs").select("*").eq("id", id).maybeSingle();
     if (!d) { setMissing(true); return; }
     setDoc(d as WritingDoc);
+    addRecent(profile?.id, { path: `/writing/${id}`, title: d.title || "Writing", kind: "writing" });
     if (d.task_id) {
       const { data: t } = await supabase.from("tasks").select("*").eq("id", d.task_id).single();
       setTask(t as Task);
@@ -237,6 +239,14 @@ export default function WritingPage() {
             <button className="btn fill task-fab" onClick={() => setTaskOpen((v) => !v)}>{taskOpen ? "Hide task" : "📄 Show task"}</button>
           </div>
         ) : <CollabEditor docId={doc.id} me={me} editable onReady={onEditorReady} onWords={setWords} />}
+        {!isAdmin && doc.status === "draft" && (
+          <div className="sticky-actions">
+            <span className="small" style={{ marginRight: "auto", alignSelf: "center" }}>
+              <b><Odometer value={words} digits={0} /></b> words{task?.min_words ? <span className="muted"> · minimum {task.min_words}{words >= task.min_words ? " ✓" : ""}</span> : null}
+            </span>
+            <button className="btn fill sm" onClick={submit}>{Icon.check} Submit for checking</button>
+          </div>
+        )}
         <p className="muted small" style={{ marginTop: 10, textAlign: "center" }}>Saved automatically. Your teacher can see your writing live. Paste or drop a picture (a chart, a table) — or use 🖼 Picture.</p>
         {isNotebook && <div style={{ textAlign: "center", marginTop: 6 }}><button className="btn quiet sm" onClick={() => newNotebook(false)}>{Icon.plus} New notebook</button></div>}
       </div>

@@ -6,7 +6,7 @@ import type { ClassSession, Lesson, Profile } from "../lib/types";
 import { loadSessions, sessionEnd } from "../lib/sessions";
 import { city, myTz, theirTime } from "../lib/tz";
 import MySchedule from "./MySchedule";
-import { Avatar, Empty, Icon, Modal, Spinner, useToast } from "../components/ui";
+import { Avatar, Empty, Icon, Modal, Spinner, useToast, HoldButton } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -106,7 +106,12 @@ function ClassCalendar() {
   function openNew(day?: Date) {
     if (!isAdmin) return;
     const d = day ?? new Date();
-    setForm({ students: filter !== "all" ? [filter] : [], date: toDateInput(d), time: "18:00", duration: 60, meet_url: "", lesson: AUTO, note: "", repeat: 1, section: "Writing" });
+    // smart defaults: the same time, length and meeting link as this student's (or your) last class
+    const pool = (sessions ?? []).filter((x) => filter === "all" || x.student_id === filter);
+    const last = [...pool].sort((x, y) => new Date(y.starts_at).getTime() - new Date(x.starts_at).getTime())[0];
+    const lt = last ? new Date(last.starts_at) : null;
+    setForm({ students: filter !== "all" ? [filter] : [], date: toDateInput(d), time: lt ? toTimeInput(lt) : "18:00", duration: last?.duration_min ?? 60,
+      meet_url: filter !== "all" ? last?.meet_url ?? "" : "", lesson: AUTO, note: "", repeat: 1, section: last?.section ?? "Writing" });
   }
   function openEdit(s: ClassSession) {
     if (!isAdmin) return;
@@ -145,7 +150,7 @@ function ClassCalendar() {
   }
 
   async function remove() {
-    if (!form?.id || !confirm("Delete this class? The lesson stays open for the student.")) return;
+    if (!form?.id) return;
     await supabase.from("class_sessions").delete().eq("id", form.id);
     setForm(null); load();
   }
@@ -177,9 +182,9 @@ function ClassCalendar() {
                 <button key={v} className={range === v ? "on" : ""} onClick={() => { setRange(v); setPicked(null); }}>{t}</button>)}
             </div>
             <div className="row" style={{ gap: 6 }}>
-              <button className="icon-btn" onClick={() => step(-1)}>‹</button>
+              <button className="icon-btn" title="Previous" onClick={() => step(-1)}>‹</button>
               <h3 style={{ minWidth: 190, textAlign: "center" }}>{heading}</h3>
-              <button className="icon-btn" onClick={() => step(1)}>›</button>
+              <button className="icon-btn" title="Next" onClick={() => step(1)}>›</button>
               <button className="btn quiet sm" onClick={() => { const d = new Date(); d.setHours(0, 0, 0, 0); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); setAnchor(d); }}>Today</button>
             </div>
           </div>
@@ -278,7 +283,7 @@ function ClassCalendar() {
       {form && (
         <Modal title={form.id ? "Edit class" : "Schedule a class"} onClose={() => setForm(null)}
           foot={<>
-            {form.id && <button className="btn danger sm" style={{ marginRight: "auto" }} onClick={remove}>{Icon.trash} Delete</button>}
+            {form.id && <span style={{ marginRight: "auto" }}><HoldButton title="Hold to delete this class (the lesson stays open)" onConfirm={remove}>{Icon.trash} Hold to delete</HoldButton></span>}
             <button className="btn quiet sm" onClick={() => setForm(null)}>Cancel</button>
             <button className="btn fill sm" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
           </>}>

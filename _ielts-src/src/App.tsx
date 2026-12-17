@@ -1,7 +1,8 @@
+import NotFound from "./pages/NotFound";
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth";
-import { Spinner, ToastProvider } from "./components/ui";
+import { LoadWords, ToastProvider } from "./components/ui";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Welcome from "./pages/Welcome";
@@ -34,9 +35,9 @@ function Gate() {
   const { session, profile, loading, signOut } = useAuth();
   const loc = useLocation();
   if (loc.pathname.startsWith("/welcome/")) return <Routes><Route path="/welcome/:token" element={<Welcome />} /></Routes>;
-  if (loading) return <Spinner />;
+  if (loading) return <LoadWords />;
   if (!session) return <Login />;
-  if (!profile) return <Spinner />;
+  if (!profile) return <LoadWords />;
   if (profile.role === "none") return (
     <div className="center"><div className="empty"><h3>This account has no access</h3><p>Ask your teacher for a login.</p>
       <button className="btn sm" onClick={signOut}>Sign out</button></div></div>
@@ -65,7 +66,7 @@ function Gate() {
         <Route path="my-writing" element={<MyWriting />} />
         <Route path="results" element={<Results />} />
         <Route path="profile" element={<Profile />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

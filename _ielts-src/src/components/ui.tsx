@@ -167,3 +167,13 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 }
 
 export function wordCount(text: string) { return (text.trim().match(/\S+/g) ?? []).length; }
+
+/** First load of the app: the four skills roll past in a little window. */
+export function LoadWords() {
+  return (
+    <div className="load-words" aria-busy="true" aria-label="Loading">
+      <div className="eyebrow">IELTS Studio</div>
+      <div className="lw-box"><span>Listen</span><span>Read</span><span>Write</span><span>Speak</span><span>Listen</span></div>
+    </div>
+  );
+}

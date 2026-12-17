@@ -1,3 +1,4 @@
+import ParticleOrb from "../components/ParticleOrb";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase, toLoginEmail, callAdmin } from "../lib/supabase";
 
@@ -6,6 +7,8 @@ function Art() {
     <div className="auth-art">
       <span className="blob" style={{ width: 380, height: 380, right: -90, top: -80, background: "#d45bb0" }} />
       <span className="blob" style={{ width: 300, height: 300, left: -60, bottom: -90, background: "#7c3aa6" }} />
+      <span className="blob b3" style={{ width: 260, height: 260, left: "40%", top: "35%", background: "#f2a6d3" }} />
+      <ParticleOrb />
       <div className="mark" style={{ position: "relative" }}>Julie</div>
       <h2>Prepare before class, <em>shine</em> during it.</h2>
       <div className="secs"><span>Writing</span><span>Speaking</span><span>Listening</span><span>Reading</span></div>

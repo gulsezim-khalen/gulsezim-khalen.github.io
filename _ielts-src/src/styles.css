@@ -825,7 +825,7 @@ background:radial-gradient(closest-side,rgba(124,58,166,.11),transparent);animat
 .auth-art .blob.b3{opacity:.35;filter:blur(60px);animation-duration:30s}
 .auth-art::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;mix-blend-mode:overlay;
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.auth-art .orb{position:absolute;right:6%;top:50%;transform:translateY(-55%);pointer-events:none;opacity:.9}
+.auth-art .orb{position:absolute;right:-30px;top:42%;transform:translateY(-50%);pointer-events:none;opacity:.9}
 @media (max-width:900px){.auth-art .orb{width:220px!important;height:220px!important;right:-20px;top:30px;transform:none;opacity:.6}}
 /* lesson hero: contour lines */
 .lesson-hero{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300' viewBox='0 0 600 300'%3E%3Cg fill='none' stroke='%23b2328f' stroke-opacity='.08'%3E%3Cpath d='M0 220 Q150 150 300 200 T600 170'/%3E%3Cpath d='M0 245 Q150 175 300 225 T600 195'/%3E%3Cpath d='M0 270 Q150 200 300 250 T600 220'/%3E%3Cpath d='M0 195 Q150 125 300 175 T600 145'/%3E%3Cpath d='M0 170 Q150 100 300 150 T600 120'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right bottom;background-size:cover}

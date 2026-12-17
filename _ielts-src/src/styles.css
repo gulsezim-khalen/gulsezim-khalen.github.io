@@ -662,3 +662,9 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .check.excluded{opacity:.55}
 .check.excluded span{text-decoration:line-through}
 .check .btn.sm{padding:6px 12px;min-height:0}
+
+.score-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin-top:12px;padding:14px;border:1px dashed var(--line);border-radius:12px;background:#fcf9fd}
+.score-form .f{margin:0;min-width:120px}
+.score-form .f .input{min-width:0}
+.score-band{display:flex;align-items:center;gap:8px;min-height:38px}
+.score-done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:12px;background:#f3fbf5;border:1px solid #cfe9d6}

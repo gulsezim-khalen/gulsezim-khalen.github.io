@@ -1,3 +1,4 @@
+import { BOOKS, engnovateUrl, rawToBand, testForWeek, type Skill } from "../lib/practice";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
@@ -12,6 +13,48 @@ import { QuizRunner } from "../components/Quiz";
 import { dueFor, loadSchedule, sessionForLesson } from "../lib/sessions";
 import { googleEmbed, googleKind } from "../lib/google";
 import { Deadline, FileIcon, Icon, SectionPill, Spinner, fmtDate, useToast } from "../components/ui";
+
+const weekOf = (title: string) => { const m = /^W(\d+)\./.exec(title); return m ? +m[1] : null; };
+
+/** A full Reading/Listening test: the student must say which test and how many answers were right; the band follows. */
+function ScoreTask({ t, a, readOnly, week, onSave }: {
+  t: Task; a?: TaskAnswer; readOnly: boolean; week: number | null;
+  onSave: (r: { skill: Skill; book: number; test: number; raw: number; band: number }) => Promise<boolean | undefined>;
+}) {
+  const skill: Skill = t.skill === "listening" ? "listening" : "reading";
+  const prev = (a?.answers ?? {}) as unknown as { book?: number; test?: number; raw?: number };
+  const sug = testForWeek(week ?? 1);
+  const [book, setBook] = useState(prev.book ?? sug.book);
+  const [test, setTest] = useState(prev.test ?? sug.test);
+  const [raw, setRaw] = useState(prev.raw != null ? String(prev.raw) : "");
+  const [edit, setEdit] = useState(a?.score == null);
+  const [busy, setBusy] = useState(false);
+  const n = Number(raw);
+  const valid = raw !== "" && Number.isInteger(n) && n >= 0 && n <= 40;
+  if (a?.score != null && !edit) return (
+    <div className="score-done">
+      <span>Cambridge {prev.book} · Test {prev.test}</span>
+      <b>{prev.raw}/40</b><span className="muted">→</span><span className="band sm">{Number(a.score).toFixed(1)}</span>
+      {!readOnly && <button className="btn quiet sm" onClick={() => setEdit(true)}>Change</button>}
+    </div>
+  );
+  if (readOnly) return <p className="muted small" style={{ marginTop: 10 }}>The student will enter their score here (correct answers out of 40 → IELTS band).</p>;
+  return (
+    <div className="score-form">
+      <label className="f">Cambridge book<select className="input" value={book} onChange={(e) => setBook(+e.target.value)}>{BOOKS.map((b) => <option key={b} value={b}>Cambridge {b}</option>)}</select></label>
+      <label className="f">Test<select className="input" value={test} onChange={(e) => setTest(+e.target.value)}>{[1, 2, 3, 4].map((x) => <option key={x} value={x}>Test {x}</option>)}</select></label>
+      <a className="btn sm" href={engnovateUrl(skill, book, test)} target="_blank" rel="noreferrer">{Icon.ext} Open this test</a>
+      <label className="f">Correct answers<input className="input" type="number" min={0} max={40} placeholder="0–40" value={raw} onChange={(e) => setRaw(e.target.value)} /></label>
+      <div className="score-band">{valid ? <>IELTS band <span className="band sm">{rawToBand(skill, n).toFixed(1)}</span></> : <span className="muted small">Your band appears here</span>}</div>
+      <button className="btn fill sm" disabled={!valid || busy} onClick={async () => {
+        setBusy(true);
+        if (await onSave({ skill, book, test, raw: n, band: rawToBand(skill, n) })) setEdit(false);
+        setBusy(false);
+      }}>{busy ? "Saving…" : "Save my score"}</button>
+      <p className="muted small" style={{ flexBasis: "100%", margin: 0 }}>The task counts as done only after you save your score. It also goes into your results and progress.</p>
+    </div>
+  );
+}
 
 export default function LessonView() {
   const { id } = useParams<{ id: string }>();
@@ -162,7 +205,7 @@ export default function LessonView() {
     </>
   );
   const allDone = tasks.length > 0 && tasks.every((t) =>
-    t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at);
+    t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "score" ? answers[t.id]?.score != null : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at);
 
   return (
     <div style={{ maxWidth: 940 }}>
@@ -188,7 +231,7 @@ export default function LessonView() {
 
       <div className="stack lg">
         {reviewId && (() => {
-          const doneN = tasks.filter((t) => t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at).length;
+          const doneN = tasks.filter((t) => t.kind === "writing" ? docs[t.id] && docs[t.id].status !== "draft" : t.kind === "score" ? answers[t.id]?.score != null : t.kind === "check" || t.kind === "vocab" ? answers[t.id]?.done : answers[t.id]?.submitted_at).length;
           const quiz = tasks.find((t) => t.kind === "quiz"); const vt = tasks.find((t) => t.kind === "vocab");
           const wt = tasks.find((t) => t.kind === "writing"); const wd = wt ? docs[wt.id] : undefined;
           return (
@@ -214,7 +257,8 @@ export default function LessonView() {
                     <div className="row"><span className="pill">Task {i + 1}</span><h3>{t.title}</h3></div>
                     {(!isAdmin || reviewId) && t.kind === "quiz" && <span className={`pill ${a?.submitted_at ? "ok" : "ghost"}`}>{a?.submitted_at ? `Done · ${a.score ?? 0}%` : "To do"}</span>}
                     {(!isAdmin || reviewId) && t.kind === "vocab" && <span className={`pill ${a?.done ? "ok" : "ghost"}`}>{a?.done ? `Passed · ${a.answers?.[0] ?? ""}%` : "To do"}</span>}
-                    {(!isAdmin || reviewId) && t.kind !== "vocab" && t.kind !== "quiz" && (t.kind === "writing"
+                    {(!isAdmin || reviewId) && t.kind === "score" && <span className={`pill ${a?.score != null ? "ok" : "ghost"}`}>{a?.score != null ? `Band ${Number(a.score).toFixed(1)}` : "To do"}</span>}
+                    {(!isAdmin || reviewId) && t.kind !== "vocab" && t.kind !== "quiz" && t.kind !== "score" && (t.kind === "writing"
                       ? <span className={`pill ${d?.status === "reviewed" ? "ok" : d?.status === "submitted" ? "warn" : "ghost"}`}>{d?.status === "reviewed" ? "Checked" : d?.status === "submitted" ? "Submitted" : d ? "Draft" : "Not started"}</span>
                       : <span className={`pill ${(t.kind === "check" ? a?.done : a?.submitted_at) ? "ok" : "ghost"}`}>{(t.kind === "check" ? a?.done : a?.submitted_at) ? "Done" : "To do"}</span>)}
                   </div>
@@ -240,6 +284,19 @@ export default function LessonView() {
                       <button className="btn sm" onClick={() => document.getElementById("vocab")?.scrollIntoView({ behavior: "smooth" })}>Go to the words & test</button>
                       <span className="muted small">Pass the test with 80% or more.</span>
                     </div>
+                  )}
+
+                  {t.kind === "score" && (
+                    <ScoreTask t={t} a={a} readOnly={isAdmin} week={weekOf(lesson.title)}
+                      onSave={async (r) => {
+                        const ok = await saveAnswer(t, { answers: r as any, score: r.band, done: true, submitted_at: new Date().toISOString() });
+                        if (!ok) return false;
+                        const { error } = await supabase.from("practice_results").upsert(
+                          { student_id: profile!.id, book: r.book, test: r.test, skill: r.skill, raw: r.raw, band: r.band, week: weekOf(lesson.title), task_id: t.id },
+                          { onConflict: "student_id,book,test,skill" });
+                        if (error) toast(error.message);
+                        return true;
+                      }} />
                   )}
 
                   {t.kind === "check" && (

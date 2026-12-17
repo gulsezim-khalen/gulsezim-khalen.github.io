@@ -12,11 +12,11 @@ export interface Lesson {
   class_date: string | null; meet_url: string | null; duration_min: number; position: number; created_at: string; updated_at: string;
 }
 export interface LessonLink { id: string; lesson_id: string; title: string; url: string; position: number }
-export type TaskKind = "writing" | "questions" | "check" | "vocab" | "quiz";
+export type TaskKind = "writing" | "questions" | "check" | "vocab" | "quiz" | "score";
 export interface QuizQ { q: string; options?: string[]; answer: string; explain?: string }
 export interface Task {
   id: string; lesson_id: string; kind: TaskKind; title: string; instructions: string;
-  questions: string[]; min_words: number | null; position: number; images: string[]; quiz: QuizQ[];
+  questions: string[]; min_words: number | null; position: number; images: string[]; quiz: QuizQ[]; skill?: "listening" | "reading" | null;
 }
 export type MaterialKind = "pdf" | "image" | "url" | "pptx" | "xlsx" | "docx" | "other" | "page";
 export interface Material {
@@ -60,7 +60,7 @@ export interface VocabItem {
   audio_uk: string; audio_us: string; position: number; translation_kk: string;
 }
 
-export interface PracticeResult { id: string; student_id: string; book: number; test: number; skill: "listening" | "reading"; raw: number; band: number; week: number | null; created_at: string }
+export interface PracticeResult { id: string; student_id: string; book: number; test: number; skill: "listening" | "reading"; raw: number; band: number; week: number | null; created_at: string; task_id?: string | null }
 export interface StudentWord { id: string; student_id: string; word: string; ru: string; kk: string; note: string; known: boolean; created_at: string }
 export interface MockTest {
   id: string; student_id: string; title: string; scheduled_at: string | null; status: "open" | "submitted" | "graded";

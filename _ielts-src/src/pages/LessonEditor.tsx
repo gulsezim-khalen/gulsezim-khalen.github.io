@@ -21,6 +21,7 @@ const KIND_LABEL: Record<TaskKind, string> = {
   check: "Mark as done (watch / read / practise)",
   vocab: "Vocabulary test (pass with 80%)",
   quiz: "Exercise — checked automatically",
+  score: "Full test score (Reading / Listening → band)",
 };
 
 export default function LessonEditor() {
@@ -84,7 +85,7 @@ export default function LessonEditor() {
       if (removedLinks.length) await supabase.from("lesson_links").delete().in("id", removedLinks);
       for (const [i, t] of tasks.entries()) {
         const row = { lesson_id: lesson.id, kind: t.kind, title: t.title, instructions: t.instructions,
-          questions: t.questions.filter((q) => q.trim()), min_words: t.min_words, position: i, images: t.images ?? [], quiz: t.quiz ?? [] };
+          questions: t.questions.filter((q) => q.trim()), min_words: t.min_words, position: i, images: t.images ?? [], quiz: t.quiz ?? [], skill: t.kind === "score" ? (t.skill ?? "reading") : null };
         const r = t.id ? await supabase.from("tasks").update(row).eq("id", t.id) : await supabase.from("tasks").insert(row).select().single();
         if (r.error) throw r.error;
         if (!t.id && r.data) t.id = (r.data as Task).id;
@@ -117,7 +118,7 @@ export default function LessonEditor() {
       section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, meet_url: lesson.meet_url, duration_min: lesson.duration_min, summary: lesson.summary, body: lesson.body,
     }).select().single();
     if (error || !data) return toast(error?.message ?? "Error");
-    if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i, images: t.images ?? [], quiz: t.quiz ?? [] })));
+    if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i, images: t.images ?? [], quiz: t.quiz ?? [], skill: t.kind === "score" ? (t.skill ?? "reading") : null })));
     if (links.length) await supabase.from("lesson_links").insert(links.filter((l) => l.url).map((l, i) => ({ lesson_id: data.id, title: l.title, url: l.url, position: i })));
     if (mats.length) await supabase.from("lesson_materials").insert(mats.map((m, i) => ({ lesson_id: data.id, material_id: m.id, position: i })));
     toast("Copy created — set its date and students");
@@ -236,6 +237,11 @@ export default function LessonEditor() {
                 {t.kind === "writing" && (
                   <label className="f" style={{ maxWidth: 220 }}>Minimum words<input className="input" type="number" min={0} value={t.min_words ?? ""} onChange={(e) => updTask(t.key, { min_words: e.target.value ? +e.target.value : null })} /></label>
                 )}
+                {t.kind === "score" && (
+                  <label className="f" style={{ maxWidth: 260 }}>Skill<select className="input" value={t.skill ?? "reading"} onChange={(e) => updTask(t.key, { skill: e.target.value as "reading" | "listening" })}>
+                    <option value="reading">Reading</option><option value="listening">Listening</option></select>
+                    <span className="hint">The student picks the Cambridge test, enters correct answers out of 40 and gets the band. Not done until a score is saved.</span></label>
+                )}
                 {t.kind === "quiz" && <QuizEditor quiz={t.quiz ?? []} onChange={(quiz) => updTask(t.key, { quiz })} />}
                 {t.kind === "questions" && (
                   <div className="stack" style={{ gap: 8 }}>
@@ -259,6 +265,8 @@ export default function LessonEditor() {
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "quiz", title: "Practice exercise", instructions: "", questions: [], min_words: null, position: tasks.length, images: [], quiz: [{ q: "", options: [], answer: "" }] }]); setDirty(true); }}>{Icon.check} Auto-checked exercise</button>
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "vocab", title: "Learn the vocabulary", instructions: "<p>Learn the words: listen to the pronunciation, use the flashcards, then pass the test (80%).</p>", questions: [], min_words: null, position: tasks.length, images: [], quiz: [] }]); setDirty(true); }}>{Icon.check} Vocabulary test</button>
             <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "check", title: "Watch / read before class", instructions: "", questions: [], min_words: null, position: tasks.length, images: [], quiz: [] }]); setDirty(true); }}>{Icon.check} Checklist item</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "score", skill: "reading", title: "Full Cambridge Reading test on Engnovate", instructions: "<p>Do one full Academic Reading test on Engnovate (60 minutes, 40 questions). Then choose which test you did and enter how many answers you got right — your IELTS band is worked out automatically.</p>", questions: [], min_words: null, position: tasks.length, images: [], quiz: [] }]); setDirty(true); }}>{Icon.check} Reading test score</button>
+            <button className="btn sm" onClick={() => { setTasks([...tasks, { key: key(), kind: "score", skill: "listening", title: "Full Cambridge Listening test on Engnovate", instructions: "<p>Do one full Listening test on Engnovate (all 4 parts, play the audio only once). Then choose which test you did and enter how many answers you got right — your IELTS band is worked out automatically.</p>", questions: [], min_words: null, position: tasks.length, images: [], quiz: [] }]); setDirty(true); }}>{Icon.check} Listening test score</button>
           </div>
         </div>
       </div>

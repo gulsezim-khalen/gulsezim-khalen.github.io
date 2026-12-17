@@ -1,3 +1,4 @@
+import { confetti } from "../lib/confetti";
 import { BOOKS, engnovateUrl, rawToBand, testForWeek, type Skill } from "../lib/practice";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -297,7 +298,7 @@ export default function LessonView() {
                         const { error } = await supabase.from("practice_results").upsert(
                           { student_id: profile!.id, book: r.book, test: r.test, skill: r.skill, raw: r.raw, band: r.band, week: weekOf(lesson.title), task_id: t.id },
                           { onConflict: "student_id,book,test,skill" });
-                        if (error) toast(error.message);
+                        if (error) toast(error.message); else confetti();
                         return true;
                       }} />
                   )}

@@ -1,3 +1,4 @@
+import ThemeButton from "./ThemeButton";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -63,6 +64,7 @@ export default function Layout() {
         <div className="side-foot">
           <Avatar p={profile} />
           <div className="who"><b>{profile?.full_name || profile?.username}</b><small>{isAdmin ? "Teacher" : "Student"}</small></div>
+          <ThemeButton />
           <button className="icon-btn" title="Sign out" onClick={() => setAskOut(true)}>{Icon.out}</button>
         </div>
       </aside>

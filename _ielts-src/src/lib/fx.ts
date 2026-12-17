@@ -37,14 +37,22 @@ function reveal(root: ParentNode) {
 /** A soft light follows the pointer across cards (bento-style hover). */
 function spotlight() {
   const sel = ".card,.lesson-card,.stat,.recent-card,.pick-card,.week-acc";
+  let tilted: HTMLElement | null = null;
+  const untilt = () => { if (tilted) { tilted.classList.remove("tilt"); tilted = null; } };
   document.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     const el = (e.target as HTMLElement)?.closest?.(sel) as HTMLElement | null;
-    if (!el) return;
+    if (!el) { untilt(); return; }
     const r = el.getBoundingClientRect();
     el.style.setProperty("--mx", `${e.clientX - r.left}px`);
     el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    if (el.classList.contains("stat") && !reduce()) {
+      if (tilted !== el) { untilt(); tilted = el; el.classList.add("tilt"); }
+      el.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - 0.5) * 10}deg`);
+      el.style.setProperty("--rx", `${-((e.clientY - r.top) / r.height - 0.5) * 10}deg`);
+    } else untilt();
   }, { passive: true });
+  document.addEventListener("pointerleave", untilt);
 }
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "Home"], [/^\/lessons\/[^/]+\/edit/, "Edit lesson"], [/^\/lessons\/./, "Lesson"], [/^\/lessons/, "Lessons"],

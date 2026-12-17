@@ -1,3 +1,4 @@
+import { confetti } from "../lib/confetti";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Editor } from "@tiptap/react";
@@ -106,6 +107,7 @@ export default function WritingPage() {
     const err = await api.current.provider.save({ status: "submitted" });
     if (err) return toast(err.message);
     toast("Submitted — your teacher will check it");
+    confetti();
     load();
   }
 

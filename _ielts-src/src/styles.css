@@ -1030,3 +1030,19 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 @media (hover:none){
   .list > *:hover,.lib-group .list > *:hover{background:transparent}
 }
+
+/* ===== From "20 practical tips" + "20 animation rules" ===== */
+/* delete sits away from save */
+.far-from-save{margin-right:auto}
+/* layered shadows: a tight contact shadow plus a soft ambient one */
+:root{--shadow:0 1px 2px rgba(36,20,47,.06),0 6px 14px -6px rgba(36,20,47,.10),0 24px 48px -28px rgba(36,20,47,.28)}
+:root[data-theme="dark"]{--magenta-t:#e7a6d1;--plum-t:#c9a3e6;--violet-t:#c9a6e8}
+/* dark mode: brand colours slightly muted so they don't glow */
+:root[data-theme="dark"] .btn.fill,:root[data-theme="dark"] .pick.on{background:#6e3896}
+/* numbers in tables line up on the right */
+.sched td.num,.sched th.num,.res-table td.num{text-align:right}
+/* success gives one soft pulse */
+@keyframes okPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+.score-done,.pill.ok{animation:okPulse .7s var(--out) 1}
+/* lists stagger a touch faster */
+.rv{transition-delay:calc(var(--rv-d,0ms) * .66)}

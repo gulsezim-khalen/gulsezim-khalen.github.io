@@ -140,9 +140,9 @@ export default function LessonEditor() {
           <h1>{lesson.title || "Untitled"}</h1>
         </div>
         <div className="row">
+          <HoldButton className="far-from-save" title="Hold to delete this lesson (students' answers too)" onConfirm={remove}>{Icon.trash} Hold to delete</HoldButton>
           <Link className="btn quiet sm" to={`/lessons/${lesson.id}`}>{Icon.eye} Preview as student</Link>
           <button className="btn quiet sm" onClick={duplicate}>{Icon.copy} Duplicate</button>
-          <HoldButton title="Hold to delete this lesson (students' answers too)" onConfirm={remove}>{Icon.trash} Hold to delete</HoldButton>
           {dirty && <button className="btn quiet sm" onClick={() => { if (window.confirm("Discard all unsaved changes to this lesson?")) { setDirty(false); setReloadKey((k) => k + 1); } }}>Reset changes</button>}
           <button className="btn fill" onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save changes" : "Saved"}</button>
         </div>

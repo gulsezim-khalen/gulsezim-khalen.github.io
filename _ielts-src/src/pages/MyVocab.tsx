@@ -95,15 +95,15 @@ function MyDictionary() {
       <div className="card">
         <h3 style={{ marginBottom: 12 }}>Add a new word</h3>
         <div className="grid g4" style={{ gap: 10 }}>
-          <input className="input" placeholder="English word or phrase" value={f.word} onChange={(e) => {
+          <label className="f">English<input className="input" placeholder="e.g. long opening hours" value={f.word} onChange={(e) => {
             const word = e.target.value;
             // translations filled in automatically for another word are cleared, so the next translation is fresh
             setF(autoFor && autoFor !== word.trim() ? { ...f, word, ru: "", kk: "" } : { ...f, word });
             if (autoFor && autoFor !== word.trim()) setAutoFor("");
-          }} onBlur={() => !f.ru && !f.kk && f.word && autoTranslate()} />
-          <input className="input" placeholder="Русский" value={f.ru} onChange={(e) => setF({ ...f, ru: e.target.value })} />
-          <input className="input" placeholder="Қазақша" value={f.kk} onChange={(e) => setF({ ...f, kk: e.target.value })} />
-          <input className="input" placeholder="Note / example (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+          }} onBlur={() => !f.ru && !f.kk && f.word && autoTranslate()} /></label>
+          <label className="f">Русский<input className="input" value={f.ru} onChange={(e) => setF({ ...f, ru: e.target.value })} /></label>
+          <label className="f">Қазақша<input className="input" value={f.kk} onChange={(e) => setF({ ...f, kk: e.target.value })} /></label>
+          <label className="f">Note or example <span className="hint">optional</span><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
         </div>
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn fill sm" disabled={!f.word.trim()} onClick={add}>{Icon.plus} Add to dictionary</button>

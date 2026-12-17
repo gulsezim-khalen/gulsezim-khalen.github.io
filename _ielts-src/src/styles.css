@@ -1046,3 +1046,17 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 .score-done,.pill.ok{animation:okPulse .7s var(--out) 1}
 /* lists stagger a touch faster */
 .rv{transition-delay:calc(var(--rv-d,0ms) * .66)}
+
+/* ===== ale.uiux reels: forms, tables, dark mode ===== */
+/* focus: 2px ring plus a soft halo */
+.input:focus,select.input:focus,textarea.input:focus{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),0 0 0 5px rgba(124,58,166,.14)}
+:root[data-theme="dark"] .input:focus{border-color:#a970d6;box-shadow:0 0 0 1px #a970d6,0 0 0 5px rgb(169 112 214 / .22)}
+/* forms go one column on phones */
+@media (max-width:640px){.card .grid.g4,.card .grid.g2,.card .grid.g3{grid-template-columns:1fr}}
+/* tables: no grid, a thin line between rows, quiet header */
+.sched td.wk{border-right:0;border-radius:var(--r) 0 0 var(--r)}
+.sched th{font-size:10px;color:var(--muted);font-weight:600}
+/* status pills carry a dot */
+.pill.warn::before,.pill.ok::before,.pill.bad::before,.pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+/* dark mode text: soft off-white, not pure white */
+:root[data-theme="dark"]{--ink:#ebe3f0;--ink-2:#cdbfd6}

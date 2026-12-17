@@ -80,8 +80,8 @@ export default function Profile() {
       <div className="card plain">
         <h3 style={{ marginBottom: 12 }}>Change password</h3>
         <div className="grid g2">
-          <input className="input" type="password" placeholder="New password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} />
-          <input className="input" type="password" placeholder="Repeat" value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} />
+          <label className="f">New password<span className="hint">At least 8 characters</span><input className="input" type="password" autoComplete="new-password" value={pw.a} onChange={(e) => setPw({ ...pw, a: e.target.value })} /></label>
+          <label className="f">Repeat the new password<input className={`input ${pw.b ? (pw.b === pw.a ? "good" : "bad") : ""}`} type="password" autoComplete="new-password" value={pw.b} onChange={(e) => setPw({ ...pw, b: e.target.value })} />{pw.b && pw.b !== pw.a && <span className="field-msg bad">The two passwords don't match yet</span>}</label>
         </div>
         <button className="btn sm" style={{ marginTop: 12 }} onClick={changePw}>{Icon.key} Update password</button>
       </div>

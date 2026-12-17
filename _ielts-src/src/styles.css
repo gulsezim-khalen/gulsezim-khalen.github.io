@@ -785,3 +785,4 @@ main > *:not(.skel){animation:handoff .35s var(--ease)}
 .odo,.odo span{font:inherit;letter-spacing:inherit;text-transform:none;color:inherit;font-variant-numeric:tabular-nums lining-nums}
 .stat b .odo span{font-size:inherit;letter-spacing:0}
 .stat b .odo,.stat b .odo span{font-size:inherit;letter-spacing:0;color:inherit;text-transform:none;font-weight:inherit;font-family:inherit}
+.steps-list{margin:0 0 6px;padding-left:20px;line-height:1.7}

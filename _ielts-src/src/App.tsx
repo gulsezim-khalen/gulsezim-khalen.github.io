@@ -5,6 +5,7 @@ import { Spinner, ToastProvider } from "./components/ui";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Welcome from "./pages/Welcome";
+import PracticePage from "./pages/PracticePage";
 import Dashboard from "./pages/Dashboard";
 import Lessons from "./pages/Lessons";
 import LessonEditor from "./pages/LessonEditor";
@@ -60,6 +61,7 @@ function Gate() {
         <Route path="team" element={<AdminOnly><Team /></AdminOnly>} />
         <Route path="program" element={<AdminOnly><Program /></AdminOnly>} />
         <Route path="writing/:id" element={<WritingPage />} />
+        <Route path="practice/:week" element={<PracticePage />} />
         <Route path="my-writing" element={<MyWriting />} />
         <Route path="results" element={<Results />} />
         <Route path="profile" element={<Profile />} />

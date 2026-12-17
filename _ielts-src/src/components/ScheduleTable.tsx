@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import type { ClassSession, Lesson, LessonAccess, PracticeResult, Profile, Task } from "../lib/types";
-import { engnovateUrl, testForWeek } from "../lib/practice";
+import { testForWeek } from "../lib/practice";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
@@ -95,7 +95,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                     {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}
                     <td className="nowrap"><span className="muted">due {shortDate(r.date!)}</span></td>
                     <td><span className="row" style={{ gap: 6 }}><SectionPill s={r.skill === "reading" ? "Reading" : "Listening"} /><span className="muted small">practice</span></span></td>
-                    <td><a href={engnovateUrl(r.skill, r.book, r.test)} target="_blank" rel="noreferrer">Cambridge {r.book} · Test {r.test}</a></td>
+                    <td><Link to={editable ? `/practice/${r.week}?student=${student.id}` : `/practice/${r.week}`}>Cambridge {r.book} · Test {r.test}</Link></td>
                     <td className="nowrap">{r.r ? <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><span className="pill ok">{r.r.raw}/40</span><b>{Number(r.r.band).toFixed(1)}</b></span> : <span className="muted">—</span>}</td>
                     <td><span className="muted">—</span></td>
                     <td className="c">{done ? <span className="tick">{Icon.check}</span> : <span className="muted">—</span>}</td>
@@ -108,7 +108,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                     <td>{r.kind === "class"
                       ? <span className="row" style={{ gap: 6 }}><SectionPill s={l?.section ?? r.s.section ?? "Writing"} /><span className="muted small">class</span></span>
                       : <span className="row" style={{ gap: 6 }}><SectionPill s={l!.section} /><span className="muted small">self-study</span></span>}</td>
-                    <td>{l ? <Link to={editable ? `/lessons/${l.id}/edit` : `/lessons/${l.id}`}>{l.title}</Link> : <span className="muted">{r.kind === "class" && r.s.auto_link ? "auto — not attached yet" : "—"}</span>}</td>
+                    <td>{l ? <Link to={editable ? `/lessons/${l.id}?student=${student.id}` : `/lessons/${l.id}`}>{l.title}</Link> : <span className="muted">{r.kind === "class" && r.s.auto_link ? "auto — not attached yet" : "—"}</span>}</td>
                     <td className="nowrap">{pr && pr.total > 0 ? <span className={`pill ${pr.done === pr.total ? "ok" : "ghost"}`}>{pr.done}/{pr.total}</span> : <span className="muted">—</span>}</td>
                     <td>{r.kind !== "class" ? <span className="muted">—</span> : editable ? (
                       <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>

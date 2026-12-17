@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import type { ClassSession, Lesson, PracticeResult, Task } from "../lib/types";
 import { loadSchedule, sessionEnd, weekRange, type Schedule } from "../lib/sessions";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
-import { engnovateUrl, testForWeek } from "../lib/practice";
+import { testForWeek } from "../lib/practice";
 import ClassBar from "../components/ClassBar";
 import { city, myTz } from "../lib/tz";
 import { Empty, Icon, Spinner, SectionPill } from "../components/ui";
@@ -92,7 +92,7 @@ export default function MySchedule() {
   const chip = (it: Item) => {
     if (it.kind === "class") return <span className={`cal-ev ${it.section ?? ""}`} title={`${time(it.at)} · ${it.section ?? ""} class`}><b>{time(it.at)}</b> {it.section ?? "Class"} class</span>;
     if (it.kind === "due") return <Link to={`/lessons/${it.lesson.id}`} className={`cal-ev due ${it.done ? "ok" : ""}`} title={`Homework due: ${it.lesson.title}`}>{it.done ? "✓" : "◷"} {title(it.lesson)}</Link>;
-    return <a href={engnovateUrl(it.skill, it.book, it.test)} target="_blank" rel="noreferrer" className={`cal-ev due ${it.done ? "ok" : ""}`} title={`Cambridge ${it.book} Test ${it.test} · ${it.skill}`}>{it.done ? "✓" : "◷"} Cambridge {it.skill}</a>;
+    return <Link to={`/practice/${it.week}`} className={`cal-ev due ${it.done ? "ok" : ""}`} title={`Cambridge ${it.book} Test ${it.test} · ${it.skill}`}>{it.done ? "✓" : "◷"} Cambridge {it.skill}</Link>;
   };
 
   const row = (it: Item, i: number) => {
@@ -110,10 +110,10 @@ export default function MySchedule() {
       </Link>
     );
     return (
-      <a key={i} href={engnovateUrl(it.skill, it.book, it.test)} target="_blank" rel="noreferrer" className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
+      <Link key={i} to={`/practice/${it.week}`} className={`ag-item ${it.done ? "ok" : it.at.getTime() < now ? "late" : ""}`}>
         <span className="ag-time">{it.done ? "Done" : "Due"}</span>
         <div className="grow"><b>Cambridge {it.book} · Test {it.test} · {it.skill === "reading" ? "Reading" : "Listening"}</b></div>
-      </a>
+      </Link>
     );
   };
 

@@ -1060,3 +1060,10 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 .pill.warn::before,.pill.ok::before,.pill.bad::before,.pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 /* dark mode text: soft off-white, not pure white */
 :root[data-theme="dark"]{--ink:#ebe3f0;--ink-2:#cdbfd6}
+
+/* ===== Logo: script swashes are no longer cut off =====
+   The gradient is painted only inside the element's box, and Pinyon Script's flourishes
+   reach outside it, so we enlarge the paint box with padding and give the space back with negative margin. */
+.mark{display:inline-block;overflow:visible;padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em;line-height:1.05}
+.topbar-mobile .mark{padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em}
+.auth-art .mark{padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em}

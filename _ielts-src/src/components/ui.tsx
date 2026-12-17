@@ -111,11 +111,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((m: string) => {
     const id = Date.now() + Math.random();
     setMsgs((x) => [...x.slice(-3), { id, m }]);
-    setTimeout(() => setMsgs((x) => x.filter((t) => t.id !== id)), 2800);
   }, []);
+  const drop = useCallback((id: number) => setMsgs((x) => x.filter((t) => t.id !== id)), []);
   return <ToastCtx.Provider value={show}>{children}
-    {msgs.length > 0 && <div className="toasts">{msgs.map((t, i) => <div key={t.id} className="toast" style={{ ["--i" as string]: msgs.length - 1 - i }}>{t.m}</div>)}</div>}
+    {msgs.length > 0 && <div className="toasts">{msgs.map((t, i) => <ToastItem key={t.id} m={t.m} i={msgs.length - 1 - i} onDone={() => drop(t.id)} />)}</div>}
   </ToastCtx.Provider>;
+}
+
+/** A toast waits while you hover it or the tab is in the background, so it is never missed. */
+function ToastItem({ m, i, onDone }: { m: string; i: number; onDone: () => void }) {
+  const left = useRef(2800), since = useRef(0), timer = useRef<number | undefined>(undefined), hover = useRef(false);
+  useEffect(() => {
+    const run = () => { if (hover.current || document.hidden) return; since.current = Date.now(); timer.current = window.setTimeout(onDone, left.current); };
+    const pause = () => { if (timer.current === undefined) return; clearTimeout(timer.current); timer.current = undefined; left.current = Math.max(600, left.current - (Date.now() - since.current)); };
+    const vis = () => (document.hidden ? pause() : run());
+    run(); document.addEventListener("visibilitychange", vis);
+    const el = ref.current;
+    const enter = () => { hover.current = true; pause(); }, leave = () => { hover.current = false; run(); };
+    el?.addEventListener("pointerenter", enter); el?.addEventListener("pointerleave", leave);
+    return () => { pause(); document.removeEventListener("visibilitychange", vis); el?.removeEventListener("pointerenter", enter); el?.removeEventListener("pointerleave", leave); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ref = useRef<HTMLDivElement>(null);
+  return <div ref={ref} className="toast" style={{ ["--i" as string]: i }}>{m}</div>;
 }
 
 /** Delete by holding the button: let go early and it drains back. No "are you sure?" window, no accidents. */

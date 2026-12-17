@@ -963,3 +963,45 @@ html,body{overflow-x:clip}
 .swap{animation:unblur .25s var(--out)}
 :root[data-theme="dark"] .mark:not(.auth-art .mark){background:linear-gradient(120deg in oklch,#c58ae8 10%,#e58cc8 55%,#f6b6dc 90%);-webkit-background-clip:text;background-clip:text}
 :root[data-theme="dark"] .nf-num{background:linear-gradient(120deg in oklch,#c58ae8,#f39acf);-webkit-background-clip:text;background-clip:text}
+
+/* ===== More rules (charles.unemployed, practical.ui, shiv.remastered) ===== */
+.theme-switching,.theme-switching *,.theme-switching *::before,.theme-switching *::after{transition:none!important}
+.toasts .toast{pointer-events:auto}
+/* accordions open to their natural height smoothly */
+:root{interpolate-size:allow-keywords}
+details::details-content{transition:height .28s var(--out),content-visibility .28s allow-discrete;height:0;overflow:clip}
+details[open]::details-content{height:auto}
+/* links: underline clears g, y and p */
+a{text-underline-offset:.2em;text-decoration-thickness:1px}
+sup{line-height:0;position:relative;vertical-align:baseline;top:-.5em}
+/* anchors land below the sticky header */
+[id]{scroll-margin-top:90px}
+/* narrow cards hyphenate instead of leaving holes; long titles stop at two lines */
+.recent-card,.lesson-card p,.stat span{hyphens:auto}
+.recent-card b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* acronyms read calmer in small caps */
+abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
+
+/* ===== Phones: pop-ups become bottom sheets ===== */
+@media (max-width:640px){
+  .overlay{place-items:end stretch;padding:0}
+  .modal{width:100%;max-height:88dvh;border-radius:var(--r-lg) var(--r-lg) 0 0!important;border-bottom:0;animation:sheetUp .34s var(--out)!important;transform-origin:bottom center!important;padding-bottom:env(safe-area-inset-bottom)}
+  .modal-head{position:relative;padding-top:22px}
+  .modal-head::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:99px;background:var(--line)}
+  .modal-foot{border-radius:0}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+
+/* ===== Dark theme: three layers of depth + tinted neutrals ===== */
+:root[data-theme="dark"] body{background:var(--paper)}
+:root[data-theme="dark"] .side{background:linear-gradient(180deg in oklch,#1d1524,#160f1b);border-color:var(--line)}
+:root[data-theme="dark"] .topbar-mobile{background:color-mix(in oklch,var(--card) 86%,transparent);backdrop-filter:blur(14px) saturate(1.2)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .lesson-card,:root[data-theme="dark"] .stat,:root[data-theme="dark"] .recent-card,:root[data-theme="dark"] .list,:root[data-theme="dark"] .week-acc{border-color:rgb(255 255 255 / .08);box-shadow:inset 0 1px 0 rgb(255 255 255 / .04)}
+:root[data-theme="dark"] .modal{border-color:rgb(255 255 255 / .12);box-shadow:0 40px 90px -30px #000,inset 0 1px 0 rgb(255 255 255 / .06)}
+:root[data-theme="dark"] .overlay{background:rgb(6 3 9 / .6)}
+:root[data-theme="dark"] .input,:root[data-theme="dark"] select.input,:root[data-theme="dark"] textarea.input{background:#140e19;border-color:rgb(255 255 255 / .1)}
+:root[data-theme="dark"] .input:focus{border-color:#a970d6;box-shadow:0 0 0 3px rgb(169 112 214 / .25)}
+:root[data-theme="dark"] .tabs{background:#140e19}
+:root[data-theme="dark"] .card::before,:root[data-theme="dark"] .recent-card::before,:root[data-theme="dark"] .pick-card::before,:root[data-theme="dark"] .week-acc::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(212,91,176,.12),transparent 65%)}
+:root[data-theme="dark"] ::selection{background:#7c3aa6;color:#fff}
+:root[data-theme="dark"] .auth-form{background:var(--paper)}

@@ -1064,6 +1064,5 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 /* ===== Logo: script swashes are no longer cut off =====
    The gradient is painted only inside the element's box, and Pinyon Script's flourishes
    reach outside it, so we enlarge the paint box with padding and give the space back with negative margin. */
-.mark{display:inline-block;overflow:visible;padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em;line-height:1.05}
-.topbar-mobile .mark{padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em}
-.auth-art .mark{padding:.14em .34em .3em .2em;margin:-.14em -.34em -.3em -.2em}
+/* The J's entry stroke reaches ~.45em left of the letter, so the word is nudged right by that much. */
+.mark,.topbar-mobile .mark,.auth-art .mark{display:inline-block;overflow:visible;line-height:1.05;padding:.16em .34em .36em .7em;margin:-.16em -.34em -.36em -.25em}

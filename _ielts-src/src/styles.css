@@ -1166,3 +1166,8 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .sched tr > td.wk + td,.sched tr > td:first-child:not(.wk){box-shadow:inset 1px 0 0 var(--line),inset 0 1px 0 var(--line),inset 0 -1px 0 var(--line)}
 .sched tr > td:last-child{box-shadow:inset -1px 0 0 var(--line),inset 0 1px 0 var(--line),inset 0 -1px 0 var(--line)}
 .wk-add{border-radius:999px!important}
+
+/* Pop-ups: header and buttons stay put, only the middle scrolls, so Save and Delete are always visible */
+.modal{display:flex;flex-direction:column;overflow:hidden}
+.modal-head,.modal-foot{flex:none}
+.modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}

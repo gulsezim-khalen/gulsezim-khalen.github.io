@@ -1194,3 +1194,4 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .acct-out{border-top:1px solid var(--line)!important;margin-top:4px;border-radius:0 0 var(--r-sm) var(--r-sm)!important;color:color-mix(in srgb,#a3243f var(--ik),#fff)!important}
 .side .search-btn{margin:-6px 0 12px}
 .side .nav a{padding:8px 12px}
+.acct-row span{padding-left:26px}

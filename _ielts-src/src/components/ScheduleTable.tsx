@@ -53,7 +53,10 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
 
   const weeks = [...new Set(rows.map((r) => r.week))];
   const cw = currentWeek(student.course_start, student.course_weeks);
-  const isDone = (r: Row) => r.kind === "class" ? r.s.completed : r.kind === "practice" ? !!r.r : r.a.completed;
+  // Done fills itself in: a lesson when all its homework is done, a practice test when its score is saved.
+  // Only a class is ticked by hand, after it has taken place.
+  const hwDone = (l: Lesson | null) => { if (!l) return false; const p = lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work); return p.total > 0 && p.done === p.total; };
+  const isDone = (r: Row) => r.kind === "class" ? r.s.completed : r.kind === "practice" ? !!r.r : (hwDone(r.lesson) || r.a.completed);
   const doneCount = rows.filter(isDone).length;
 
   async function toggle(r: Row, v: boolean) {
@@ -92,7 +95,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
       <div className="row between">
         <div className="row"><span className="pill ok">{doneCount} / {rows.length} done</span>
           {student.course_weeks && <span className="muted small">Now in week {cw} of {student.course_weeks}</span>}</div>
-        {editable && <div className="row"><span className="muted small">Paste the Meet recording link after each class and tick it off.</span>
+        {editable && <div className="row"><span className="muted small">Done fills itself in when the homework or test score is in. Tick classes after they happen.</span>
           <button className="btn fill sm" onClick={() => addIn(cw || null)}>{Icon.plus} Add a class</button></div>}
       </div>
       {editor}
@@ -115,7 +118,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                     <td><Link to={editable ? `/practice/${r.week}?student=${student.id}` : `/practice/${r.week}`}>Cambridge {r.book} · Test {r.test}</Link></td>
                     <td className="nowrap">{r.r ? <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}><span className="pill ok">{r.r.raw}/40</span><b>{Number(r.r.band).toFixed(1)}</b></span> : <span className="muted">—</span>}</td>
                     <td><span className="muted">—</span></td>
-                    <td className="c">{done ? <span className="tick">{Icon.check}</span> : <span className="muted">—</span>}</td>
+                    <td className="c"><span className={`done-dot static ${done ? "on" : ""}`} title={done ? "Score saved" : "No score yet"}>{Icon.check}</span></td>
                   </tr>
                 );
                 return (
@@ -137,9 +140,9 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                         {r.s.recording_url && <a className="icon-btn" href={r.s.recording_url} target="_blank" rel="noreferrer" title="Open recording">{camIcon}</a>}
                       </div>
                     ) : r.s.recording_url ? <a className="btn sm quiet" href={r.s.recording_url} target="_blank" rel="noreferrer">{camIcon} Watch</a> : <span className="muted">—</span>}</td>
-                    <td className="c">{editable
-                      ? <label className="check" style={{ justifyContent: "center", padding: 4 }}><input type="checkbox" checked={done} onChange={(e) => toggle(r, e.target.checked)} /></label>
-                      : done ? <span className="tick">{Icon.check}</span> : <span className="muted">—</span>}</td>
+                    <td className="c">{r.kind === "class" && editable
+                      ? <button className={`done-dot ${done ? "on" : ""}`} title={done ? "Class held — click to undo" : "Mark the class as held"} aria-pressed={done} onClick={() => toggle(r, !done)}>{Icon.check}</button>
+                      : <span className={`done-dot static ${done ? "on" : ""}`} title={done ? (r.kind === "class" ? "Class held" : "All homework done") : (r.kind === "class" ? "Not held yet" : "Homework not finished yet")}>{Icon.check}</span>}</td>
                   </tr>
                 );
               });

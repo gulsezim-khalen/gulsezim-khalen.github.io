@@ -1128,3 +1128,13 @@ kbd{font-family:var(--sans);font-size:10.5px;font-weight:600;padding:2px 6px;bor
 .topbar-mobile .icon-btn[data-tip]:hover::after,.topbar-mobile .icon-btn[data-tip]:focus-visible::after,
 .cmdk .icon-btn[data-tip]:hover::after{bottom:auto;top:calc(100% + 6px)}
 .modal-head .icon-btn[data-tip]:hover::after{left:auto;right:0;transform:none}
+
+/* Done: one round mark for every row; green when done, an empty ring when not */
+.done-dot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--muted) 45%,transparent);background:transparent;color:transparent;padding:0;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.done-dot svg{width:15px;height:15px}
+.done-dot.on{background:var(--ok);border-color:var(--ok);color:#fff}
+button.done-dot{cursor:pointer}
+button.done-dot:hover{border-color:var(--ok);color:var(--ok)}
+button.done-dot.on:hover{color:#fff;filter:brightness(1.08)}
+button.done-dot:active{transform:scale(.92)}
+.done-dot.static{cursor:default}

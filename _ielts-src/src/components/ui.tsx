@@ -18,6 +18,7 @@ export const Icon = {
   user: svg("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z", "M4 21a8 8 0 0 1 16 0"),
   out: svg("M15 4h4v16h-4", "M10 8l-4 4 4 4", "M6 12h11"),
   plus: svg("M12 5v14", "M5 12h14"),
+  layers: svg("M12 3l9 5-9 5-9-5z", "M3 13l9 5 9-5"),
   search: svg("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14", "M20 20l-4-4"),
   trash: svg("M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13"),
   edit: svg("M4 20h4L19 9l-4-4L4 16v4Z"),

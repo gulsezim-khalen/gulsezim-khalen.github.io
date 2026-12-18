@@ -1171,3 +1171,26 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .modal{display:flex;flex-direction:column;overflow:hidden}
 .modal-head,.modal-foot{flex:none}
 .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+
+/* ===== Shorter sidebar: no section titles, account things live in a menu under your name ===== */
+.nav-gap{height:1px;background:var(--line);margin:10px 12px}
+.side-foot{position:relative;padding-top:12px}
+.who-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:var(--r);cursor:pointer;transition:background .15s}
+.who-btn:hover,.who-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--violet) 8%,transparent)}
+.who-btn .who{flex:1;min-width:0}
+.who-btn .who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.who-btn .who small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.14em}
+.who-chev svg{width:14px;height:14px;color:var(--muted);transition:transform .2s var(--out)}
+.who-btn[aria-expanded="false"] .who-chev svg{transform:rotate(180deg)}
+.acct-scrim{position:fixed;inset:0;z-index:40}
+.acct-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:41;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px;transform-origin:bottom center;animation:acctIn .18s var(--out)}
+@keyframes acctIn{from{opacity:0;transform:translateY(6px) scale(.97)}}
+.acct-menu > a,.acct-menu > button,.acct-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r-sm);font-size:13.5px;color:var(--ink-2);cursor:pointer}
+.acct-menu svg{width:16px;height:16px;flex:none;opacity:.8}
+.acct-menu > a:hover,.acct-menu > button:hover{background:color-mix(in srgb,var(--violet) 9%,transparent);color:var(--plum-t)}
+.acct-menu > a.active{color:var(--plum-t);font-weight:600}
+.acct-row{cursor:default}.acct-row span{flex:1}
+.acct-row .theme-btn{width:32px;height:32px}
+.acct-out{border-top:1px solid var(--line)!important;margin-top:4px;border-radius:0 0 var(--r-sm) var(--r-sm)!important;color:color-mix(in srgb,#a3243f var(--ik),#fff)!important}
+.side .search-btn{margin:-6px 0 12px}
+.side .nav a{padding:8px 12px}

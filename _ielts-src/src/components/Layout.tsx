@@ -13,6 +13,7 @@ export default function Layout() {
   const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [cmd, setCmd] = useState(false);
+  const [acct, setAcct] = useState(false);
   const [toReview, setToReview] = useState(0);
   const loc = useLocation();
   const [busy, setBusy] = useState(false);
@@ -22,7 +23,7 @@ export default function Layout() {
     setBusy(true);
     try { await f(); } catch (e: any) { alert(e.message ?? String(e)); } finally { setBusy(false); }
   }
-  useEffect(() => setOpen(false), [loc.pathname]);
+  useEffect(() => { setOpen(false); setAcct(false); }, [loc.pathname]);
   useEffect(() => {
     if (!isAdmin) return;
     supabase.from("writing_docs").select("id", { count: "exact", head: true }).eq("status", "submitted")
@@ -44,18 +45,15 @@ export default function Layout() {
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Schedule" : "My schedule"}</NavLink>
-          <div className="nav-label">{isAdmin ? "Content" : "My work"}</div>
+          <div className="nav-gap" />
           {isAdmin ? <>
-            <NavLink to="/program">{Icon.clock} Programme</NavLink>
-            <NavLink to="/lessons">{Icon.book} Lessons</NavLink>
-            <NavLink to="/library">{Icon.folder} Library</NavLink>
-            <div className="nav-label">Teaching</div>
             <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
             <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>
-            <div className="nav-label">Settings</div>
-            <NavLink to="/team">{Icon.key} Team</NavLink>
-            {(profile?.is_owner || profile?.can_preview) && <button className="nav-btn" disabled={busy} onClick={() => run(() => startPreview())}>{Icon.user} {busy ? "Opening…" : "View as student"}</button>}
+            <div className="nav-gap" />
+            <NavLink to="/lessons">{Icon.book} Lessons</NavLink>
+            <NavLink to="/program">{Icon.layers} Programme</NavLink>
+            <NavLink to="/library">{Icon.folder} Library</NavLink>
           </> : <>
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
             <NavLink to="/vocabulary">{Icon.read} My words</NavLink>
@@ -63,13 +61,23 @@ export default function Layout() {
             <NavLink to="/library">{Icon.folder} Materials</NavLink>
             <NavLink to="/results">{Icon.check} Feedback</NavLink>
           </>}
-          <NavLink to="/profile">{Icon.user} Profile</NavLink>
         </nav>
         <div className="side-foot">
-          <Avatar p={profile} />
-          <div className="who"><b>{profile?.full_name || profile?.username}</b><small>{isAdmin ? "Teacher" : "Student"}</small></div>
-          <ThemeButton />
-          <button className="icon-btn" title="Sign out" onClick={() => setAskOut(true)}>{Icon.out}</button>
+          <button className="who-btn" aria-expanded={acct} onClick={() => setAcct(!acct)}>
+            <Avatar p={profile} />
+            <span className="who"><b>{profile?.full_name || profile?.username}</b><small>{isAdmin ? "Teacher" : "Student"}</small></span>
+            <span className="who-chev">{Icon.up}</span>
+          </button>
+          {acct && <>
+            <div className="acct-scrim" onClick={() => setAcct(false)} />
+            <div className="acct-menu" role="menu">
+              <NavLink to="/profile" role="menuitem" onClick={() => setAcct(false)}>{Icon.user} Profile</NavLink>
+              {isAdmin && <NavLink to="/team" role="menuitem" onClick={() => setAcct(false)}>{Icon.key} Team</NavLink>}
+              {isAdmin && (profile?.is_owner || profile?.can_preview) && <button role="menuitem" disabled={busy} onClick={() => { setAcct(false); run(() => startPreview()); }}>{Icon.eye} {busy ? "Opening…" : "View as student"}</button>}
+              <div className="acct-row"><span>Theme</span><ThemeButton /></div>
+              <button role="menuitem" className="acct-out" onClick={() => { setAcct(false); setAskOut(true); }}>{Icon.out} Sign out</button>
+            </div>
+          </>}
         </div>
       </aside>
       <CommandMenu isAdmin={isAdmin} uid={profile?.id} open={cmd} setOpen={setCmd} />

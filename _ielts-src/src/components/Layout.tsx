@@ -1,4 +1,5 @@
 import ThemeButton from "./ThemeButton";
+import CommandMenu, { cmdKey } from "./CommandMenu";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -11,6 +12,7 @@ export default function Layout() {
   const { profile, isAdmin, signOut } = useAuth();
   const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
+  const [cmd, setCmd] = useState(false);
   const [toReview, setToReview] = useState(0);
   const loc = useLocation();
   const [busy, setBusy] = useState(false);
@@ -31,11 +33,13 @@ export default function Layout() {
     <div className="shell">
       <div className="topbar-mobile">
         <span className="mark">Julie</span>
-        <button className="icon-btn" title="Menu" onClick={() => setOpen(!open)}>{Icon.menu}</button>
+        <span className="row" style={{ gap: 4 }}><button className="icon-btn" title="Search" onClick={() => setCmd(true)}>{Icon.search}</button>
+        <button className="icon-btn" title="Menu" onClick={() => setOpen(!open)}>{Icon.menu}</button></span>
       </div>
       <aside className={`side ${open ? "open" : ""}`}>
         <NavLink to="/" className="mark">Julie</NavLink>
         <div className="mark-sub">IELTS Studio</div>
+        <button className="search-btn" onClick={() => setCmd(true)}>{Icon.search}<span>Search</span><kbd>{cmdKey}</kbd></button>
         <nav className="nav">
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
@@ -68,6 +72,7 @@ export default function Layout() {
           <button className="icon-btn" title="Sign out" onClick={() => setAskOut(true)}>{Icon.out}</button>
         </div>
       </aside>
+      <CommandMenu isAdmin={isAdmin} uid={profile?.id} open={cmd} setOpen={setCmd} />
       {askOut && <Modal title="Sign out?" onClose={() => setAskOut(false)}
         foot={<><button className="btn quiet sm" onClick={() => setAskOut(false)}>Stay</button>
           <button className="btn fill sm" onClick={async () => { setAskOut(false); await signOut(); }}>Sign out</button></>}>

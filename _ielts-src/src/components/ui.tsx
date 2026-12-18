@@ -18,6 +18,7 @@ export const Icon = {
   user: svg("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z", "M4 21a8 8 0 0 1 16 0"),
   out: svg("M15 4h4v16h-4", "M10 8l-4 4 4 4", "M6 12h11"),
   plus: svg("M12 5v14", "M5 12h14"),
+  search: svg("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14", "M20 20l-4-4"),
   trash: svg("M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13"),
   edit: svg("M4 20h4L19 9l-4-4L4 16v4Z"),
   eye: svg("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"),
@@ -83,12 +84,33 @@ export function Modal({ title, onClose, children, foot, wide }: { title: ReactNo
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? "wide" : ""}`} ref={growFromClick}>
-        <div className="modal-head"><h3>{title}</h3><button className="icon-btn" title="Close" onClick={onClose}>{Icon.x}</button></div>
+        <div className="modal-head" onPointerDown={sheetDrag(onClose)}><h3>{title}</h3><button className="icon-btn" title="Close" onClick={onClose}>{Icon.x}</button></div>
         <div className="modal-body">{children}</div>
         {foot && <div className="modal-foot">{foot}</div>}
       </div>
     </div>, document.body
   );
+}
+
+/** On phones a pop-up is a bottom sheet: drag its top bar down to close it. */
+function sheetDrag(onClose: () => void) {
+  return (e: React.PointerEvent<HTMLDivElement>) => {
+    if (window.innerWidth > 640 || e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
+    const modal = (e.currentTarget as HTMLElement).closest(".modal") as HTMLElement | null;
+    if (!modal) return;
+    const y0 = e.clientY, t0 = performance.now();
+    let dy = 0;
+    modal.style.transition = "none"; modal.style.animation = "none";
+    const move = (ev: PointerEvent) => { dy = Math.max(0, ev.clientY - y0); modal.style.transform = `translateY(${dy}px)`; };
+    const up = () => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+      const fast = dy / Math.max(1, performance.now() - t0) > 0.6;
+      modal.style.transition = "transform .25s cubic-bezier(.22,1,.36,1)";
+      if (dy > 120 || (fast && dy > 30)) { modal.style.transform = "translateY(100%)"; setTimeout(onClose, 200); }
+      else modal.style.transform = "";
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  };
 }
 
 /** The window grows out of the button that was pressed, not out of nowhere. */

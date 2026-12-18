@@ -58,11 +58,13 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
 
   async function toggle(r: Row, v: boolean) {
     if (r.kind === "practice") return;
+    // show the tick straight away; the save catches up
+    if (r.kind === "class") setSch((x) => x && { ...x, sessions: x.sessions.map((s) => s.id === r.s.id ? { ...s, completed: v } : s) });
+    else setSch((x) => x && { ...x, access: x.access.map((a) => a.lesson_id === r.a.lesson_id ? { ...a, completed: v } : a) });
     const { error } = r.kind === "class"
       ? await supabase.from("class_sessions").update({ completed: v }).eq("id", r.s.id)
       : await supabase.from("lesson_access").update({ completed: v }).eq("student_id", r.a.student_id).eq("lesson_id", r.a.lesson_id);
-    if (error) return toast(error.message);
-    load();
+    if (error) { toast(`Couldn't save the tick: ${error.message}`); load(); }
   }
   async function saveRec(s: ClassSession) {
     const v = (rec[s.id] ?? "").trim();

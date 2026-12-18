@@ -40,7 +40,7 @@ export default function Team() {
     <div style={{ maxWidth: 900 }}>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Team</div>
+          <div className="eyebrow">Settings</div>
           <h1>Teachers <em>&amp; access</em></h1>
           <p className="lede">{owner
             ? "You are the head teacher: you see every student and decide which teacher works with whom (on the student's page). Other teachers see only their own students. Lessons, library and the programme are shared."

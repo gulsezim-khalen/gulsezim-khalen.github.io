@@ -43,7 +43,7 @@ export default function Profile() {
 
   return (
     <div style={{ maxWidth: 860 }}>
-      <div className="page-head"><div><div className="eyebrow">Profile</div><h1>{isAdmin ? <>Teacher <em>profile</em></> : <>My <em>profile</em></>}</h1></div></div>
+      <div className="page-head"><div><div className="eyebrow">Account</div><h1>{isAdmin ? <>Teacher <em>profile</em></> : <>My <em>profile</em></>}</h1></div></div>
       <div className="card" style={{ marginBottom: 22 }}>
         <div className="row" style={{ gap: 24, alignItems: "flex-start" }}>
           <div className="stack" style={{ alignItems: "center" }}>

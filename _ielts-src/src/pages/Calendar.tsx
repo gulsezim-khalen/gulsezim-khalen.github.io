@@ -161,7 +161,7 @@ function ClassCalendar() {
       <div className="page-head">
         <div>
           <div className="eyebrow">Schedule</div>
-          <h1>{isAdmin ? <><em>Schedule</em></> : <>My <em>classes</em></>}</h1>
+          <h1>{isAdmin ? <>Classes and <em>deadlines</em></> : <>My <em>classes</em></>}</h1>
           <p className="lede">{isAdmin
             ? `Classes with your students and the homework to check before each next class. Times are in your time (${city(myTz())}); a student's local time is shown next to it when it differs.`
             : "Your classes with the Meet link. Finish the lesson's homework before each class."}</p>

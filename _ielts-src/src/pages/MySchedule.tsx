@@ -121,7 +121,7 @@ export default function MySchedule() {
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Schedule</div>
+          <div className="eyebrow">Classes and deadlines</div>
           <h1>My <em>schedule</em></h1>
           <p className="lede">Your classes and the dates to hand in homework, in your time ({city(myTz())}). Finish each lesson's homework before its class.</p>
         </div>

@@ -60,7 +60,7 @@ export default function Students() {
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Students</div>
+          <div className="eyebrow">Teaching</div>
           <h1>Your <em>students</em></h1>
           <p className="lede">{owner ? "You see every student. Assign each one to a teacher on the student's page — teachers see only their own students." : "The students assigned to you. Julie assigns students to teachers."}</p>
         </div>

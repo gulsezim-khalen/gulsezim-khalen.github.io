@@ -36,7 +36,7 @@ export default function MyMocks() {
   const graded = mocks.filter((m) => m.published && m.overall_band != null).reverse();
   return (
     <div style={{ maxWidth: 900 }}>
-      <div className="page-head"><div><div className="eyebrow">Mock tests</div><h1>{isAdmin ? <>All <em>mock tests</em></> : <>My <em>mock tests</em></>}</h1>
+      <div className="page-head"><div><div className="eyebrow">Exam conditions</div><h1>{isAdmin ? <>All <em>mock tests</em></> : <>My <em>mock tests</em></>}</h1>
         <p className="lede">{isAdmin ? "A paid monthly extra. Create a test, then press “Add access” to open it to the students who paid." : "A full IELTS test once a month to measure your progress."}</p></div>
         {isAdmin && <button className="btn fill" onClick={() => setCreating(true)}>{Icon.plus} New mock test</button>}</div>
       {creating && <NewMockModal asSet students={realStudents} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); load(); }} />}

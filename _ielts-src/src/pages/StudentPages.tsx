@@ -30,7 +30,7 @@ export function MyWriting() {
   }
   return (
     <div style={{ maxWidth: 900 }}>
-      <div className="page-head"><div><div className="eyebrow">Writing</div><h1>My <em>writing</em></h1>
+      <div className="page-head"><div><div className="eyebrow">Notebooks</div><h1>My <em>writing</em></h1>
         <p className="lede">Your personal notebook and every writing task. Your teacher sees what you write in real time.</p></div></div>
       <div className="row between" style={{ alignItems: "baseline" }}>
         <h2>My notebooks</h2>

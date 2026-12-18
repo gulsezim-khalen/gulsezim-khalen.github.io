@@ -73,7 +73,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
   const weeks = student.course_weeks ?? 0;
   const staff = !!forStudent;
   if (!weeks || !student.course_start) return (
-    <div><div className="page-head"><div><div className="eyebrow">Course</div><h1>My <em>course</em></h1></div></div>
+    <div><div className="page-head"><div><div className="eyebrow">Week by week</div><h1>My <em>course</em></h1></div></div>
       <Empty title="The course plan isn't ready yet">{staff ? "Set up the course plan first." : "Your teacher will set up your weeks soon."}</Empty></div>
   );
 

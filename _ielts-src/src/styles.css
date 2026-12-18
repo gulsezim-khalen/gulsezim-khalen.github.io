@@ -1195,3 +1195,9 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .side .search-btn{margin:-6px 0 12px}
 .side .nav a{padding:8px 12px}
 .acct-row span{padding-left:26px}
+/* hold finished: the fill stays full, the label turns into a tick; it never runs backwards */
+.hold-btn.is-done .hold-fill{clip-path:inset(0 0 0 0);transition:none;background:color-mix(in srgb,#e0526f 30%,var(--card))}
+.hold-btn.is-done{pointer-events:none}
+.hold-ok{display:inline-flex;align-items:center;gap:6px;animation:unblur .25s var(--out)}
+.hold-ok svg{width:14px;height:14px}
+.hold-btn:not(.is-done)[style*="--p: 0"] .hold-fill{transition:clip-path .2s ease-out}

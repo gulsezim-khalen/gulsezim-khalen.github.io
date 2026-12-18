@@ -161,24 +161,31 @@ function ToastItem({ m, i, onDone }: { m: string; i: number; onDone: () => void 
 /** Delete by holding the button: let go early and it drains back. No "are you sure?" window, no accidents. */
 export function HoldButton({ onConfirm, children, ms = 1100, className = "", title }: { onConfirm: () => void; children: ReactNode; ms?: number; className?: string; title?: string }) {
   const [p, setP] = useState(0);
+  const [done, setDone] = useState(false);
   const timer = useRef<{ start: number; raf: number } | null>(null);
-  const stop = () => { if (timer.current) cancelAnimationFrame(timer.current.raf); timer.current = null; setP(0); };
+  const stop = () => { if (timer.current) cancelAnimationFrame(timer.current.raf); timer.current = null; if (!doneRef.current) setP(0); };
+  const doneRef = useRef(false);
   const start = () => {
     const t0 = performance.now();
     const tick = (t: number) => {
       const v = Math.min(1, (t - t0) / ms); setP(v);
-      if (v >= 1) { stop(); onConfirm(); return; }
+      if (v >= 1) {
+        // stay full and say so: no rolling back while the item disappears
+        timer.current = null; doneRef.current = true; setDone(true); onConfirm();
+        setTimeout(() => { doneRef.current = false; setDone(false); setP(0); }, 1800);
+        return;
+      }
       timer.current = { start: t0, raf: requestAnimationFrame(tick) };
     };
     timer.current = { start: t0, raf: requestAnimationFrame(tick) };
   };
   useEffect(() => () => { if (timer.current) cancelAnimationFrame(timer.current.raf); }, []);
   return (
-    <button type="button" className={`hold-btn ${className}`} title={title ?? "Hold to confirm"} aria-label={title ?? "Hold to confirm"}
-      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+    <button type="button" className={`hold-btn ${done ? "is-done" : ""} ${className}`} title={title ?? "Hold to confirm"} aria-label={title ?? "Hold to confirm"}
+      onPointerDown={() => !done && start()} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !timer.current) { e.preventDefault(); start(); } }} onKeyUp={stop}
       onClick={(e) => e.preventDefault()} style={{ ["--p" as string]: p }}>
-      <span className="hold-fill" />{children}{p > 0 && p < 1 && <span className="hold-tip">Keep holding…</span>}
+      <span className="hold-fill" />{done ? <span className="hold-ok">{Icon.check} Done</span> : children}{!done && p > 0 && p < 1 && <span className="hold-tip">Keep holding…</span>}
     </button>
   );
 }

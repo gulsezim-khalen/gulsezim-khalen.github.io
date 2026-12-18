@@ -1138,3 +1138,27 @@ button.done-dot:hover{border-color:var(--ok);color:var(--ok)}
 button.done-dot.on:hover{color:#fff;filter:brightness(1.08)}
 button.done-dot:active{transform:scale(.92)}
 .done-dot.static{cursor:default}
+
+/* ===== Schedule table v2: every row is its own rounded tile, the week is a rounded block beside them ===== */
+.sched{border-collapse:separate;border-spacing:0 6px;margin-top:-6px}
+.sched th{background:none;border-bottom:0;padding-bottom:4px}
+.sched td{border-bottom:0!important;border-top:0!important;background:color-mix(in srgb,var(--paper-2) 55%,var(--card));padding:12px 14px}
+.sched tr > td.wk + td,.sched tr > td:first-child:not(.wk){border-radius:var(--r) 0 0 var(--r)}
+.sched tr > td:last-child{border-radius:0 var(--r) var(--r) 0}
+.sched td.wk{border-radius:var(--r-lg)!important;border-right:8px solid transparent!important;background-clip:padding-box;padding:16px 14px}
+.sched tr.done td:not(.wk){background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.sched tbody tr:hover td:not(.wk){background:color-mix(in srgb,var(--violet) 7%,var(--card))}
+.table-wrap:has(.sched){background:transparent;border:0;box-shadow:none;padding:0 2px}
+.table-wrap:has(.sched)::before{display:none}
+
+/* Done mark v2: a soft tinted circle; the tick draws itself in */
+.done-dot{width:30px;height:30px;border:1.5px dashed color-mix(in srgb,var(--muted) 40%,transparent);background:transparent;color:transparent}
+.done-dot svg{width:16px;height:16px;stroke-width:2.6}
+.done-dot svg *{stroke-width:2.6;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .35s var(--out)}
+.done-dot.on{border:1.5px solid color-mix(in srgb,var(--ok) 35%,transparent);background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}
+.done-dot.on svg *{stroke-dashoffset:0}
+button.done-dot{border-style:solid;border-color:color-mix(in srgb,var(--violet) 35%,transparent)}
+button.done-dot:hover{border-color:var(--ok);color:color-mix(in srgb,var(--ok) 55%,transparent)}
+button.done-dot:hover svg *{stroke-dashoffset:0}
+button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--card))}
+:root[data-theme="dark"] .done-dot.on{background:color-mix(in srgb,var(--ok) 22%,var(--card))}

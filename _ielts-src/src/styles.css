@@ -1076,3 +1076,5 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 .hold-tip{border-radius:999px;padding:6px 12px;box-shadow:0 8px 20px -10px rgba(36,20,47,.5);animation:tipIn .18s var(--out)}
 .hold-tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink-bg)}
 @keyframes tipIn{from{opacity:0;transform:translate(-50%,4px) scale(.95)}}
+.hold-fill{background:color-mix(in srgb,#e0526f 22%,var(--card))}
+:root[data-theme="dark"] .hold-fill{background:color-mix(in srgb,#e0526f 38%,var(--card))}

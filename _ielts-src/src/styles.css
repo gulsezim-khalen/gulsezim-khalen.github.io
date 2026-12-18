@@ -1078,3 +1078,13 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 @keyframes tipIn{from{opacity:0;transform:translate(-50%,4px) scale(.95)}}
 .hold-fill{background:color-mix(in srgb,#e0526f 22%,var(--card))}
 :root[data-theme="dark"] .hold-fill{background:color-mix(in srgb,#e0526f 38%,var(--card))}
+
+/* ===== Schedule: edit single classes ===== */
+.when-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;margin:-4px -8px;border-radius:var(--r-sm);white-space:nowrap}
+.when-btn:hover,.when-btn:focus-visible{background:var(--paper-2)}
+.when-edit svg{width:14px;height:14px;opacity:.45}
+.when-btn:hover .when-edit svg{opacity:1;color:var(--plum-t)}
+.wk-add{margin-top:10px;padding:5px 10px;font-size:10.5px}
+.slot-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.slot-row .check{min-width:72px}
+.slot-row input[type=time]{width:130px}

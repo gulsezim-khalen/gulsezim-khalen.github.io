@@ -7,6 +7,7 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
 import { camIcon } from "./ClassBar";
+import ClassEditor from "./ClassEditor";
 
 type Row =
   | { kind: "class"; week: number | null; date: string; s: ClassSession; lesson: Lesson | null }
@@ -24,6 +25,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
   const [work, setWork] = useState<StudentWork | null>(null);
   const [rec, setRec] = useState<Record<string, string>>({});
   const [practice, setPractice] = useState<PracticeResult[]>([]);
+  const [edit, setEdit] = useState<{ session?: ClassSession | null; date?: Date } | null>(null);
 
   async function load() {
     const [s, l, t, w] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id)]);
@@ -70,15 +72,28 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
     toast("Recording saved"); load();
   }
 
-  if (!rows.length) return <div className="empty"><h3>Nothing scheduled yet</h3>{editable ? <p>Build a course plan or add classes in the calendar.</p> : <p>Your teacher will set up your schedule.</p>}</div>;
+  const editor = edit && <ClassEditor student={student} session={edit.session} defaultDate={edit.date} lessons={[...lessons.values()]} onClose={() => setEdit(null)} onSaved={load} />;
+  const addIn = (w: number | null) => {
+    const base = w && student.course_start ? weekRange(student.course_start, w).start : new Date();
+    const d = new Date(Math.max(+base, Date.now())); d.setHours(18, 0, 0, 0);
+    setEdit({ session: null, date: d });
+  };
+  const weekCell = (w: number | null, range: { start: Date; end: Date } | null, span: number) => (
+    <td rowSpan={span} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}
+      {editable && <button className="btn sm quiet wk-add" onClick={() => addIn(w)}>{Icon.plus} Class</button>}</td>
+  );
+
+  if (!rows.length) return <div className="empty"><h3>Nothing scheduled yet</h3>{editable ? <><p>Build a course plan, or add single classes.</p><button className="btn fill sm" onClick={() => addIn(null)}>{Icon.plus} Add a class</button>{editor}</> : <p>Your teacher will set up your schedule.</p>}</div>;
 
   return (
     <div className="stack">
       <div className="row between">
         <div className="row"><span className="pill ok">{doneCount} / {rows.length} done</span>
           {student.course_weeks && <span className="muted small">Now in week {cw} of {student.course_weeks}</span>}</div>
-        {editable && <span className="muted small">Paste the Meet recording link after each class and tick it off.</span>}
+        {editable && <div className="row"><span className="muted small">Paste the Meet recording link after each class and tick it off.</span>
+          <button className="btn fill sm" onClick={() => addIn(cw || null)}>{Icon.plus} Add a class</button></div>}
       </div>
+      {editor}
       <div className="table-wrap">
         <table className="sched">
           <thead><tr><th>Week</th><th>Date</th><th>Type</th><th>Lesson</th><th>Homework / score</th><th>Recording</th><th className="c">Done</th></tr></thead>
@@ -92,7 +107,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                 const done = isDone(r);
                 if (r.kind === "practice") return (
                   <tr key={`p${r.week}${r.skill}`} className={`${done ? "done" : ""} ${w === cw ? "cur" : ""} ${i === 0 ? "first" : ""}`}>
-                    {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}
+                    {i === 0 && weekCell(w, range, items.length)}
                     <td className="nowrap"><span className="muted">due {shortDate(r.date!)}</span></td>
                     <td><span className="row" style={{ gap: 6 }}><SectionPill s={r.skill === "reading" ? "Reading" : "Listening"} /><span className="muted small">practice</span></span></td>
                     <td><Link to={editable ? `/practice/${r.week}?student=${student.id}` : `/practice/${r.week}`}>Cambridge {r.book} · Test {r.test}</Link></td>
@@ -103,8 +118,10 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
                 );
                 return (
                   <tr key={r.kind === "class" ? r.s.id : r.a.lesson_id} className={`${done ? "done" : ""} ${w === cw ? "cur" : ""} ${i === 0 ? "first" : ""}`}>
-                    {i === 0 && <td rowSpan={items.length} className="wk"><b>{w ? `Week ${w}` : "Other"}</b>{range && <small>{shortDate(range.start)} – {shortDate(range.end)}</small>}</td>}
-                    <td className="nowrap">{r.kind === "class" ? when(r.date) : r.date ? <span className="muted">due {shortDate(r.date)}</span> : "—"}</td>
+                    {i === 0 && weekCell(w, range, items.length)}
+                    <td className="nowrap">{r.kind === "class" ? (editable
+                      ? <button className="when-btn" title="Move, change or delete this class" onClick={() => setEdit({ session: r.s })}>{when(r.date)} <span className="when-edit">{Icon.edit}</span></button>
+                      : when(r.date)) : r.date ? <span className="muted">due {shortDate(r.date)}</span> : "—"}</td>
                     <td>{r.kind === "class"
                       ? <span className="row" style={{ gap: 6 }}><SectionPill s={l?.section ?? r.s.section ?? "Writing"} /><span className="muted small">class</span></span>
                       : <span className="row" style={{ gap: 6 }}><SectionPill s={l!.section} /><span className="muted small">self-study</span></span>}</td>

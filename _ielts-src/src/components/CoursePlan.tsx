@@ -21,28 +21,39 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     weeks: student.course_weeks ?? 8, start: student.course_start ?? nextMonday(),
-    days: [1, 3] as number[], time: "18:00", duration: 60, first: "Writing" as Section, meet: "",
+    duration: 60, first: "Writing" as Section, meet: "",
   });
+  // one time per class day, e.g. Mon 14:00, Wed 16:00, Fri 18:00
+  const [slots, setSlots] = useState<Record<number, string>>({ 0: "18:00", 2: "18:00" });
+  const [times, setTimes] = useState(false);
+  const [fromWeek, setFromWeek] = useState(1);
+  const days = Object.keys(slots).map(Number).sort((a, b) => a - b);
 
   async function load() {
     const [s, l] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*").order("created_at")]);
     setSch(s); setLessons((l.data ?? []) as Lesson[]);
+    const up = s.sessions.filter((x) => new Date(x.starts_at).getTime() > Date.now());
+    if (up.length) {
+      const seen: Record<number, string> = {};
+      for (const x of up) { const d = new Date(x.starts_at); const k = (d.getDay() + 6) % 7; if (!(k in seen)) seen[k] = time(x.starts_at); }
+      setSlots(seen); setF((v) => ({ ...v, duration: up[0].duration_min || v.duration, meet: up[0].meet_url ?? v.meet }));
+    }
+    setFromWeek(Math.max(1, currentWeek(student.course_start, student.course_weeks) || 1));
   }
   useEffect(() => { load(); }, [student.id]);
 
   async function generate() {
-    if (!f.days.length) return toast("Choose at least one class day");
+    if (!days.length) return toast("Choose at least one class day");
     const start = mondayOf(f.start);
     const future = (sch?.sessions ?? []).filter((s) => s.week != null && new Date(s.starts_at).getTime() > Date.now());
     if (future.length && !confirm(`Replace ${future.length} planned future classes with a new plan? Attached lessons stay open for the student.`)) return;
     setBusy(true);
     if (future.length) await supabase.from("class_sessions").delete().in("id", future.map((s) => s.id));
-    const days = [...f.days].sort((a, b) => a - b);
     const rows = [];
     let n = 0;
     for (let w = 1; w <= f.weeks; w++) {
       for (const d of days) {
-        const at = new Date(`${start}T${f.time}`);
+        const at = new Date(`${start}T${slots[d] || "18:00"}`);
         at.setDate(at.getDate() + (w - 1) * 7 + d);
         if (at.getTime() < Date.now()) { n++; continue; }
         const section: Section = (n % 2 === 0) === (f.first === "Writing") ? "Writing" : "Speaking";
@@ -61,6 +72,57 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     } catch { /* programme may be empty — fine */ }
     setSetup(false); onChanged(); load();
   }
+
+  /** New days/times for future classes, keeping each class's lesson, type and recording. */
+  async function reschedule() {
+    if (!days.length) return toast("Choose at least one class day");
+    if (!student.course_start || !sch) return;
+    setBusy(true);
+    const start = mondayOf(student.course_start);
+    let moved = 0, added = 0, removed = 0, n = 0;
+    for (let w = fromWeek; w <= weeks; w++) {
+      const mine = sch.sessions.filter((x) => x.week === w && !x.completed && new Date(x.starts_at).getTime() > Date.now()).sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at));
+      const want = days.map((d) => { const at = new Date(`${start}T${slots[d] || "18:00"}`); at.setDate(at.getDate() + (w - 1) * 7 + d); return at; })
+        .filter((at) => at.getTime() > Date.now());
+      for (let i = 0; i < Math.max(mine.length, want.length); i++) {
+        const s0 = mine[i], at = want[i];
+        if (s0 && at) {
+          if (+new Date(s0.starts_at) !== +at || s0.duration_min !== f.duration) {
+            const { error } = await supabase.from("class_sessions").update({ starts_at: at.toISOString(), duration_min: f.duration }).eq("id", s0.id);
+            if (error) { setBusy(false); return toast(error.message); }
+            moved++;
+          }
+        } else if (at) {
+          const section: Section = (n % 2 === 0) === (f.first === "Writing") ? "Writing" : "Speaking";
+          const { error } = await supabase.from("class_sessions").insert({ student_id: student.id, starts_at: at.toISOString(), duration_min: f.duration, meet_url: f.meet.trim(), section, week: w, auto_link: true });
+          if (error) { setBusy(false); return toast(error.message); }
+          added++;
+        } else if (s0) {
+          await supabase.from("class_sessions").delete().eq("id", s0.id);
+          removed++;
+        }
+        n++;
+      }
+    }
+    setBusy(false);
+    toast([moved && `${moved} moved`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(", ") || "Nothing to change");
+    setTimes(false); onChanged(); load();
+  }
+
+  const slotPicker = (
+    <div className="f" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Class days and times</span>
+      <span className="hint">Tick a day, then set its time. Each day can have its own time.</span>
+      {DOW.map((d, i) => (
+        <div key={d} className="slot-row">
+          <label className={`check ${i in slots ? "on" : ""}`}>
+            <input type="checkbox" checked={i in slots} onChange={() => { const n = { ...slots }; if (i in n) delete n[i]; else n[i] = slots[days[days.length - 1]] ?? "18:00"; setSlots(n); }} /> {d}
+          </label>
+          {i in slots && <input className="input" type="time" aria-label={`${d} time`} value={slots[i]} onChange={(e) => setSlots({ ...slots, [i]: e.target.value })} />}
+        </div>
+      ))}
+    </div>
+  );
 
   async function setClassLesson(s: ClassSession, lessonId: string) {
     const { error } = await supabase.from("class_sessions").update({ lesson_id: lessonId || null, auto_link: !lessonId }).eq("id", s.id);
@@ -100,25 +162,15 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
             <label className="f">First class is
               <select className="input" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value as Section })}><option>Writing</option><option>Speaking</option></select></label>
           </div>
-          <div className="f" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 16 }}>
-            <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Class days</span>
-            <div className="row" style={{ gap: 4 }}>
-              {DOW.map((d, i) => (
-                <label key={d} className={`check ${f.days.includes(i) ? "on" : ""}`}>
-                  <input type="checkbox" checked={f.days.includes(i)} onChange={() => setF({ ...f, days: f.days.includes(i) ? f.days.filter((x) => x !== i) : [...f.days, i] })} /> {d}
-                </label>
-              ))}
-            </div>
-          </div>
+          <div style={{ marginTop: 16 }}>{slotPicker}</div>
           <div className="grid g3" style={{ marginTop: 16 }}>
-            <label className="f">Time<input className="input" type="time" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></label>
             <label className="f">Length
               <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
             <label className="f">Google Meet link<span className="hint">Optional, used for every class</span>
               <input className="input" placeholder="https://meet.google.com/…" value={f.meet} onChange={(e) => setF({ ...f, meet: e.target.value })} /></label>
           </div>
           <div className="row" style={{ marginTop: 18 }}>
-            <button className="btn fill" disabled={busy} onClick={generate}>{busy ? "Planning…" : `Plan ${f.weeks} weeks · ${f.weeks * f.days.length} classes`}</button>
+            <button className="btn fill" disabled={busy} onClick={generate}>{busy ? "Planning…" : `Plan ${f.weeks} weeks · ${f.weeks * days.length} classes`}</button>
             {weeks > 0 && <button className="btn quiet" onClick={() => setSetup(false)}>Cancel</button>}
           </div>
         </div>
@@ -128,8 +180,26 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
             try { const n = await applyProgram(student, sch?.sessions ?? []); toast(`Programme opened: ${n} lessons placed into weeks`); load(); onChanged(); }
             catch (e: any) { toast(e.message); }
           }}>Open the weekly programme to this student</button>
-          <p className="muted">{weeks} weeks from {shortDate(`${student.course_start}T00:00`)} · now in week {cw}. Single classes can be moved in the <Link to="/calendar">Calendar</Link>.</p>
-          <button className="btn quiet sm" onClick={() => setSetup(true)}>Rebuild plan</button>
+          <p className="muted">{weeks} weeks from {shortDate(`${student.course_start}T00:00`)} · now in week {cw}. Single classes can be changed in the Schedule tab or the <Link to="/calendar">Calendar</Link>.</p>
+          <div className="row"><button className="btn sm" onClick={() => setTimes(!times)}>{Icon.edit} Change class times</button>
+          <button className="btn quiet sm" onClick={() => setSetup(true)}>Rebuild plan</button></div>
+        </div>
+      )}
+      {!setup && times && (
+        <div className="card">
+          <h3 style={{ marginBottom: 4 }}>Change class days and times</h3>
+          <p className="muted small" style={{ marginBottom: 16 }}>Future classes move to the new days and times. Each keeps its lesson, type and recording; done classes stay where they were.</p>
+          {slotPicker}
+          <div className="grid g3" style={{ marginTop: 16 }}>
+            <label className="f">From week<select className="input" value={fromWeek} onChange={(e) => setFromWeek(+e.target.value)}>
+              {Array.from({ length: weeks }, (_, i) => i + 1).map((w) => <option key={w} value={w}>Week {w}</option>)}</select></label>
+            <label className="f">Length
+              <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
+          </div>
+          <div className="row" style={{ marginTop: 18 }}>
+            <button className={`btn fill ${busy ? "working" : ""}`} disabled={busy} onClick={reschedule}>{busy ? "Moving…" : `Apply from week ${fromWeek}`}</button>
+            <button className="btn quiet" onClick={() => setTimes(false)}>Cancel</button>
+          </div>
         </div>
       )}
 

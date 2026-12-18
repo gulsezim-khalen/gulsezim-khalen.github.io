@@ -1069,3 +1069,10 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 /* sidebar logo: the flourish gets its own line, the subtitle sits clearly below it */
 .side .mark{font-size:46px;margin-bottom:-.12em}
 .mark-sub{margin:6px 0 26px 4px;position:relative;z-index:1}
+
+/* ===== Hold to delete: the fill keeps the button's shape, the tip is a rounded pill ===== */
+.hold-fill{transform:none!important;border-radius:inherit;clip-path:inset(0 calc(100% - var(--p) * 100%) 0 0);transition:clip-path .25s var(--out)}
+.hold-btn[style*="--p: 0;"] .hold-fill,.hold-btn[style*="--p:0;"] .hold-fill{transition:clip-path .35s ease-in}
+.hold-tip{border-radius:999px;padding:6px 12px;box-shadow:0 8px 20px -10px rgba(36,20,47,.5);animation:tipIn .18s var(--out)}
+.hold-tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink-bg)}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,4px) scale(.95)}}

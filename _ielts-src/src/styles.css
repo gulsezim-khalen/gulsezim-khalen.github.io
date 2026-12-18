@@ -1,4 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;700&family=Pinyon+Script&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap");
+/* Fraunces, "soft" cut (same face as the logo): rounded terminals, optical size follows the font size.
+   size-adjust keeps the old sizes: Fraunces has a taller x-height than the Cormorant it replaces. */
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:100 900;font-display:swap;size-adjust:90%;src:url("./assets/fonts/fraunces-soft-normal.woff2") format("woff2")}
+@font-face{font-family:'Fraunces';font-style:italic;font-weight:100 900;font-display:swap;size-adjust:90%;src:url("./assets/fonts/fraunces-soft-italic.woff2") format("woff2")}
 
 :root{
   --paper:#fcfafd; --paper-2:#f5eff8; --card:#ffffff;
@@ -6,9 +10,9 @@
   --plum:#5b2384; --violet:#7c3aa6; --magenta:#b2328f; --orchid:#d45bb0; --blush:#f2a6d3;
   --ok:#2f7d5b; --ok-bg:#e6f4ec; --warn:#a1620b; --warn-bg:#fdf1dc; --bad:#b42346; --bad-bg:#fbe5ea;
   --hl-yellow:#fde68a; --hl-red:#fca5a5;
-  --serif:'Cormorant Garamond', Georgia, serif;
+  --serif:'Fraunces', Georgia, 'Times New Roman', serif;
   --sans:'Manrope', system-ui, -apple-system, Segoe UI, sans-serif;
-  --script:'Pinyon Script', cursive;
+  --lw:#5b2384; /* logo word colour; the dark theme and the purple login art switch it to the pastel gradient */
   --ease:cubic-bezier(.2,.7,.1,1);
   --shadow:0 20px 50px -28px rgba(36,20,47,.35);
   --tk:100%; --ik:100%; --card-2:#ffffff; --ink-bg:#24142f;
@@ -21,7 +25,7 @@
   --ink:#f3ecf7; --ink-2:#d6c9df; --muted:#a896b4; --line:rgb(255 255 255 / .1);
   --ok:#6fd3a0; --ok-bg:#16382a; --warn:#f0b35a; --warn-bg:#3a2a12; --bad:#ff8aa5; --bad-bg:#3d1622;
   --tk:15%; --ik:40%; --ink-bg:#3b3046;
-  --plum-t:#cfa2ef; --violet-t:#d0a8f0; --magenta-t:#f39acf;
+  --plum-t:#cfa2ef; --violet-t:#d0a8f0; --magenta-t:#f39acf; --lw:url(#jl-pastel);
   --shadow:0 20px 50px -28px rgba(0,0,0,.8);
   color-scheme:dark;
 }
@@ -36,7 +40,8 @@ img{max-width:100%}
 /* ---------- shell ---------- */
 .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh;min-height:100dvh}
 .side{position:sticky;top:0;height:100vh;height:100dvh;background:linear-gradient(180deg,var(--card),var(--paper-2));background:linear-gradient(180deg in oklab,var(--card),var(--paper-2));border-right:1px solid var(--line);display:flex;flex-direction:column;padding:26px 18px 18px;overflow-y:auto}
-.mark{font-family:var(--script);font-size:40px;line-height:1;background:linear-gradient(120deg,#5b2384 10%,#9b2f97 55%,#d45bb0 90%);background:linear-gradient(120deg in oklab,#5b2384 10%,#9b2f97 55%,#d45bb0 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:4px 8px 10px 4px;text-decoration:none;display:inline-block}
+.mark{display:inline-block;line-height:0;text-decoration:none;color:inherit}
+.logo-word{display:block;width:100%;height:auto;fill:var(--lw);overflow:visible}
 .mark-sub{font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--magenta-t);font-weight:700;margin:-2px 0 26px 6px}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav-label{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:18px 10px 6px}
@@ -60,7 +65,7 @@ img{max-width:100%}
 .eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--magenta-t);font-weight:700;display:flex;align-items:center;gap:12px}
 .eyebrow::before{content:"";width:30px;height:1px;background:currentColor}
 h1,.h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,4vw,50px);line-height:1.05;letter-spacing:-.01em;margin:10px 0 6px}
-h1 em,h2 em{font-style:italic;color:var(--violet-t)}
+h1 em,h2 em,h3 em{font-style:italic;font-weight:600;color:var(--violet-t)}
 h2,.h2{font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15;margin-bottom:12px}
 h3,.h3{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.2}
 .lede{color:var(--ink-2);max-width:680px;font-size:16px}
@@ -166,10 +171,10 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.55}
 .lesson-hero{padding:34px 36px;background:linear-gradient(120deg,var(--card) 0%,var(--paper-2) 100%);background:linear-gradient(120deg in oklab,var(--card) 0%,var(--paper-2) 100%);border:1px solid var(--line);position:relative;overflow:hidden;margin-bottom:26px}
 .lesson-hero::after{content:"";position:absolute;right:-80px;bottom:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(178,50,143,.18),transparent)}
 .step-label{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.step-label i{font-style:normal;font-family:var(--serif);font-size:30px;color:var(--orchid);line-height:1}
+.step-label i{font-style:italic;font-weight:600;font-family:var(--serif);font-size:30px;color:var(--orchid);line-height:1}
 .prose{color:var(--ink-2);font-size:15.5px}
 .prose p{margin:0 0 .8em}.prose ul,.prose ol{margin:0 0 .9em 1.3em}.prose h2{font-size:24px;margin:.8em 0 .3em}.prose h3{margin:.8em 0 .3em}
-.prose blockquote{border-left:2px solid var(--orchid);padding-left:14px;color:var(--ink-2);font-style:italic;margin:.6em 0}
+.prose blockquote{border-left:2px solid var(--orchid);padding-left:14px;color:var(--ink-2);font-family:var(--serif);font-size:1.06em;font-style:italic;margin:.6em 0}
 .prose a{color:var(--magenta-t)}
 .prose mark{padding:0 2px;border-radius:2px}
 .task{border:1px solid var(--line);background:var(--card);padding:20px 22px}
@@ -221,7 +226,8 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.55}
 .auth{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1.1fr .9fr}
 .auth-art{position:relative;overflow:hidden;background:linear-gradient(140deg,#2e1248,#5b2384 55%,#9b2f97);background:linear-gradient(140deg in oklab,#2e1248,#5b2384 55%,#9b2f97);color:#fff;padding:60px;display:flex;flex-direction:column;justify-content:space-between}
 .auth-art .blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:.75}
-.auth-art .mark{font-size:84px;background:linear-gradient(120deg,#fff,#f2a6d3);background:linear-gradient(120deg in oklab,#fff,#f2a6d3);-webkit-background-clip:text;background-clip:text}
+.auth-art .mark{width:min(320px,64%);margin-bottom:18px}
+.auth-art .logo-word{fill:url(#jl-pastel)}
 .auth-art h2{font-size:44px;line-height:1.05;max-width:460px;position:relative}
 .auth-art h2 em{color:var(--blush)}
 .auth-art .secs{display:flex;gap:10px;flex-wrap:wrap;position:relative}
@@ -244,7 +250,7 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.55}
   .side{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:80;transform:translateX(-100%);transition:transform .4s var(--ease);box-shadow:var(--shadow)}
   .side.open{transform:none}
   .topbar-mobile{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:60}
-  .topbar-mobile .mark{font-size:30px;padding:2px 6px 6px 0}
+  .topbar-mobile .mark{width:74px}
   .main{padding:24px 18px 60px}
   .g2,.g3,.g4{grid-template-columns:1fr}
   .auth{grid-template-columns:1fr}.auth-art{padding:34px;min-height:260px}.auth-art h2{font-size:32px}
@@ -319,7 +325,7 @@ h1,h2,h3,.h1,.h2,.h3,.stat b,.band,.step-label i,.week-strip button,.sched td.wk
 .vocab-row .vw b{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--plum-t)}
 .ipa{font-family:'Lucida Sans Unicode','Arial Unicode MS',sans-serif;font-size:13.5px;color:var(--muted)}
 .vocab-row .vt{font-weight:600;color:var(--ink)}
-.vx{font-size:13.5px;color:var(--ink-2);font-style:italic}
+.vx{font-family:var(--serif);font-size:15px;color:var(--ink-2);font-style:italic}
 .vocab-row .vk{position:absolute;top:8px;right:8px;padding:4px 6px}
 .flash{width:min(460px,100%);height:280px;perspective:1200px;cursor:pointer;position:relative}
 .flash .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px;text-align:center;transition:transform .55s var(--ease)}
@@ -387,7 +393,7 @@ a.course-item:hover{background:color-mix(in srgb,#f8f1fb var(--tk),var(--card));
 
 /* course week: everything for the week in one list */
 .week-sum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;background:color-mix(in srgb,#f8f1fb var(--tk),var(--card));border:1px solid color-mix(in srgb,#eadcf2 var(--tk),var(--card));font-size:13px;color:var(--ink2)}
-.week-sum b{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--plum-t);font-variant-numeric:lining-nums;margin-right:3px}
+.week-sum b{font-family:var(--serif);font-size:18px;color:var(--plum-t);font-variant-numeric:lining-nums;margin-right:3px}
 .wk-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--magenta-t);font-weight:700;margin:12px 0 2px}
 .lesson-card{border:1px solid var(--line);background:var(--card);padding:14px 16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .lesson-card.done{background:color-mix(in srgb,#f7fcf9 var(--tk),var(--card));border-color:color-mix(in srgb,#d4ecdf var(--tk),var(--card))}
@@ -625,7 +631,7 @@ select.input.sm{padding:5px 30px 5px 10px;font-size:13px;min-height:0;height:aut
 .lib-group .list > *:hover{background:var(--sec-bg)}
 .band-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 12px;background:var(--card);white-space:nowrap}
 .band-chip small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--ink-2)}
-.band-chip b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;border-radius:999px;background:linear-gradient(135deg,#5b2384,#b2328f);background:linear-gradient(135deg in oklab,#5b2384,#b2328f);color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;padding:0 6px}
+.band-chip b{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:26px;border-radius:999px;background:linear-gradient(135deg,#5b2384,#b2328f);background:linear-gradient(135deg in oklab,#5b2384,#b2328f);color:#fff;font-family:var(--serif);font-weight:600;font-size:16px;padding:0 6px}
 /* calendar cells keep one size: classes are listed, homework is counted */
 .cal-cell.fixed{height:118px;min-height:0;overflow:hidden;cursor:default}
 .cal-cell.fixed:has(.cal-count){cursor:pointer}
@@ -961,7 +967,6 @@ html,body{overflow-x:clip}
 
 /* text swaps (Save → Saved) cross-fade through a soft blur */
 .swap{animation:unblur .25s var(--out)}
-:root[data-theme="dark"] .mark:not(.auth-art .mark){background:linear-gradient(120deg in oklab,#c58ae8 10%,#e58cc8 55%,#f6b6dc 90%);-webkit-background-clip:text;background-clip:text}
 :root[data-theme="dark"] .nf-num{background:linear-gradient(120deg in oklab,#c58ae8,#f39acf);-webkit-background-clip:text;background-clip:text}
 
 /* ===== More rules (charles.unemployed, practical.ui, shiv.remastered) ===== */
@@ -1061,13 +1066,10 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 /* dark mode text: soft off-white, not pure white */
 :root[data-theme="dark"]{--ink:#ebe3f0;--ink-2:#cdbfd6}
 
-/* ===== Logo: script swashes are no longer cut off =====
-   The gradient is painted only inside the element's box, and Pinyon Script's flourishes
-   reach outside it, so we enlarge the paint box with padding and give the space back with negative margin. */
-/* The J's entry stroke reaches ~.45em left of the letter, so the word is nudged right by that much. */
-.mark,.topbar-mobile .mark,.auth-art .mark{display:inline-block;overflow:visible;line-height:1.05;padding:.16em .34em .36em .7em;margin:-.16em -.34em -.36em -.25em}
-/* sidebar logo: the flourish gets its own line, the subtitle sits clearly below it */
-.side .mark{font-size:46px;margin-bottom:-.12em}
+/* ===== Logo: inline SVG (outlines, so it never depends on a font) =====
+   The shape lives once in index.html (#jl-word); the colour comes from --lw. */
+/* sidebar logo: the orb dots and the j's tail are part of the shape, so the subtitle sits just below the tail */
+.side .mark{width:118px;margin:-2px 0 0 -6px}
 .mark-sub{margin:6px 0 26px 4px;position:relative;z-index:1}
 
 /* ===== Hold to delete: the fill keeps the button's shape, the tip is a rounded pill ===== */

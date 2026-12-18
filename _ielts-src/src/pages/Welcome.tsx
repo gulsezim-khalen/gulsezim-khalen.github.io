@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase, callAdmin } from "../lib/supabase";
@@ -34,7 +35,7 @@ export default function Welcome() {
       <div className="auth-art">
         <span className="blob" style={{ width: 380, height: 380, right: -90, top: -80, background: "#d45bb0" }} />
         <span className="blob" style={{ width: 300, height: 300, left: -60, bottom: -90, background: "#7c3aa6" }} />
-        <div className="mark" style={{ position: "relative" }}>Julie</div>
+        <div className="mark" style={{ position: "relative" }}><Logo /></div>
         <h2>Prepare before class, <em>shine</em> during it.</h2>
       </div>
       {info.ok ? (

@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 import ThemeButton from "./ThemeButton";
 import CommandMenu, { cmdKey } from "./CommandMenu";
 import { useEffect, useState } from "react";
@@ -33,12 +34,12 @@ export default function Layout() {
   return (
     <div className="shell">
       <div className="topbar-mobile">
-        <span className="mark">Julie</span>
+        <span className="mark"><Logo /></span>
         <span className="row" style={{ gap: 4 }}><button className="icon-btn" title="Search" onClick={() => setCmd(true)}>{Icon.search}</button>
         <button className="icon-btn" title="Menu" onClick={() => setOpen(!open)}>{Icon.menu}</button></span>
       </div>
       <aside className={`side ${open ? "open" : ""}`}>
-        <NavLink to="/" className="mark">Julie</NavLink>
+        <NavLink to="/" className="mark" aria-label="Julie, home"><Logo /></NavLink>
         <div className="mark-sub">IELTS Studio</div>
         <button className="search-btn" onClick={() => setCmd(true)}>{Icon.search}<span>Search</span><kbd>{cmdKey}</kbd></button>
         <nav className="nav">

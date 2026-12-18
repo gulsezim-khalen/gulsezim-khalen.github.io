@@ -1201,3 +1201,10 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .hold-ok{display:inline-flex;align-items:center;gap:6px;animation:unblur .25s var(--out)}
 .hold-ok svg{width:14px;height:14px}
 .hold-btn:not(.is-done)[style*="--p: 0"] .hold-fill{transition:clip-path .2s ease-out}
+/* after the hold: a few seconds to Undo before anything is deleted */
+.pending-delete:not(.modal){opacity:.45;filter:grayscale(.6);transition:opacity .25s,filter .25s}
+.pending-delete:not(.modal) .undo-btn{opacity:1}
+.undo-btn{border-color:var(--violet)!important;color:var(--plum-t)!important;background:color-mix(in srgb,var(--violet) 8%,var(--card))!important;gap:8px;animation:unblur .25s var(--out);overflow:hidden}
+.undo-btn .undo-ring{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--violet);transform-origin:left;animation:undoBar var(--u) linear forwards}
+@keyframes undoBar{to{transform:scaleX(0)}}
+.undo-btn:hover{background:color-mix(in srgb,var(--violet) 15%,var(--card))!important}

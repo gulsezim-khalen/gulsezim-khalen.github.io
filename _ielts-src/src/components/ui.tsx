@@ -159,33 +159,55 @@ function ToastItem({ m, i, onDone }: { m: string; i: number; onDone: () => void 
 }
 
 /** Delete by holding the button: let go early and it drains back. No "are you sure?" window, no accidents. */
-export function HoldButton({ onConfirm, children, ms = 1100, className = "", title }: { onConfirm: () => void; children: ReactNode; ms?: number; className?: string; title?: string }) {
+export function HoldButton({ onConfirm, children, ms = 1100, className = "", title, undoMs = 5000 }: { onConfirm: () => void; children: ReactNode; ms?: number; className?: string; title?: string; undoMs?: number }) {
+  // Hold to confirm, then a few seconds to change your mind: the delete only runs if Undo isn't pressed.
   const [p, setP] = useState(0);
-  const [done, setDone] = useState(false);
+  const [left, setLeft] = useState(0);
   const timer = useRef<{ start: number; raf: number } | null>(null);
-  const stop = () => { if (timer.current) cancelAnimationFrame(timer.current.raf); timer.current = null; if (!doneRef.current) setP(0); };
-  const doneRef = useRef(false);
+  const pending = useRef<{ t: number; iv: number; row: HTMLElement | null } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef(onConfirm); confirmRef.current = onConfirm;
+  const stop = () => { if (timer.current) cancelAnimationFrame(timer.current.raf); timer.current = null; if (!pending.current) setP(0); };
+  const commit = () => {
+    const pd = pending.current; if (!pd) return;
+    clearTimeout(pd.t); clearInterval(pd.iv); pd.row?.classList.remove("pending-delete"); pending.current = null;
+    setLeft(0); setP(0);
+    confirmRef.current();
+  };
+  const undo = () => {
+    const pd = pending.current; if (!pd) return;
+    clearTimeout(pd.t); clearInterval(pd.iv); pd.row?.classList.remove("pending-delete"); pending.current = null;
+    setLeft(0); setP(0);
+  };
   const start = () => {
     const t0 = performance.now();
     const tick = (t: number) => {
       const v = Math.min(1, (t - t0) / ms); setP(v);
       if (v >= 1) {
-        // stay full and say so: no rolling back while the item disappears
-        timer.current = null; doneRef.current = true; setDone(true); onConfirm();
-        setTimeout(() => { doneRef.current = false; setDone(false); setP(0); }, 1800);
+        timer.current = null;
+        const row = btn.current?.closest<HTMLElement>("tr, .list > *, .lesson-card, .week-acc, .prog-week, .vocab-row, .modal") ?? null;
+        row?.classList.add("pending-delete");
+        const end = Date.now() + undoMs; setLeft(Math.ceil(undoMs / 1000));
+        pending.current = { row, t: window.setTimeout(commit, undoMs), iv: window.setInterval(() => setLeft(Math.max(1, Math.ceil((end - Date.now()) / 1000))), 250) };
         return;
       }
       timer.current = { start: t0, raf: requestAnimationFrame(tick) };
     };
     timer.current = { start: t0, raf: requestAnimationFrame(tick) };
   };
-  useEffect(() => () => { if (timer.current) cancelAnimationFrame(timer.current.raf); }, []);
+  // leaving the page or closing the window while Undo is showing still deletes
+  useEffect(() => () => { if (timer.current) cancelAnimationFrame(timer.current.raf); commit(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (left > 0) return (
+    <button type="button" ref={btn} className={`hold-btn undo-btn ${className}`} onClick={undo} title="Undo the delete" style={{ ["--u" as string]: `${undoMs}ms` }}>
+      <span className="undo-ring" aria-hidden="true" />↶ Undo · {left}
+    </button>
+  );
   return (
-    <button type="button" className={`hold-btn ${done ? "is-done" : ""} ${className}`} title={title ?? "Hold to confirm"} aria-label={title ?? "Hold to confirm"}
-      onPointerDown={() => !done && start()} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+    <button type="button" ref={btn} className={`hold-btn ${className}`} title={title ?? "Hold to confirm"} aria-label={title ?? "Hold to confirm"}
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
       onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !timer.current) { e.preventDefault(); start(); } }} onKeyUp={stop}
       onClick={(e) => e.preventDefault()} style={{ ["--p" as string]: p }}>
-      <span className="hold-fill" />{done ? <span className="hold-ok">{Icon.check} Done</span> : children}{!done && p > 0 && p < 1 && <span className="hold-tip">Keep holding…</span>}
+      <span className="hold-fill" />{children}{p > 0 && p < 1 && <span className="hold-tip">Keep holding…</span>}
     </button>
   );
 }

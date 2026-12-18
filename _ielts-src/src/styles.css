@@ -1121,3 +1121,10 @@ kbd{font-family:var(--sans);font-size:10.5px;font-weight:600;padding:2px 6px;bor
 @supports (corner-shape:squircle){
   .card,.lesson-card,.stat,.recent-card,.btn,.input,.modal,.cmdk,.list,.week-acc,.table-wrap,.toast{corner-shape:squircle}
 }
+
+/* Tooltips: rounded pills; near the top edge (a pop-up's header, the mobile bar) they open below, so nothing cuts them off */
+.icon-btn[data-tip]:hover::after,.icon-btn[data-tip]:focus-visible::after{border-radius:999px;padding:5px 10px;z-index:30}
+.modal-head .icon-btn[data-tip]:hover::after,.modal-head .icon-btn[data-tip]:focus-visible::after,
+.topbar-mobile .icon-btn[data-tip]:hover::after,.topbar-mobile .icon-btn[data-tip]:focus-visible::after,
+.cmdk .icon-btn[data-tip]:hover::after{bottom:auto;top:calc(100% + 6px)}
+.modal-head .icon-btn[data-tip]:hover::after{left:auto;right:0;transform:none}

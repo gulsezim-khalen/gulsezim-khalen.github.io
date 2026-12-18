@@ -17,6 +17,7 @@ export default function CommandMenu({ isAdmin, uid, open, setOpen }: { isAdmin: 
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const [data, setData] = useState<Item[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -30,7 +31,7 @@ export default function CommandMenu({ isAdmin, uid, open, setOpen }: { isAdmin: 
 
   useEffect(() => {
     if (!open) return;
-    setQ(""); setSel(0);
+    setQ(""); setSel(0); setLoaded(false);
     setTimeout(() => input.current?.focus(), 30);
     (async () => {
       const [l, m, s] = await Promise.all([
@@ -43,6 +44,7 @@ export default function CommandMenu({ isAdmin, uid, open, setOpen }: { isAdmin: 
         ...(s.data ?? []).map((x: any): Item => ({ id: `s${x.id}`, group: "Students", label: x.full_name || x.username || x.email, hint: x.email || (x.username ? `@${x.username}` : ""), to: `/students/${x.id}` })),
         ...(m.data ?? []).map((x: any): Item => ({ id: `m${x.id}`, group: "Library", label: x.name, hint: x.kind, to: "/library" })),
       ]);
+      setLoaded(true);
     })();
   }, [open, isAdmin]);
 
@@ -83,7 +85,8 @@ export default function CommandMenu({ isAdmin, uid, open, setOpen }: { isAdmin: 
           <kbd>esc</kbd>
         </div>
         <div className="cmdk-list" ref={listRef}>
-          {results.length === 0 && <div className="cmdk-empty">Nothing matches “{q}”. Try fewer letters.</div>}
+          {results.length === 0 && !loaded && <div className="cmdk-empty">Searching…</div>}
+          {results.length === 0 && loaded && <div className="cmdk-empty">Nothing matches “{q}”. Try fewer letters.</div>}
           {results.map((it, i) => {
             const head = it.group !== last ? <div className="cmdk-group" key={`g${it.group}`}>{it.group}</div> : null;
             last = it.group;

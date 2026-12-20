@@ -71,3 +71,15 @@ export interface MockTest {
   writing_band: number | null; speaking_band: number | null; overall_band: number | null; feedback: string;
   published: boolean; submitted_at: string | null; created_at: string;
 }
+
+export interface Assignment {
+  id: string; title: string; instructions: string; due_at: string | null;
+  lesson_id: string | null; material_id: string | null; created_at: string;
+}
+export interface AssignmentTarget {
+  id: string; assignment_id: string; student_id: string; answer: string;
+  submitted_at: string | null; feedback: string; reviewed_at: string | null;
+}
+export type HwStatus = "assigned" | "submitted" | "reviewed";
+export const hwStatus = (t: Pick<AssignmentTarget, "submitted_at" | "reviewed_at">): HwStatus =>
+  t.reviewed_at ? "reviewed" : t.submitted_at ? "submitted" : "assigned";

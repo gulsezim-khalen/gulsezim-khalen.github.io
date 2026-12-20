@@ -1210,3 +1210,48 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .undo-btn .undo-ring{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--violet);transform-origin:left;animation:undoBar var(--u) linear forwards}
 @keyframes undoBar{to{transform:scaleX(0)}}
 .undo-btn:hover{background:color-mix(in srgb,var(--violet) 15%,var(--card))!important}
+
+/* ── Homework ── */
+.label-s{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--ink-2);margin-bottom:6px}
+.hw-h{font-size:22px;margin:0 0 12px}
+.hw-h .muted{font-family:var(--serif);font-style:italic;font-weight:500;font-size:.8em;margin-left:4px}
+.hw-card{padding:20px 22px;min-width:0}
+.hw-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0}
+.hw-title{font-size:19px;margin:0;line-height:1.25;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hw-tap{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s}
+.hw-tap:active{transform:scale(.985)}
+@media (hover:hover) and (pointer:fine){.hw-tap:hover{border-color:color-mix(in srgb,var(--magenta) 40%,var(--line))}}
+.hw-tap:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--magenta) 30%,transparent)}
+.hw-go{display:grid;place-items:center;width:32px;height:32px;color:var(--muted);transform:rotate(90deg);flex:none}
+.hw-go svg{width:16px;height:16px}
+.hw-people{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hw-chip{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:inline-flex;align-items:baseline;gap:8px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;background:var(--card);transition:border-color .2s,background .2s,transform .15s}
+.hw-chip:active{transform:scale(.97)}
+.hw-chip span{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.hw-chip.submitted{background:var(--warn-bg);border-color:transparent}
+.hw-chip.submitted span{color:var(--warn)}
+.hw-chip.reviewed{background:var(--ok-bg);border-color:transparent}
+.hw-chip.reviewed span{color:var(--ok)}
+.hw-chip:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--magenta) 30%,transparent)}
+.hw-nt{position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--card);border:2px solid var(--muted)}
+.hw-tg{display:flex;align-items:center;gap:14px;padding:16px 20px;flex-wrap:wrap}
+.hw-tg p{margin:2px 0 0}
+.hw-tg code{font-size:.9em;padding:1px 6px;background:var(--paper-2);border-radius:6px}
+.hw-tg-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;background:var(--paper-2);color:var(--plum-t)}
+.hw-tg-ico svg{width:19px;height:19px}
+.hw-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.hw-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);font-size:14px;min-width:0;overflow-wrap:anywhere;transition:border-color .2s,background .2s,transform .15s}
+.hw-opt:active{transform:scale(.97)}
+.hw-opt.on{border-color:var(--magenta);background:color-mix(in srgb,var(--magenta) 8%,var(--card))}
+.hw-opt:disabled{cursor:default;opacity:.7}
+.hw-opt:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--magenta) 30%,transparent)}
+.hw-box{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);color:#fff}
+.hw-opt.on .hw-box{background:var(--plum);border-color:var(--plum)}
+.hw-box svg{width:13px;height:13px}
+.hw-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+.hw-check input{width:18px;height:18px;accent-color:var(--plum)}
+.hw-answer{white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty;line-height:1.6;padding:14px 16px;background:var(--paper-2);border-radius:var(--r-sm);font-size:15px}
+.hw-answer.fb{background:color-mix(in srgb,var(--ok) 9%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 25%,transparent)}
+@media (max-width:640px){.hw-card{padding:16px}.hw-title{font-size:17.5px}.hw-pick{grid-template-columns:1fr 1fr}}
+.hw-tg>div{flex:1 1 240px}
+.hw-tg>div{flex:1 1 200px;min-width:0}.hw-tg>.btn{margin-left:auto}

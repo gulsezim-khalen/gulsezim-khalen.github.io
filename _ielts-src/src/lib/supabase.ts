@@ -41,3 +41,16 @@ export function fromB64(b: string) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u;
 }
+
+/** Call an edge function with the signed-in user's token. */
+export async function callFn<T = any>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
+  const { data: s } = await supabase.auth.getSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token ?? SUPABASE_KEY}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.error) throw new Error(json.error || `Request failed (${res.status})`);
+  return json as T;
+}

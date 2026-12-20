@@ -16,6 +16,7 @@ export default function Layout() {
   const [cmd, setCmd] = useState(false);
   const [acct, setAcct] = useState(false);
   const [toReview, setToReview] = useState(0);
+  const [hwCount, setHwCount] = useState(0);
   const loc = useLocation();
   const [busy, setBusy] = useState(false);
   const live = useLiveDocs(undefined, isAdmin);
@@ -30,6 +31,12 @@ export default function Layout() {
     supabase.from("writing_docs").select("id", { count: "exact", head: true }).eq("status", "submitted")
       .then(({ count }) => setToReview(count ?? 0));
   }, [isAdmin, loc.pathname]);
+  useEffect(() => {
+    if (!profile?.id) return;
+    // teacher: handed in and not checked yet; student: still to do
+    const q = supabase.from("assignment_targets").select("id", { count: "exact", head: true }).is(isAdmin ? "reviewed_at" : "submitted_at", null);
+    (isAdmin ? q.not("submitted_at", "is", null) : q.eq("student_id", profile.id)).then(({ count }) => setHwCount(count ?? 0));
+  }, [isAdmin, profile?.id, loc.pathname]);
 
   return (
     <div className="shell">
@@ -46,6 +53,7 @@ export default function Layout() {
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Schedule" : "My schedule"}</NavLink>
+          <NavLink to="/homework">{Icon.pen} Homework {hwCount > 0 && <span className="count" title={isAdmin ? "Handed in, waiting for you" : "To do"}>{hwCount}</span>}</NavLink>
           <div className="nav-gap" />
           {isAdmin ? <>
             <NavLink to="/students">{Icon.users} Students</NavLink>

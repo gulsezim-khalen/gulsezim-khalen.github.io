@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import type { ClassSession, Lesson, LessonAccess, Profile, Section } from "../lib/types";
+import { SECTIONS, type ClassSession, type Lesson, type LessonAccess, type Profile, type Section } from "../lib/types";
 import { loadSchedule, shortDate, weekRange, currentWeek, type Schedule } from "../lib/sessions";
 import ClassBar from "./ClassBar";
 import { applyProgram } from "../lib/program";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
 
+const DEFAULT_ORDER: Section[] = ["Speaking", "Writing", "Practice"];
+const loadOrder = (): Section[] => { try { const v = JSON.parse(localStorage.getItem("class-order") || "null"); if (Array.isArray(v) && v.length === 3 && v.every((x) => SECTIONS.includes(x))) return v; } catch { /* default */ } return DEFAULT_ORDER; };
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
 const mondayOf = (iso: string) => { const d = new Date(`${iso}T00:00`); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -21,11 +23,16 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     weeks: student.course_weeks ?? 8, start: student.course_start ?? nextMonday(),
-    duration: 60, first: "Writing" as Section, meet: "",
+    duration: 60, meet: "",
   });
   // one time per class day, e.g. Mon 14:00, Wed 16:00, Fri 18:00
   const [slots, setSlots] = useState<Record<number, string>>({ 0: "18:00", 2: "18:00" });
+  // class type by order inside a week: 1st, 2nd, 3rd class
+  const [order, setOrder] = useState<Section[]>(loadOrder);
+  const typeAt = (i: number): Section => order[i] ?? order[order.length - 1];
+  const setType = (i: number, v: Section) => { const n = order.slice(); n[i] = v; setOrder(n); try { localStorage.setItem("class-order", JSON.stringify(n)); } catch { /* ignore */ } };
   const [times, setTimes] = useState(false);
+  const [typesOpen, setTypesOpen] = useState(false);
   const [fromWeek, setFromWeek] = useState(1);
   const days = Object.keys(slots).map(Number).sort((a, b) => a - b);
 
@@ -50,15 +57,13 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     setBusy(true);
     if (future.length) await supabase.from("class_sessions").delete().in("id", future.map((s) => s.id));
     const rows = [];
-    let n = 0;
     for (let w = 1; w <= f.weeks; w++) {
-      for (const d of days) {
+      for (const [di, d] of days.entries()) {
         const at = new Date(`${start}T${slots[d] || "18:00"}`);
         at.setDate(at.getDate() + (w - 1) * 7 + d);
-        if (at.getTime() < Date.now()) { n++; continue; }
-        const section: Section = (n % 2 === 0) === (f.first === "Writing") ? "Writing" : "Speaking";
+        if (at.getTime() < Date.now()) continue;
+        const section = typeAt(di);
         rows.push({ student_id: student.id, starts_at: at.toISOString(), duration_min: f.duration, meet_url: f.meet.trim(), section, week: w, auto_link: true });
-        n++;
       }
     }
     const { error } = await supabase.from("class_sessions").insert(rows);
@@ -79,13 +84,13 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     if (!student.course_start || !sch) return;
     setBusy(true);
     const start = mondayOf(student.course_start);
-    let moved = 0, added = 0, removed = 0, n = 0;
+    let moved = 0, added = 0, removed = 0;
     for (let w = fromWeek; w <= weeks; w++) {
       const mine = sch.sessions.filter((x) => x.week === w && !x.completed && new Date(x.starts_at).getTime() > Date.now()).sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at));
-      const want = days.map((d) => { const at = new Date(`${start}T${slots[d] || "18:00"}`); at.setDate(at.getDate() + (w - 1) * 7 + d); return at; })
-        .filter((at) => at.getTime() > Date.now());
+      const want = days.map((d, di) => { const at = new Date(`${start}T${slots[d] || "18:00"}`); at.setDate(at.getDate() + (w - 1) * 7 + d); return { at, di }; })
+        .filter((x) => x.at.getTime() > Date.now());
       for (let i = 0; i < Math.max(mine.length, want.length); i++) {
-        const s0 = mine[i], at = want[i];
+        const s0 = mine[i], at = want[i]?.at, di = want[i]?.di ?? i;
         if (s0 && at) {
           if (+new Date(s0.starts_at) !== +at || s0.duration_min !== f.duration) {
             const { error } = await supabase.from("class_sessions").update({ starts_at: at.toISOString(), duration_min: f.duration }).eq("id", s0.id);
@@ -93,20 +98,52 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
             moved++;
           }
         } else if (at) {
-          const section: Section = (n % 2 === 0) === (f.first === "Writing") ? "Writing" : "Speaking";
-          const { error } = await supabase.from("class_sessions").insert({ student_id: student.id, starts_at: at.toISOString(), duration_min: f.duration, meet_url: f.meet.trim(), section, week: w, auto_link: true });
+          const { error } = await supabase.from("class_sessions").insert({ student_id: student.id, starts_at: at.toISOString(), duration_min: f.duration, meet_url: f.meet.trim(), section: typeAt(di), week: w, auto_link: true });
           if (error) { setBusy(false); return toast(error.message); }
           added++;
         } else if (s0) {
           await supabase.from("class_sessions").delete().eq("id", s0.id);
           removed++;
         }
-        n++;
       }
     }
     setBusy(false);
     toast([moved && `${moved} moved`, added && `${added} added`, removed && `${removed} removed`].filter(Boolean).join(", ") || "Nothing to change");
     setTimes(false); onChanged(); load();
+  }
+
+  const typePicker = (
+    <div className="f" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>Class types in a week</span>
+      <span className="hint">The 1st class of every week gets the first type, the 2nd the second, the 3rd the third. With 2 classes a week only the first two are used.</span>
+      <div className="grid g3">
+        {order.map((t, i) => (
+          <label className="f" key={i}>{["1st", "2nd", "3rd"][i]} class
+            <select className="input" value={t} onChange={(e) => setType(i, e.target.value as Section)}>{SECTIONS.map((x) => <option key={x}>{x}</option>)}</select></label>
+        ))}
+      </div>
+    </div>
+  );
+
+  /** Re-type future classes that have no hand-picked lesson, by their order inside the week. */
+  async function applyTypes() {
+    if (!sch) return;
+    setBusy(true);
+    let changed = 0;
+    const weeksSet = [...new Set(sch.sessions.filter((x) => x.week != null).map((x) => x.week as number))];
+    for (const w of weeksSet) {
+      const all = sch.sessions.filter((x) => x.week === w).sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at));
+      for (const [i, x] of all.entries()) {
+        if (x.completed || x.lesson_id || typeAt(i) === x.section) continue;
+        if (new Date(x.starts_at).getTime() < Date.now() - 86400000) continue;
+        const { error } = await supabase.from("class_sessions").update({ section: typeAt(i) }).eq("id", x.id);
+        if (error) { setBusy(false); return toast(error.message); }
+        changed++;
+      }
+    }
+    setBusy(false);
+    toast(changed ? `${changed} classes re-typed` : "Nothing to change");
+    onChanged(); load();
   }
 
   const slotPicker = (
@@ -155,14 +192,13 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
       {setup ? (
         <div className="card">
           <h3 style={{ marginBottom: 4 }}>{weeks ? "Rebuild the course plan" : "Set up the course"}</h3>
-          <p className="muted small" style={{ marginBottom: 16 }}>Classes alternate Writing and Speaking. Listening and Reading are self-study — you add them to each week below.</p>
+          <p className="muted small" style={{ marginBottom: 16 }}>Each week\u2019s classes follow the order you set below. Listening and Reading are self-study — you add them to each week below.</p>
           <div className="grid g3">
             <label className="f">Number of weeks<input className="input" type="number" min={1} max={52} value={f.weeks} onChange={(e) => setF({ ...f, weeks: Math.max(1, Math.min(52, +e.target.value || 1)) })} /></label>
             <label className="f">Starts (week of)<input className="input" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
-            <label className="f">First class is
-              <select className="input" value={f.first} onChange={(e) => setF({ ...f, first: e.target.value as Section })}><option>Writing</option><option>Speaking</option></select></label>
           </div>
           <div style={{ marginTop: 16 }}>{slotPicker}</div>
+          <div style={{ marginTop: 16 }}>{typePicker}</div>
           <div className="grid g3" style={{ marginTop: 16 }}>
             <label className="f">Length
               <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
@@ -182,7 +218,19 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
           }}>Open the weekly programme to this student</button>
           <p className="muted">{weeks} weeks from {shortDate(`${student.course_start}T00:00`)} · now in week {cw}. Single classes can be changed in the Schedule tab or the <Link to="/calendar">Calendar</Link>.</p>
           <div className="row"><button className="btn sm" onClick={() => setTimes(!times)}>{Icon.edit} Change class times</button>
+          <button className="btn sm" onClick={() => setTypesOpen(!typesOpen)}>Class types</button>
           <button className="btn quiet sm" onClick={() => setSetup(true)}>Rebuild plan</button></div>
+        </div>
+      )}
+      {!setup && typesOpen && (
+        <div className="card">
+          <h3 style={{ marginBottom: 4 }}>Class types</h3>
+          <p className="muted small" style={{ marginBottom: 16 }}>Applies to upcoming classes that don\u2019t have a lesson picked by hand. Done classes don\u2019t change.</p>
+          {typePicker}
+          <div className="row" style={{ marginTop: 16 }}>
+            <button className="btn fill" disabled={busy} onClick={async () => { await applyTypes(); setTypesOpen(false); }}>{busy ? "Applying…" : "Apply to upcoming classes"}</button>
+            <button className="btn quiet" onClick={() => setTypesOpen(false)}>Cancel</button>
+          </div>
         </div>
       )}
       {!setup && times && (

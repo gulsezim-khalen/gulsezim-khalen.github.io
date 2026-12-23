@@ -82,7 +82,7 @@ export default function ClassEditor({ student, session, defaultDate, lessons, on
               {options.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select></label>
         </div>
-        <label className="f">Google Meet link<span className="hint">Optional</span>
+        <label className="f">Google Meet link<span className="hint">Leave empty to create it automatically</span>
           <input className="input" placeholder="https://meet.google.com/abc-defg-hij" value={f.meet} onChange={(e) => setF({ ...f, meet: e.target.value })} /></label>
         <label className="f">Note<span className="hint">Optional, the student sees it</span>
           <input className="input" placeholder="Bring your essay draft" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>

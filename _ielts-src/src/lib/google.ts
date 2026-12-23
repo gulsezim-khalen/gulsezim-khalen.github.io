@@ -34,6 +34,12 @@ export function classState(s: ClassSession | null): "none" | "later" | "soon" | 
   return "later";
 }
 
+/** Every class gets its own link, so a link is pre-filled only when these classes already share one permanent room. */
+export function sharedRoom(list: ClassSession[]): string {
+  const urls = list.map((s) => s.meet_url ?? "");
+  return urls.length > 1 && urls[0] && urls.every((u) => u === urls[0]) ? urls[0] : "";
+}
+
 export function isMeet(url: string) { return /meet\.google\.com\//.test(url); }
 
 /** Turn a Google Docs / Slides / Sheets / Drive link into an embeddable preview URL. */

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { SECTIONS, type ClassSession, type Lesson, type LessonAccess, type Profile, type Section } from "../lib/types";
 import { loadSchedule, shortDate, weekRange, currentWeek, type Schedule } from "../lib/sessions";
+import { sharedRoom } from "../lib/google";
 import ClassBar from "./ClassBar";
 import { applyProgram } from "../lib/program";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
@@ -43,7 +44,7 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     if (up.length) {
       const seen: Record<number, string> = {};
       for (const x of up) { const d = new Date(x.starts_at); const k = (d.getDay() + 6) % 7; if (!(k in seen)) seen[k] = time(x.starts_at); }
-      setSlots(seen); setF((v) => ({ ...v, duration: up[0].duration_min || v.duration, meet: up[0].meet_url ?? v.meet }));
+      setSlots(seen); setF((v) => ({ ...v, duration: up[0].duration_min || v.duration, meet: sharedRoom(up) }));
     }
     setFromWeek(Math.max(1, currentWeek(student.course_start, student.course_weeks) || 1));
   }
@@ -202,7 +203,7 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
           <div className="grid g3" style={{ marginTop: 16 }}>
             <label className="f">Length
               <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
-            <label className="f">Google Meet link<span className="hint">Optional, used for every class</span>
+            <label className="f">Google Meet link<span className="hint">Leave empty: each class gets its own link</span>
               <input className="input" placeholder="https://meet.google.com/…" value={f.meet} onChange={(e) => setF({ ...f, meet: e.target.value })} /></label>
           </div>
           <div className="row" style={{ marginTop: 18 }}>

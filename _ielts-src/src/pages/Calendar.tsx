@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { ClassSession, Lesson, Profile } from "../lib/types";
 import { loadSessions, sessionEnd } from "../lib/sessions";
+import { sharedRoom } from "../lib/google";
 import { city, myTz, theirTime } from "../lib/tz";
 import MySchedule from "./MySchedule";
 import { Avatar, Empty, Icon, Modal, Spinner, useToast, HoldButton } from "../components/ui";
@@ -111,7 +112,7 @@ function ClassCalendar() {
     const last = [...pool].sort((x, y) => new Date(y.starts_at).getTime() - new Date(x.starts_at).getTime())[0];
     const lt = last ? new Date(last.starts_at) : null;
     setForm({ students: filter !== "all" ? [filter] : [], date: toDateInput(d), time: lt ? toTimeInput(lt) : "18:00", duration: last?.duration_min ?? 60,
-      meet_url: filter !== "all" ? last?.meet_url ?? "" : "", lesson: AUTO, note: "", repeat: 1, section: last?.section ?? "Writing" });
+      meet_url: filter !== "all" ? sharedRoom(pool) : "", lesson: AUTO, note: "", repeat: 1, section: last?.section ?? "Writing" });
   }
   function openEdit(s: ClassSession) {
     if (!isAdmin) return;
@@ -147,6 +148,7 @@ function ClassCalendar() {
     if (error) return toast(error.message);
     toast(form.id ? "Class updated" : "Class scheduled");
     setForm(null); load();
+    if (!base.meet_url) setTimeout(load, 12000); // the Meet link arrives a few seconds later
   }
 
   async function remove() {
@@ -332,7 +334,7 @@ function ClassCalendar() {
                 <option value="">No lesson</option>
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
               </select></label>
-            <label className="f">Google Meet link<span className="hint">Optional</span>
+            <label className="f">Google Meet link<span className="hint">Leave empty to create it automatically</span>
               <input className="input" placeholder="https://meet.google.com/…" value={form.meet_url} onChange={(e) => setForm({ ...form, meet_url: e.target.value })} /></label>
             <label className="f">Note<span className="hint">Optional, the student sees it</span>
               <input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>

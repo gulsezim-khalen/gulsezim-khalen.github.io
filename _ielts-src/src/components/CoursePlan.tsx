@@ -203,7 +203,7 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
           <div className="grid g3" style={{ marginTop: 16 }}>
             <label className="f">Length
               <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
-            <label className="f">Google Meet link<span className="hint">Leave empty: each class gets its own link</span>
+            <label className="f">Google Meet link<span className="hint">Leave empty to use the student’s permanent link</span>
               <input className="input" placeholder="https://meet.google.com/…" value={f.meet} onChange={(e) => setF({ ...f, meet: e.target.value })} /></label>
           </div>
           <div className="row" style={{ marginTop: 18 }}>

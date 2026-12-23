@@ -1,6 +1,7 @@
 /**
  * Winter mode (1 December – 31 January): quiet snowfall that settles on cards and fields.
- * Tap or sweep the snow and it drops off as a snowball; the snowballs roll into a snowman in the corner.
+ * Move the cursor sideways along the snow: it rolls up into a growing clump that falls off at the edge of the card
+ * or when you stop pushing. Fallen clumps roll into a snowman in the corner. On a phone: slide a finger, or tap.
  * Everything is drawn by hand on one canvas that never catches clicks.
  */
 const KEY = "ielts-winter", MAN = "ielts-snowman";
@@ -17,6 +18,7 @@ export function setWinter(on: boolean) {
 type Flake = { x: number; y: number; r: number; v: number; sway: number; ph: number; star: boolean; a: number };
 type Ledge = { el: Element; x: number; y: number; w: number; pad: number; rad: number; h: number[]; top: number[]; drip: number[] };
 type Ball = { x: number; y: number; vx: number; vy: number; r: number; rot: number; ground: boolean; dead?: boolean };
+type Clump = { l: Ledge; x: number; vol: number; r: number; dir: number; rot: number; v: number; at: number };
 type Puff = { x: number; y: number; vx: number; vy: number; r: number; life: number };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -30,6 +32,7 @@ export function startWinter(): () => void {
   const g = cv.getContext("2d")!;
   let W = 0, H = 0, raf = 0, last = performance.now(), age = 0, scan = 0, topEdge = 0, art: DOMRect | null = null;
   let flakes: Flake[] = [], ledges: Ledge[] = [];
+  let clump: Clump | null = null;
   let balls: Ball[] = [], puffs: Puff[] = [];
   const known = new WeakMap<Element, Ledge>();
   let snow = 0; // how much snow has rolled to the corner: 0…1, the snowman is ready at 1
@@ -142,6 +145,23 @@ export function startWinter(): () => void {
     g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); g.stroke();
   }
 
+  /** A clump of wet snow: a slightly lumpy ball that shows how it turns. */
+  function drawClump(x: number, y: number, r: number, rot: number) {
+    if (r < 7) return drawSphere(x, y, r);
+    const n = 10, p: [number, number][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = rot + (i / n) * Math.PI * 2, k = r * (1 + 0.04 * Math.sin(i * 2.4) + 0.025 * Math.sin(i * 4.1 + 1));
+      p.push([x + Math.cos(a) * k, y + Math.sin(a) * k]);
+    }
+    const s = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.3, x, y, r * 1.1);
+    s.addColorStop(0, ink.cap); s.addColorStop(0.55, ink.cap); s.addColorStop(1, ink.shade);
+    g.beginPath(); g.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2);
+    for (let i = 0; i < n; i++) { const q = p[(i + 1) % n]; g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + q[0]) / 2, (p[i][1] + q[1]) / 2); }
+    g.closePath(); g.fillStyle = s; g.strokeStyle = ink.line; g.lineWidth = 0.8; g.fill(); g.stroke();
+    // one soft crease, so the turning is visible
+    g.lineCap = "round"; g.beginPath(); g.arc(x, y, r * 0.6, rot, rot + 0.9); g.stroke();
+  }
+
   const small = () => W < 700;
   const manX = () => W - (small() ? 34 : 58);
   const size = () => (small() ? 0.72 : 1);
@@ -192,6 +212,36 @@ export function startWinter(): () => void {
     return true;
   }
 
+  /** Grows fast at first, then slower, up to a big 32 px ball. */
+  const bulk = (vol: number) => { const r = Math.sqrt(vol / Math.PI) * 0.92; return r < 20 ? r : 32 - 12 * Math.exp(-(r - 20) / 12); };
+  /** Let the clump go: it tips over the front of the card. */
+  function drop() {
+    const c = clump; clump = null;
+    if (!c) return;
+    if (c.r < 4.5) { burst(c.x, c.l.y - 3, 5); return; }
+    if (balls.length < 24) balls.push({ x: c.x, y: c.l.y + lip(c.l, c.x) - c.r + 1, vx: c.dir * clamp(Math.abs(c.v) * 0.3, 30, 190), vy: -40, r: c.r, rot: c.rot, ground: false });
+    burst(c.x, c.l.y - 2, 6 + Math.round(c.r / 3));
+  }
+  /** The cursor moved along a ledge from a to b: scoop that snow into the clump and push it ahead. */
+  function sweep(l: Ledge, a: number, b: number, v: number) {
+    const dir = Math.sign(b - a) || 1;
+    if (clump && (clump.l !== l || (clump.dir !== dir && clump.r > 6))) drop();
+    if (!clump) clump = { l, x: clamp(a, l.x + 4, l.x + l.w - 4), vol: 0, r: 0, dir, rot: 0, v, at: 0 };
+    const c = clump, n = l.h.length, col = (l.w - l.pad * 2) / (n - 1), stops = Math.max(1, Math.ceil(Math.abs(b - a) / 8));
+    let from = a;
+    for (let k = 1; k <= stops; k++) { // small steps, so a fast flick still leaves one clean track
+      const to = a + ((b - a) * k) / stops, front = to + dir * (c.r * 0.9 + 5), lo = Math.min(from, front), hi = Math.max(from, front);
+      for (let i = Math.max(0, Math.floor((lo - l.x - l.pad) / col)); i <= Math.min(n - 1, Math.ceil((hi - l.x - l.pad) / col)); i++) {
+        const cut = l.h[i] * 0.9; l.h[i] -= cut; c.vol += cut * col;
+      }
+      const x = to + dir * c.r * 0.75;
+      c.rot += (x - c.x) / Math.max(6, c.r); c.x = x; c.r = bulk(c.vol); from = to;
+      c.dir = dir; c.v = v; c.at = performance.now();
+      if (c.x < l.x + 2 || c.x > l.x + l.w - 2) { drop(); return; }
+    }
+    if (Math.random() < 0.35) burst(c.x + dir * c.r, l.y - 3, 1, 0.6);
+  }
+
   function step(dt: number) {
     for (const f of flakes) {
       f.y += f.v * dt; f.x += 4 * dt;
@@ -202,22 +252,23 @@ export function startWinter(): () => void {
       const r = l.el.getBoundingClientRect(); l.x = r.left; l.y = r.top;
       for (let i = 0; i < l.h.length; i++) if (l.h[i] < l.top[i]) l.h[i] = Math.min(l.top[i], l.h[i] + l.top[i] * grow);
     }
+    if (clump && (!ledges.includes(clump.l) || performance.now() - clump.at > 900)) drop(); // stopped pushing: it slides off
     const goal = manX(), floor = H - 1;
     for (const b of balls) {
       if (!b.ground) {
-        b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += (b.vx * dt) / b.r;
         if (b.x < b.r || b.x > W - b.r) { b.vx *= -0.4; b.x = clamp(b.x, b.r, W - b.r); }
         if (b.y > floor - b.r) {
-          b.y = floor - b.r; burst(b.x, floor, 4, 0.8);
+          b.y = floor - b.r; burst(b.x, floor, Math.round(b.r * 0.7), 0.7 + b.r / 40);
           if (b.vy > 160) b.vy *= -0.22; else { b.vy = 0; b.ground = true; }
         }
       } else {
         const d = goal - b.x, dir = Math.sign(d);
-        b.vx += dir * 420 * dt; b.vx = clamp(b.vx, -340, 340); b.x += b.vx * dt;
-        b.r = Math.min(b.r + Math.abs(b.vx) * dt * 0.004, 13); b.y = floor - b.r;
+        b.vx += dir * 420 * dt; b.vx = clamp(b.vx, -340, 340); b.x += b.vx * dt; b.rot += (b.vx * dt) / b.r;
+        if (b.r < 13) b.r += Math.abs(b.vx) * dt * 0.004; b.y = floor - b.r;
         if (Math.abs(d) < 26 * size()) {
           b.dead = true; burst(b.x, b.y, 9);
-          if (snow < 1) { snow = Math.min(1, snow + b.r / 300); try { localStorage.setItem(MAN, String(snow)); } catch { /* ignore */ } }
+          if (snow < 1) { snow = Math.min(1, snow + (b.r * b.r) / 5200); try { localStorage.setItem(MAN, String(snow)); } catch { /* ignore */ } }
           wobble = 1;
         }
       }
@@ -237,37 +288,47 @@ export function startWinter(): () => void {
     for (const f of flakes) drawFlake(f, now);
     for (const l of ledges) drawCap(l);
     drawSnowman(now);
-    for (const b of balls) drawSphere(b.x, b.y, b.r);
+    if (clump && clump.r > 1) drawClump(clump.x, clump.l.y + lip(clump.l, clump.x) - clump.r + 1.5, clump.r, clump.rot);
+    for (const b of balls) drawClump(b.x, b.y, b.r, b.rot);
     for (const p of puffs) { g.fillStyle = `rgba(${ink.flake},${clamp(p.life * 1.6, 0, 0.9)})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.29); g.fill(); }
   }
 
-  // taps and sweeps: only the strip of snow above a card reacts, the page underneath works as usual
-  let px = 0, pt = 0, held = false;
-  const hit = (x: number, y: number) => ledges.find((l) => x >= l.x && x <= l.x + l.w && y >= l.y - 16 && y <= l.y + 7);
+  // Only the strip of snow above a card reacts, the page underneath works as usual.
+  let px = -1, py = -1, pt = 0;
+  const inStrip = (l: Ledge, y: number) => y >= l.y - 20 && y <= l.y + 9;
+  const hit = (x: number, y: number) => ledges.find((l) => x >= l.x && x <= l.x + l.w && inStrip(l, y));
+  function track(x: number, y: number, t: number) {
+    const ox = px, oy = py, dx = x - ox, v = (dx / Math.max(1, t - pt)) * 1000;
+    px = x; py = y; pt = t;
+    if (ox < 0 || document.querySelector(".overlay")) return;
+    const l = hit(x, y) ?? (clump && inStrip(clump.l, y) ? clump.l : undefined);
+    if (!l) { if (clump) drop(); return; }
+    if (Math.abs(dx) < 1 || Math.abs(dx) < Math.abs(y - oy) * 0.7) return; // crossing the snow, not pushing it
+    // the cursor may have come in from the side or left past the end between two events
+    const from = inStrip(l, oy) ? clamp(ox, l.x, l.x + l.w) : x - Math.sign(dx) * Math.min(12, Math.abs(dx));
+    sweep(l, from, x, v);
+  }
+  const move = (e: PointerEvent) => { if (e.pointerType !== "touch") track(e.clientX, e.clientY, e.timeStamp); };
+  const touch = (e: TouchEvent) => { const f = e.touches[0]; if (f) track(f.clientX, f.clientY, e.timeStamp); };
+  const lift = () => { px = -1; if (clump) drop(); };
   const down = (e: PointerEvent) => {
-    held = true; px = e.clientX; pt = e.timeStamp;
     if (document.querySelector(".overlay")) return;
-    const l = hit(e.clientX, e.clientY);
-    if (l) { knock(l, e.clientX, rnd(-40, 40)); return; }
+    if (e.pointerType === "touch") {
+      px = e.clientX; py = e.clientY; pt = e.timeStamp;
+      const l = hit(e.clientX, e.clientY); if (l) { knock(l, e.clientX, rnd(-40, 40)); return; }
+    }
     if (shown > 0.9 && Math.abs(e.clientX - manX()) < 26 && e.clientY > H - 88 * size() && !(e.target as Element).closest?.("a,button,input,textarea,select,label,[contenteditable]")) { wobble = 1; burst(manX(), H - 62 * size(), 10); }
   };
-  const move = (e: PointerEvent) => {
-    if (e.pointerType === "mouse" && e.buttons === 0) held = false;
-    if (!held) return;
-    const v = (e.clientX - px) / Math.max(1, e.timeStamp - pt) * 1000; px = e.clientX; pt = e.timeStamp;
-    const l = hit(e.clientX, e.clientY); if (l) knock(l, e.clientX, v * 0.25);
-  };
-  const up = () => { held = false; };
   const vis = () => { cancelAnimationFrame(raf); if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const theme = new MutationObserver(palette);
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   addEventListener("resize", resize); addEventListener("pointerdown", down, { passive: true }); addEventListener("pointermove", move, { passive: true });
-  addEventListener("pointerup", up); addEventListener("pointercancel", up); document.addEventListener("visibilitychange", vis);
+  addEventListener("touchmove", touch, { passive: true }); addEventListener("touchend", lift); document.documentElement.addEventListener("pointerleave", lift); document.addEventListener("visibilitychange", vis);
   palette(); resize(); vis();
 
   return () => {
     cancelAnimationFrame(raf); theme.disconnect(); cv.remove();
     removeEventListener("resize", resize); removeEventListener("pointerdown", down); removeEventListener("pointermove", move);
-    removeEventListener("pointerup", up); removeEventListener("pointercancel", up); document.removeEventListener("visibilitychange", vis);
+    removeEventListener("touchmove", touch); removeEventListener("touchend", lift); document.documentElement.removeEventListener("pointerleave", lift); document.removeEventListener("visibilitychange", vis);
   };
 }

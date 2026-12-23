@@ -334,7 +334,7 @@ function ClassCalendar() {
                 <option value="">No lesson</option>
                 {lessons.map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
               </select></label>
-            <label className="f">Google Meet link<span className="hint">Leave empty to create it automatically</span>
+            <label className="f">Google Meet link<span className="hint">Leave empty to use the student’s permanent link</span>
               <input className="input" placeholder="https://meet.google.com/…" value={form.meet_url} onChange={(e) => setForm({ ...form, meet_url: e.target.value })} /></label>
             <label className="f">Note<span className="hint">Optional, the student sees it</span>
               <input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>

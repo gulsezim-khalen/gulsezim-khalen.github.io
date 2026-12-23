@@ -34,7 +34,7 @@ export function classState(s: ClassSession | null): "none" | "later" | "soon" | 
   return "later";
 }
 
-/** Every class gets its own link, so a link is pre-filled only when these classes already share one permanent room. */
+/** Pre-filled only when all of these classes share one room; otherwise the server uses the student’s permanent link. */
 export function sharedRoom(list: ClassSession[]): string {
   const urls = list.map((s) => s.meet_url ?? "");
   return urls.length > 1 && urls[0] && urls.every((u) => u === urls[0]) ? urls[0] : "";

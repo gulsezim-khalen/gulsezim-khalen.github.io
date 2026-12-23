@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-d
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { LoadWords, ToastProvider } from "./components/ui";
+import Winter from "./components/Winter";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Welcome from "./pages/Welcome";
@@ -79,6 +80,7 @@ export default function App() {
     <HashRouter>
       <ToastProvider>
         <AuthProvider><Gate /></AuthProvider>
+        <Winter />
       </ToastProvider>
     </HashRouter>
   );

@@ -1,5 +1,6 @@
 import Logo from "./Logo";
 import ThemeButton from "./ThemeButton";
+import { WinterRow } from "./Winter";
 import CommandMenu, { cmdKey } from "./CommandMenu";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
@@ -84,6 +85,7 @@ export default function Layout() {
               {isAdmin && <NavLink to="/team" role="menuitem" onClick={() => setAcct(false)}>{Icon.key} Team</NavLink>}
               {isAdmin && (profile?.is_owner || profile?.can_preview) && <button role="menuitem" disabled={busy} onClick={() => { setAcct(false); run(() => startPreview()); }}>{Icon.eye} {busy ? "Opening…" : "View as student"}</button>}
               <div className="acct-row"><span>Theme</span><ThemeButton /></div>
+              <WinterRow />
               <button role="menuitem" className="acct-out" onClick={() => { setAcct(false); setAskOut(true); }}>{Icon.out} Sign out</button>
             </div>
           </>}

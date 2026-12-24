@@ -74,6 +74,7 @@ export default function LessonView() {
   useEntitySpace(lesson ? spaceOf(lesson.course) : null);
   const [links, setLinks] = useState<LessonLink[]>([]);
   const [mats, setMats] = useState<Material[]>([]);
+  const [waiting, setWaiting] = useState(0); // files that open after the class
   const [tasks, setTasks] = useState<Task[]>([]);
   const [answers, setAnswers] = useState<Record<string, TaskAnswer>>({});
   const [feedback, setFeedback] = useState<Record<string, string>>({});
@@ -96,6 +97,7 @@ export default function LessonView() {
       supabase.from("tasks").select("*").eq("lesson_id", id).order("position"),
     ]);
     setLesson(l as Lesson);
+    if (!isAdmin) supabase.rpc("files_after_class", { l: id }).then(({ data }) => setWaiting(Number(data) || 0));
     if (!reviewId) addRecent(profile?.id, { path: `/lessons/${id}`, title: (l as Lesson).title, kind: "lesson" });
     setLinks((ln.data ?? []) as LessonLink[]);
     setMats((lm.data ?? []).map((x: any) => x.materials).filter(Boolean));
@@ -179,15 +181,16 @@ export default function LessonView() {
           </section>
         )}
 
-        {(mats.length > 0 || links.length > 0) && (
+        {(mats.length > 0 || links.length > 0 || waiting > 0) && (
           <section className="card plain">
             <div className="step-label"><i>02</i><h3>Materials</h3></div>
             <div className="list">
               {mats.map((m) => (
                 <a key={m.id} href="#" onClick={(e) => { e.preventDefault(); setView(m); }}>
-                  <FileIcon kind={m.kind} /><span className="grow"><b>{m.name}</b><span className="muted small">Click to view</span></span>{Icon.eye}
+                  <FileIcon kind={m.kind} /><span className="grow"><b>{m.name}</b><span className="muted small">{isAdmin && m.after_class ? "Click to view · students see it after the class" : "Click to view"}</span></span>{Icon.eye}
                 </a>
               ))}
+              {waiting > 0 && <div><FileIcon kind="page" /><span className="grow"><b>Class presentation</b><span className="muted small">It opens here after your class, so you can go over it again.</span></span></div>}
               {links.map((l) => googleEmbed(l.url) ? (
                 <a key={l.id} href="#" onClick={(e) => { e.preventDefault(); setView({ id: l.id, name: l.title || googleKind(l.url) || "Link", kind: "url", url: l.url, storage_path: null, size: null, mime: null, folder: "", created_at: "" }); }}>
                   <FileIcon kind="url" /><span className="grow"><b>{l.title || l.url}</b><span className="muted small">{googleKind(l.url)} · click to view</span></span>{Icon.eye}

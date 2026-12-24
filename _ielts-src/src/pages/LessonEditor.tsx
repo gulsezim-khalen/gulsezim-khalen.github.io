@@ -189,6 +189,12 @@ export default function LessonEditor() {
             <div key={m.id}>
               <FileIcon kind={m.kind} />
               <span className="grow"><b>{m.name}</b></span>
+              {m.after_class !== undefined && <select className="input sm" style={{ width: "auto" }} aria-label="When students see this file" value={m.after_class ? "after" : "now"} onChange={async (e) => {
+                const after_class = e.target.value === "after";
+                const { error } = await supabase.from("materials").update({ after_class }).eq("id", m.id);
+                if (error) return toast(error.message);
+                setMats(mats.map((x) => (x.id === m.id ? { ...x, after_class } : x))); toast(after_class ? "Students see it after the class" : "Students see it with the lesson");
+              }}><option value="now">With the lesson</option><option value="after">After the class</option></select>}
               <button className="icon-btn" title="Preview" onClick={() => setView(m)}>{Icon.eye}</button>
               <button className="icon-btn" title="Move up" onClick={() => { setMats(move(mats, i, -1)); setDirty(true); }}>{Icon.up}</button>
               <button className="icon-btn" title="Move down" onClick={() => { setMats(move(mats, i, 1)); setDirty(true); }}>{Icon.down}</button>

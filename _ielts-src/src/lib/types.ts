@@ -21,6 +21,7 @@ export interface Task {
 }
 export type MaterialKind = "pdf" | "image" | "url" | "pptx" | "xlsx" | "docx" | "other" | "page";
 export interface Material {
+  after_class?: boolean; // students can open it only when the class is over
   course?: string;
   id: string; name: string; kind: MaterialKind; storage_path: string | null; url: string | null;
   size: number | null; mime: string | null; folder: string; created_at: string; html?: string | null;

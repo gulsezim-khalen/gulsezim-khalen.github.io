@@ -57,7 +57,7 @@ img{max-width:100%}
 .side-foot .who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-foot .who small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.14em}
 .main{min-width:0;padding:38px 46px 80px;position:relative}
-.main::before{content:"";position:fixed;right:-160px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(212,91,176,.16),transparent);pointer-events:none;z-index:0}
+.main::before{content:"";position:fixed;right:-160px;top:-160px;width:520px;height:520px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--glow,212,91,176),.16),transparent);pointer-events:none;z-index:0}
 .main > *{position:relative;z-index:1}
 .topbar-mobile{display:none}
 
@@ -106,7 +106,7 @@ h3,.h3{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1.2}
 hr.rule{border:0;height:1px;background:var(--line);margin:22px 0}
 
 .stat{padding:20px 22px;border:1px solid var(--line);background:var(--card);position:relative;overflow:hidden}
-.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(closest-side,rgba(212,91,176,.22),transparent)}
+.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--glow,212,91,176),.22),transparent)}
 .stat b{display:block;font-family:var(--serif);font-size:40px;font-weight:500;line-height:1;color:var(--plum-t)}
 .stat span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:700}
 
@@ -169,7 +169,7 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.55}
 
 /* ---------- lesson view ---------- */
 .lesson-hero{padding:34px 36px;background:linear-gradient(120deg,var(--card) 0%,var(--paper-2) 100%);background:linear-gradient(120deg in oklab,var(--card) 0%,var(--paper-2) 100%);border:1px solid var(--line);position:relative;overflow:hidden;margin-bottom:26px}
-.lesson-hero::after{content:"";position:absolute;right:-80px;bottom:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(178,50,143,.18),transparent)}
+.lesson-hero::after{content:"";position:absolute;right:-80px;bottom:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--glow2,178,50,143),.18),transparent)}
 .step-label{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .step-label i{font-style:italic;font-weight:600;font-family:var(--serif);font-size:30px;color:var(--orchid);line-height:1}
 .prose{color:var(--ink-2);font-size:15.5px}
@@ -836,7 +836,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .25 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* soft drifting colour behind the page (thermal gradient) */
 .main::after{content:"";position:fixed;left:-200px;bottom:-220px;width:560px;height:560px;border-radius:50%;pointer-events:none;z-index:0;
-background:radial-gradient(closest-side,rgba(124,58,166,.11),transparent);animation:drift 22s ease-in-out infinite alternate}
+background:radial-gradient(closest-side,rgba(var(--glow2,124,58,166),.11),transparent);animation:drift 22s ease-in-out infinite alternate}
 .main::before{animation:drift 26s ease-in-out infinite alternate-reverse}
 @keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,-40px) scale(1.12)}100%{transform:translate(-30px,30px) scale(.95)}}
 .auth-art .blob{animation:drift 18s ease-in-out infinite alternate}
@@ -856,7 +856,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 /* ===== Microinteraction: light follows the cursor, cards lift ===== */
 .card,.lesson-card,.stat,.recent-card,.pick-card,.week-acc{position:relative;isolation:isolate}
 .card::before,.recent-card::before,.pick-card::before,.week-acc::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .35s;
-background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(212,91,176,.10),transparent 65%)}
+background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(var(--glow,212,91,176),.10),transparent 65%)}
 .card:hover::before,.recent-card:hover::before,.pick-card:hover::before,.week-acc:hover::before{opacity:1}
 .lesson-card,.recent-card,.pick-card,.stat{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
 .lesson-card:hover,.recent-card:hover,.pick-card:hover,.stat:hover{transform:translateY(-3px);box-shadow:0 18px 40px -24px rgba(91,35,132,.45)}
@@ -908,7 +908,7 @@ background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(212,
 :root[data-theme="dark"] .btn.fill,:root[data-theme="dark"] .pick.on,:root[data-theme="dark"] .bookmark.on{background:#7c3aa6;border-color:#7c3aa6}
 :root[data-theme="dark"] .card,:root[data-theme="dark"] .lesson-card,:root[data-theme="dark"] .stat{box-shadow:none}
 :root[data-theme="dark"] .viewer-frame,:root[data-theme="dark"] iframe{background:#fff}
-:root[data-theme="dark"] .main::before{background:radial-gradient(closest-side,rgba(212,91,176,.12),transparent)}
+:root[data-theme="dark"] .main::before{background:radial-gradient(closest-side,rgba(var(--glow,212,91,176),.12),transparent)}
 :root[data-theme="dark"] .prose mark{color:#24142f}
 .theme-btn svg{width:18px;height:18px}
 
@@ -1007,7 +1007,7 @@ abbr,.acr{font-variant-caps:all-small-caps;letter-spacing:.04em}
 :root[data-theme="dark"] .input,:root[data-theme="dark"] select.input,:root[data-theme="dark"] textarea.input{background:#140e19;border-color:rgb(255 255 255 / .1)}
 :root[data-theme="dark"] .input:focus{border-color:#a970d6;box-shadow:0 0 0 3px rgb(169 112 214 / .25)}
 :root[data-theme="dark"] .tabs{background:#140e19}
-:root[data-theme="dark"] .card::before,:root[data-theme="dark"] .recent-card::before,:root[data-theme="dark"] .pick-card::before,:root[data-theme="dark"] .week-acc::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(212,91,176,.12),transparent 65%)}
+:root[data-theme="dark"] .card::before,:root[data-theme="dark"] .recent-card::before,:root[data-theme="dark"] .pick-card::before,:root[data-theme="dark"] .week-acc::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(var(--glow,212,91,176),.12),transparent 65%)}
 :root[data-theme="dark"] ::selection{background:#7c3aa6;color:#fff}
 :root[data-theme="dark"] .auth-form{background:var(--paper)}
 /* section pill stands out from the card's tinted top */
@@ -1272,3 +1272,50 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .course-field .hint{font-size:12.5px;color:var(--ink-2)}
 .pill.topic{white-space:normal;text-align:left;max-width:100%;border-radius:14px}
 .dash-cols>*{min-width:0}
+
+/* ---------- two parts of the studio: IELTS is plum, General English is teal ---------- */
+:root{--ge:#0f5f66;--ge-2:#1d7f7c;--ge-t:#0f5f66;--ge-soft:#e1f1f0;--ie-soft:#f1e6f8}
+:root[data-theme="dark"]{--ge-t:#8fd8d2;--ge-soft:#17302f;--ie-soft:#2c1f38}
+:root[data-space="ge"]{--plum:#0f5f66;--violet:#1b7377;--magenta:#1d7f7c;--orchid:#3c9d95;--blush:#a5dcd6;--plum-t:#0f5f66;--violet-t:#1b7377;--magenta-t:#1a7471}
+:root[data-space="ge"][data-theme="dark"]{--plum-t:#8fd8d2;--violet-t:#8fd8d2;--magenta-t:#7fd0c8}
+:root[data-space="ge"] .tabs button.on,:root[data-space="ge"] .nav a.active{box-shadow:0 8px 20px -10px rgba(15,95,102,.7)}
+.nav-space{margin-top:14px;padding:8px 6px 6px;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;gap:1px}
+.nav-space .nav-label{margin:2px 10px 5px;letter-spacing:.16em}
+.nav-space a{padding:7px 10px}
+.nav-space.ielts .nav-label{color:color-mix(in srgb,#5b2384 85%,var(--ink))}
+.nav-space.ge .nav-label{color:var(--ge-t)}
+:root[data-theme="dark"] .nav-space.ielts .nav-label{color:#cfa2ef}
+.nav-space.ielts.here{background:var(--ie-soft);border-color:transparent}
+.nav-space.ge.here{background:var(--ge-soft);border-color:transparent}
+.nav-space.ge:not(.here) a:hover{background:var(--ge-soft);color:var(--ge-t)}
+.cbadge{display:inline-block;vertical-align:middle;font-family:var(--sans);font-size:11px;line-height:1.5;font-weight:700;padding:1px 8px;border-radius:6px;white-space:nowrap;letter-spacing:0;text-transform:none}
+.cbadge + .cbadge{margin-left:4px}
+.cbadge.ielts{background:var(--ie-soft);color:#5b2384}
+.cbadge.ge{background:var(--ge-soft);color:var(--ge-t)}
+:root[data-theme="dark"] .cbadge.ielts{color:#cfa2ef}
+.space-tabs{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.space-tabs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:40px;padding:8px 18px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.space-tabs button + button{border-left:1px solid var(--line)}
+.space-tabs button:focus-visible{outline:2px solid var(--orchid);outline-offset:-2px}
+.space-tabs button.on{background:var(--paper-2);color:var(--ink)}
+.space-tabs button.ielts.on{background:#5b2384;color:#fff}
+.space-tabs button.ge.on{background:var(--ge);color:#fff}
+.cal-ev.sp-ielts{background:var(--ie-soft);color:color-mix(in srgb,#5b2384 90%,var(--ink))}
+.cal-ev.sp-ge{background:var(--ge-soft);color:var(--ge-t)}
+:root[data-theme="dark"] .cal-ev.sp-ielts{color:#d9b8f3}
+.stat.ge b{color:var(--ge-t)}
+.course-pick{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.cp-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cp-group i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--ge-t)}
+.course-pick .chip small{opacity:.75}
+.course-pick .chip.ielts.on{background:#5b2384;color:#fff}
+.course-pick .chip.ge.on{background:var(--ge);color:#fff}
+.course-pick .chip.on small{color:inherit}
+@media(max-width:560px){.space-tabs{display:flex}.space-tabs button{flex:1 1 auto;text-align:center;padding:8px 8px}}
+
+:root[data-space="ge"]{--glow:46,160,152;--glow2:15,95,102}
+/* the account button stays in view when the menu is longer than the screen */
+.side{padding-bottom:0}
+.side .side-foot{position:sticky;bottom:0;z-index:6;margin-inline:-18px;padding:10px 18px 12px;border-radius:0;background:var(--paper-2)}
+:root[data-theme="dark"] .side .side-foot{background:#160f1b}
+@media(max-height:900px){.side{padding-top:18px}.mark-sub{margin-bottom:14px!important}.nav a{padding:7px 12px}.nav-space{margin-top:8px;padding:6px 6px 4px}.nav-space a{padding:5px 10px}.nav-space .nav-label{margin-bottom:2px}}

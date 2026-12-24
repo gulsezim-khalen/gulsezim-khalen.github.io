@@ -3,15 +3,19 @@ import ThemeButton from "./ThemeButton";
 import { WinterRow } from "./Winter";
 import CommandMenu, { cmdKey } from "./CommandMenu";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import { supabase } from "../lib/supabase";
 import { Avatar, Icon, Modal } from "./ui";
 import { endPreview, resetPreview, startPreview } from "../lib/preview";
 import { useLiveDocs } from "./LiveWriting";
+import { useSpace } from "../lib/space";
 
 export default function Layout() {
-  const { profile, isAdmin, ielts, signOut } = useAuth();
+  const { profile, isAdmin, ielts, courses, signOut } = useAuth();
+  const here = useSpace();
+  const space = isAdmin ? here : ielts || !courses.length ? here : "ge"; // a General English student never leaves General English
+  useEffect(() => { const r = document.documentElement; if (space === "ge") r.dataset.space = "ge"; else delete r.dataset.space; return () => { delete r.dataset.space; }; }, [space]);
   const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [cmd, setCmd] = useState(false);
@@ -48,23 +52,30 @@ export default function Layout() {
       </div>
       <aside className={`side ${open ? "open" : ""}`}>
         <NavLink to="/" className="mark" aria-label="Julie, home"><Logo /></NavLink>
-        <div className="mark-sub">{ielts ? "IELTS Studio" : "English Studio"}</div>
+        <div className="mark-sub">{isAdmin ? (space === "ge" ? "General English" : space === "ielts" ? "IELTS" : "English Studio") : ielts ? "IELTS Studio" : "General English"}</div>
         <button className="search-btn" onClick={() => setCmd(true)}>{Icon.search}<span>Search</span><kbd>{cmdKey}</kbd></button>
         <nav className="nav">
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
           {!isAdmin && <NavLink to="/course">{Icon.book} My course</NavLink>}
           <NavLink to="/calendar">{Icon.clock} {isAdmin ? "Schedule" : "My schedule"}</NavLink>
           <NavLink to="/homework">{Icon.pen} Homework {hwCount > 0 && <span className="count" title={isAdmin ? "Handed in, waiting for you" : "To do"}>{hwCount}</span>}</NavLink>
-          <div className="nav-gap" />
           {isAdmin ? <>
-            <NavLink to="/students">{Icon.users} Students</NavLink>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
-            <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>
-            <div className="nav-gap" />
-            <NavLink to="/lessons">{Icon.book} Lessons</NavLink>
-            <NavLink to="/program">{Icon.layers} Programme</NavLink>
-            <NavLink to="/library">{Icon.folder} Library</NavLink>
+            {([["ielts", "IELTS", ""], ["ge", "General English", "/ge"]] as const).map(([id, label, b]) => {
+              const on = (p: string) => space === id && (loc.pathname.startsWith(b + p) || (p === "/students" ? loc.pathname.startsWith("/students/") : p === "/lessons" && loc.pathname.startsWith("/lessons/"))) ? "active" : "";
+              return (
+                <div key={id} className={`nav-space ${id} ${space === id ? "here" : ""}`}>
+                  <div className="nav-label">{label}</div>
+                  <Link className={on("/students")} to={`${b}/students`}>{Icon.users} Students</Link>
+                  <Link className={on("/lessons")} to={`${b}/lessons`}>{Icon.book} Lessons</Link>
+                  <Link className={on("/program")} to={`${b}/program`}>{Icon.layers} Programme</Link>
+                  <Link className={on("/library")} to={`${b}/library`}>{Icon.folder} Library</Link>
+                  {id === "ielts" && <Link className={on("/mocks")} to="/mocks">{Icon.check} Mock tests</Link>}
+                </div>
+              );
+            })}
           </> : <>
+            <div className="nav-gap" />
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>
             <NavLink to="/vocabulary">{Icon.read} My words</NavLink>
             {profile?.mock_enabled && <NavLink to="/mocks">{Icon.check} Mock tests</NavLink>}

@@ -6,15 +6,17 @@ import { useAuth } from "../auth";
 import { Avatar, Empty, Icon, Modal, Spinner, fmtDate } from "../components/ui";
 import { fuzzyMatch } from "../lib/fuzzy";
 import { InviteBox, type Invite } from "../components/InviteBox";
-import { COURSES, courseOf, type CourseId } from "../lib/courses";
-import { CoursePicker } from "../components/CourseTabs";
+import type { CourseId } from "../lib/courses";
+import { GE_COURSES, spacesOf, type Space } from "../lib/space";
+import { CourseBadge, CoursePicker } from "../components/CourseTabs";
 
 export function genPassword() {
   const w = ["band", "essay", "fluent", "lexis", "cohere", "tense", "cue", "skim", "scan", "topic"];
   return `${w[Math.floor(Math.random() * w.length)]}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
-export default function Students() {
+export default function Students({ space = "ielts" }: { space?: Space }) {
+  const ge = space === "ge";
   const [q, setQ] = useState("");
   const [list, setList] = useState<Profile[] | null>(null);
   const [counts, setCounts] = useState<Record<string, { lessons: number; pending: number }>>({});
@@ -28,7 +30,7 @@ export default function Students() {
   const owner = !!me?.is_owner;
   const [teachers, setTeachers] = useState<Profile[]>([]);
   const [tf, setTf] = useState("");
-  const [cs, setCs] = useState<CourseId[]>([]);
+  const [cs, setCs] = useState<CourseId[]>(space === "ge" ? [] : ["ielts"]);
   const [courses, setCourses] = useState<Record<string, CourseId[]>>({});
   const [only, setOnly] = useState<CourseId | "all">("all");
 
@@ -60,34 +62,36 @@ export default function Students() {
     } catch (e: any) { setErr(e.message); }
     setBusy(false);
   }
-  const close = () => { setOpen(false); setCreated(null); setErr(null); setF({ full_name: "", email: "" }); setCs([]); };
+  const close = () => { setOpen(false); setCreated(null); setErr(null); setF({ full_name: "", email: "" }); setCs(ge ? [] : ["ielts"]); };
 
   if (!list) return <Spinner />;
   const tName = (id?: string | null) => { const t = teachers.find((x) => x.id === id); return t ? (t.id === me?.id ? "You" : (t.full_name || t.email || "").split(" ")[0]) : "No teacher"; };
-  const shownList = list.filter((s) => (only === "all" || (courses[s.id] ?? []).includes(only)) && (!q || fuzzyMatch(q, `${s.full_name} ${s.username} ${s.email}`)));
+  // a student without a course is in neither part, so both show them until a course is chosen
+  const mine = list.filter((s) => !courses[s.id]?.length || spacesOf(courses[s.id]).includes(space));
+  const shownList = mine.filter((s) => (only === "all" || (courses[s.id] ?? []).includes(only)) && (!q || fuzzyMatch(q, `${s.full_name} ${s.username} ${s.email}`)));
   return (
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Teaching</div>
-          <h1>Your <em>students</em></h1>
+          <div className="eyebrow">{ge ? "General English" : "IELTS"}</div>
+          <h1>{ge ? "English" : "IELTS"} <em>students</em></h1>
           <p className="lede">{owner ? "You see every student. Assign each one to a teacher on the student's page — teachers see only their own students." : "The students assigned to you. Julie assigns students to teachers."}</p>
         </div>
         <button className="btn fill" onClick={() => setOpen(true)}>{Icon.plus} New student</button>
       </div>
-      {list.length === 0 ? <Empty title="No students yet"><p>Add a student with their email — you'll get a link to send them, where they choose their own password.</p></Empty> : (<>
-        <div className="tabs" style={{ marginBottom: 14 }}>
+      {mine.length === 0 ? <Empty title={ge ? "No General English students yet" : "No students yet"}><p>Add a student with their email — you'll get a link to send them, where they choose their own password.</p></Empty> : (<>
+        {ge && <div className="tabs" style={{ marginBottom: 14 }}>
           <button className={only === "all" ? "on" : ""} onClick={() => setOnly("all")}>All</button>
-          {COURSES.map((c) => { const n = list.filter((s) => (courses[s.id] ?? []).includes(c.id)).length; return n ? <button key={c.id} className={only === c.id ? "on" : ""} onClick={() => setOnly(c.id)}>{c.name} · {n}</button> : null; })}
-        </div>
+          {GE_COURSES.map((c) => { const n = mine.filter((s) => (courses[s.id] ?? []).includes(c.id)).length; return n ? <button key={c.id} className={only === c.id ? "on" : ""} onClick={() => setOnly(c.id)}>{c.name} · {n}</button> : null; })}
+        </div>}
         <div className="list">
-          {list.length > 6 && <div style={{ padding: 8 }}><input className="input" placeholder={`Search ${list.length} students…`} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+          {mine.length > 6 && <div style={{ padding: 8 }}><input className="input" placeholder={`Search ${mine.length} students…`} value={q} onChange={(e) => setQ(e.target.value)} /></div>}
           {shownList.map((s) => (
             <Link key={s.id} to={`/students/${s.id}`}>
               <Avatar p={s} />
               <span className="grow"><b>{s.full_name || s.username}</b><span className="muted small">{s.email && !s.email.endsWith("@students.julie-ielts.app") ? s.email : `@${s.username}`} · since {fmtDate(s.created_at, false)}</span></span>
-              {courses[s.id]?.length ? courses[s.id].map((c) => <span key={c} className="pill">{courseOf(c).short}</span>) : <span className="pill warn">No course</span>}
-              {s.current_band && (courses[s.id] ?? []).includes("ielts") && <span className="band-chip" title="The student's latest IELTS band score"><small>Latest band</small><b>{Number(s.current_band).toFixed(1)}</b></span>}
+              {courses[s.id]?.length ? <CourseBadge courses={courses[s.id]} /> : <span className="pill warn">No course</span>}
+              {!ge && s.current_band && (courses[s.id] ?? []).includes("ielts") && <span className="band-chip" title="The student's latest IELTS band score"><small>Latest band</small><b>{Number(s.current_band).toFixed(1)}</b></span>}
               {owner && teachers.length > 1 && <span className="pill ghost" title="Teacher">{tName(s.teacher_id)}</span>}
               <span className="pill ghost">{counts[s.id]?.lessons ?? 0} lessons open</span>
               {counts[s.id]?.pending ? <span className="pill warn">{counts[s.id].pending} to check</span> : null}

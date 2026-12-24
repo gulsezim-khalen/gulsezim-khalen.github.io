@@ -57,6 +57,11 @@ function Gate() {
         <Route path="course" element={<MyCourse />} />
         <Route path="vocabulary" element={<MyVocab />} />
         <Route path="homework" element={<Homework />} />
+        <Route path="ge" element={<Navigate to="/ge/students" replace />} />
+        <Route path="ge/students" element={<AdminOnly><Students key="ge" space="ge" /></AdminOnly>} />
+        <Route path="ge/lessons" element={<AdminOnly><Lessons key="ge" space="ge" /></AdminOnly>} />
+        <Route path="ge/program" element={<AdminOnly><Program key="ge" space="ge" /></AdminOnly>} />
+        <Route path="ge/library" element={<AdminOnly><Library key="ge" space="ge" /></AdminOnly>} />
         <Route path="mocks" element={<MyMocks />} />
         <Route path="mock/:id" element={<MockPage />} />
         <Route path="students" element={<AdminOnly><Students /></AdminOnly>} />

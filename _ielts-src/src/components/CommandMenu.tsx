@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { fuzzyMatch } from "../lib/fuzzy";
 import { getRecent } from "../lib/recent";
 import { Icon } from "./ui";
+import { courseTitle } from "../lib/courses";
 
 type Item = { id: string; group: string; label: string; hint?: string; to: string };
 
@@ -35,22 +36,22 @@ export default function CommandMenu({ isAdmin, uid, open, setOpen }: { isAdmin: 
     setTimeout(() => input.current?.focus(), 30);
     (async () => {
       const [l, m, s] = await Promise.all([
-        supabase.from("lessons").select("id,title,section").order("position"),
-        supabase.from("materials").select("id,name,kind").order("name"),
+        supabase.from("lessons").select("id,title,section,course").order("position"),
+        supabase.from("materials").select("id,name,kind,course").order("name"),
         isAdmin ? supabase.from("profiles").select("id,full_name,username,email,role").eq("role", "student") : Promise.resolve({ data: [] as any[] }),
       ]);
       setData([
-        ...(l.data ?? []).map((x: any): Item => ({ id: `l${x.id}`, group: "Lessons", label: x.title, hint: x.section, to: isAdmin ? `/lessons/${x.id}/edit` : `/lessons/${x.id}` })),
+        ...(l.data ?? []).map((x: any): Item => ({ id: `l${x.id}`, group: "Lessons", label: x.title, hint: isAdmin ? `${x.course === "ielts" ? "IELTS" : courseTitle(x.course)} · ${x.section}` : x.section, to: isAdmin ? `/lessons/${x.id}/edit` : `/lessons/${x.id}` })),
         ...(s.data ?? []).map((x: any): Item => ({ id: `s${x.id}`, group: "Students", label: x.full_name || x.username || x.email, hint: x.email || (x.username ? `@${x.username}` : ""), to: `/students/${x.id}` })),
-        ...(m.data ?? []).map((x: any): Item => ({ id: `m${x.id}`, group: "Library", label: x.name, hint: x.kind, to: "/library" })),
+        ...(m.data ?? []).map((x: any): Item => ({ id: `m${x.id}`, group: "Library", label: x.name, hint: x.kind, to: isAdmin && x.course !== "ielts" ? "/ge/library" : "/library" })),
       ]);
       setLoaded(true);
     })();
   }, [open, isAdmin]);
 
   const pages: Item[] = useMemo(() => (isAdmin ? [
-    ["Dashboard", "/"], ["Schedule", "/calendar"], ["Programme", "/program"], ["Lessons", "/lessons"], ["Library", "/library"],
-    ["Students", "/students"], ["To review", "/reviews"], ["Mock tests", "/mocks"], ["Team", "/team"], ["Profile", "/profile"],
+    ["Dashboard", "/"], ["Schedule", "/calendar"], ["IELTS students", "/students"], ["IELTS lessons", "/lessons"], ["IELTS programme", "/program"], ["IELTS library", "/library"],
+    ["General English students", "/ge/students"], ["General English lessons", "/ge/lessons"], ["General English programme", "/ge/program"], ["General English library", "/ge/library"], ["To review", "/reviews"], ["Mock tests", "/mocks"], ["Team", "/team"], ["Profile", "/profile"],
   ] : [
     ["My week", "/"], ["My course", "/course"], ["My schedule", "/calendar"], ["My writing", "/my-writing"], ["My words", "/vocabulary"],
     ["Materials", "/library"], ["Feedback", "/results"], ["Profile", "/profile"],

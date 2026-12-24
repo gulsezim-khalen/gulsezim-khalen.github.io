@@ -11,6 +11,7 @@ import { genPassword } from "./Students";
 import { InviteBox, type Invite } from "../components/InviteBox";
 import CoursePlan from "../components/CoursePlan";
 import { loadCourses, courseTitle, type CourseId } from "../lib/courses";
+import { base, spacesOf, useEntitySpace } from "../lib/space";
 import { CoursePicker } from "../components/CourseTabs";
 import { useAuth } from "../auth";
 import ScheduleTable from "../components/ScheduleTable";
@@ -48,6 +49,9 @@ export default function StudentDetail() {
     catch (e: any) { toast(e.message); }
   }
   const { profile: me } = useAuth();
+  const space = !courses.length ? null : spacesOf(courses).includes("ielts") ? "ielts" as const : "ge" as const;
+  useEntitySpace(space);
+  const back = `${base(space)}/students`;
   const [teachers, setTeachers] = useState<Profile[]>([]);
   useEffect(() => { supabase.from("profiles").select("*").eq("role", "admin").order("created_at").then(({ data }) => setTeachers((data ?? []) as Profile[])); }, []);
 
@@ -128,7 +132,7 @@ export default function StudentDetail() {
   const hasEmail = !!s.email && !s.email.endsWith("@students.julie-ielts.app");
   return (
     <div style={{ maxWidth: 1060 }}>
-      <Link to="/students" className="small">← All students</Link>
+      <Link to={back} className="small">← {space === "ge" ? "General English students" : "IELTS students"}</Link>
       {live.length > 0 && (
         <Link to={`/writing/${live[0].id}`} className="live-banner"><span className="live-dot" /> {s.full_name?.split(" ")[0] || "The student"} is writing now: <b>{live[0].title}</b> <span className="btn sm fill">Join live</span></Link>
       )}
@@ -140,8 +144,8 @@ export default function StudentDetail() {
             <h1 style={{ margin: "6px 0" }}>{s.full_name || s.username}</h1>
             <div className="row muted small"><span>{hasEmail ? <>Login: <b>{s.email}</b></> : <>Login: <b>{s.username}</b> (old login name)</>}</span>
               <span>· Time zone: <b>{s.timezone ? `${city(s.timezone)} (${offset(s.timezone)})` : "not known yet — set when the student first signs in"}</b>{s.timezone && s.timezone !== myTz() ? ` · now ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.timezone })} there` : ""}</span>
-              {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
-              {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
+              {space !== "ge" && s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
+              {space !== "ge" && s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
             <div className="row small" style={{ marginTop: 10, gap: 8 }}><span className="muted">Courses:</span><CoursePicker value={courses} onToggle={toggleCourse} /></div>
             <div className="row small" style={{ marginTop: 6, gap: 8 }}>
               <span className="muted">Teacher:</span>
@@ -164,7 +168,7 @@ export default function StudentDetail() {
             : <button className="btn quiet sm" onClick={() => setPw(genPassword())}>{Icon.key} New password</button>}
           <button className="btn quiet sm" onClick={() => setEm(hasEmail ? s.email! : "")}>{hasEmail ? "Change email" : "Add email"}</button>
           <HoldButton ms={1500} title={`Hold to delete ${s.full_name || s.username} and all their work`} onConfirm={async () => {
-            try { await callAdmin("delete_student", { student_id: s.id }); toast("Student deleted"); nav("/students"); } catch (e: any) { toast(e.message); }
+            try { await callAdmin("delete_student", { student_id: s.id }); toast("Student deleted"); nav(back); } catch (e: any) { toast(e.message); }
           }}>{Icon.trash} Hold to delete</HoldButton>
         </div>
       </div>
@@ -176,7 +180,7 @@ export default function StudentDetail() {
           <button className={tab === "plan" ? "on" : ""} onClick={() => setTab("plan")}>Course plan</button>
           <button className={tab === "access" ? "on" : ""} onClick={() => setTab("access")}>Access</button>
           <button className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Writing</button>
-          <button className={tab === "mock" ? "on" : ""} onClick={() => setTab("mock")}>Mock tests{s.mock_enabled ? " ✓" : ""}</button>
+          {space !== "ge" && <button className={tab === "mock" ? "on" : ""} onClick={() => setTab("mock")}>Mock tests{s.mock_enabled ? " ✓" : ""}</button>}
         </div>
         {tab === "access" && !dirty && <span className="muted small">✓ Saved</span>}
       </div>

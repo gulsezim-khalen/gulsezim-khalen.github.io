@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { SECTIONS, type Lesson, type Section } from "../lib/types";
 import { loadProgram } from "../lib/program";
-import { courseTitle, lastCourse, type CourseId } from "../lib/courses";
-import { CourseTabs } from "../components/CourseTabs";
+import { courseTitle, type CourseId } from "../lib/courses";
+import { lastLevel, type Space } from "../lib/space";
+import { LevelTabs } from "../components/CourseTabs";
 import { testForWeek } from "../lib/practice";
 import { useUnsavedGuard } from "../lib/unsaved";
 import { fuzzyMatch } from "../lib/fuzzy";
@@ -16,9 +17,9 @@ const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeri
 const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The course programme: which lessons every student gets in week 1, 2, 3… Edited as a draft, then saved. */
-export default function Program() {
+export default function Program({ space = "ielts" }: { space?: Space }) {
   const toast = useToast();
-  const [course, setCourse] = useState<CourseId>(lastCourse);
+  const [course, setCourse] = useState<CourseId>(space === "ge" ? lastLevel : "ielts");
   const ielts = course === "ielts";
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -98,7 +99,7 @@ export default function Program() {
         <button className="btn" onClick={addWeek}>{Icon.plus} Add week</button>
       </div>
 
-      <div style={{ marginBottom: 20 }}><CourseTabs value={course} onChange={(c) => { if (!dirty || confirm("Leave without saving the changes in this programme?")) setCourse(c); }} /></div>
+      {space === "ge" && <div style={{ marginBottom: 20 }}><LevelTabs value={course} onChange={(c) => { if (!dirty || confirm("Leave without saving the changes in this programme?")) setCourse(c); }} /></div>}
 
       <div className="stack">
         {draft.map((ids, w) => {

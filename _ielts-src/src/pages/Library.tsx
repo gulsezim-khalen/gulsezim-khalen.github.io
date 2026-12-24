@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Material, MaterialKind } from "../lib/types";
-import { lastCourse, type CourseId } from "../lib/courses";
-import { CourseTabs } from "../components/CourseTabs";
+import { courseTitle, type CourseId } from "../lib/courses";
+import { lastLevel, type Space } from "../lib/space";
+import { LevelTabs } from "../components/CourseTabs";
 import { uploadMaterial, addLink, deleteMaterial, fmtSize } from "../lib/materials";
 import FileViewer from "../components/FileViewer";
 import { fuzzyMatch } from "../lib/fuzzy";
@@ -12,7 +13,7 @@ import { Empty, FileIcon, Icon, Modal, Spinner, fmtDate, useToast, HoldButton } 
 const FILTERS: (MaterialKind | "all")[] = ["all", "page", "pdf", "image", "pptx", "xlsx", "docx", "url"];
 const LABEL: Record<string, string> = { page: "Pages", all: "All", pdf: "PDF", image: "Images", pptx: "Slides", xlsx: "Sheets", docx: "Docs", url: "Links" };
 
-export default function Library() {
+export default function Library({ space = "ielts" }: { space?: Space }) {
   const { isAdmin } = useAuth();
   const toast = useToast();
   const [items, setItems] = useState<Material[] | null>(null);
@@ -24,7 +25,7 @@ export default function Library() {
   const [over, setOver] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState({ name: "", url: "", folder: "" });
-  const [course, setCourse] = useState<CourseId>(lastCourse);
+  const [course, setCourse] = useState<CourseId>(space === "ge" ? lastLevel : "ielts");
   const [folder, setFolder] = useState("");
   const [order, setOrder] = useState<Record<string, number>>({});
   const fileRef = useRef<HTMLInputElement>(null);
@@ -75,7 +76,7 @@ export default function Library() {
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">{isAdmin ? "Storage" : "Materials"}</div>
+          <div className="eyebrow">{isAdmin ? courseTitle(course) : "Materials"}</div>
           <h1>{isAdmin ? <>The <em>library</em></> : <>Your <em>materials</em></>}</h1>
           <p className="lede">{isAdmin ? "Every file and link lives here. Attach them to lessons and open them to students on the Students page." : "Files your teacher has opened for you."}</p>
         </div>
@@ -86,7 +87,7 @@ export default function Library() {
         </div>}
       </div>
 
-      {isAdmin && <div style={{ marginBottom: 14 }}><CourseTabs value={course} onChange={setCourse} /></div>}
+      {isAdmin && space === "ge" && <div style={{ marginBottom: 14 }}><LevelTabs value={course} onChange={setCourse} /></div>}
       {isAdmin && (
         <div className={`drop ${over ? "over" : ""}`} style={{ marginBottom: 22 }}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}

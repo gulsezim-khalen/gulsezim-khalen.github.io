@@ -1,3 +1,4 @@
+import { base, spaceOf, useEntitySpace } from "../lib/space";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useUnsavedGuard } from "../lib/unsaved";
@@ -30,6 +31,7 @@ export default function LessonEditor() {
   const nav = useNavigate();
   const toast = useToast();
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  useEntitySpace(lesson ? spaceOf(lesson.course) : null);
   const [links, setLinks] = useState<DraftLink[]>([]);
   const [tasks, setTasks] = useState<DraftTask[]>([]);
   const [mats, setMats] = useState<Material[]>([]);
@@ -129,7 +131,7 @@ export default function LessonEditor() {
   async function remove() {
     if (!lesson) return;
     await supabase.from("lessons").delete().eq("id", lesson.id);
-    nav("/lessons");
+    nav(`${base(spaceOf(lesson?.course))}/lessons`);
   }
 
   if (!lesson) return <Spinner />;

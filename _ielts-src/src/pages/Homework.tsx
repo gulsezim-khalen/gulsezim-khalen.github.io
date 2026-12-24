@@ -1,3 +1,6 @@
+import { COURSES, type CourseId } from "../lib/courses";
+import { coursesFor, inSpace, useStudentCourses, type SpaceFilter } from "../lib/space";
+import { CourseBadge, SpaceTabs } from "../components/CourseTabs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -7,8 +10,8 @@ import { Empty, HoldButton, Icon, Modal, Spinner, fmtDate, useToast } from "../c
 
 type Row = Assignment & { assignment_targets: AssignmentTarget[] };
 type Mine = AssignmentTarget & { assignments: Assignment };
-type LessonLite = { id: string; title: string; section: string };
-type MatLite = Pick<Material, "id" | "name" | "kind" | "url" | "storage_path">;
+type LessonLite = { course?: string; id: string; title: string; section: string };
+type MatLite = Pick<Material, "id" | "name" | "kind" | "url" | "storage_path" | "course">;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -53,6 +56,8 @@ function TeacherView() {
   const [mats, setMats] = useState<MatLite[]>([]);
   const [linked, setLinked] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<"check" | "open" | "all">("check");
+  const sc = useStudentCourses();
+  const [space, setSpace] = useState<SpaceFilter>("all");
   const [edit, setEdit] = useState<Row | "new" | null>(null);
   const [review, setReview] = useState<{ a: Row; t: AssignmentTarget } | null>(null);
 
@@ -60,8 +65,8 @@ function TeacherView() {
     const [a, s, l, m, t] = await Promise.all([
       supabase.from("assignments").select("*, assignment_targets(*)").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").eq("role", "student").is("preview_of", null).order("full_name"),
-      supabase.from("lessons").select("id,title,section").order("title"),
-      supabase.from("materials").select("id,name,kind,url,storage_path").order("name"),
+      supabase.from("lessons").select("id,title,section,course").order("title"),
+      supabase.from("materials").select("id,name,kind,url,storage_path,course").order("name"),
       supabase.from("telegram_links").select("student_id"),
     ]);
     if (a.error) toast(a.error.message);
@@ -78,8 +83,10 @@ function TeacherView() {
 
   const toCheck = (r: Row) => r.assignment_targets.some((t) => hwStatus(t) === "submitted");
   const isOpen = (r: Row) => r.assignment_targets.some((t) => hwStatus(t) !== "reviewed");
-  const shown = rows.filter((r) => (tab === "check" ? toCheck(r) : tab === "open" ? isOpen(r) : true));
-  const nCheck = rows.filter(toCheck).length;
+  const coursesOf = (r: Row): CourseId[] => { const l = lessons.find((x) => x.id === r.lesson_id); return l ? coursesFor([], l.course ?? "ielts") : COURSES.map((c) => c.id).filter((c) => r.assignment_targets.some((t) => (sc[t.student_id] ?? []).includes(c))); };
+  const mine = rows.filter((r) => inSpace(space, coursesOf(r)));
+  const shown = mine.filter((r) => (tab === "check" ? toCheck(r) : tab === "open" ? isOpen(r) : true));
+  const nCheck = mine.filter(toCheck).length;
 
   return (
     <div style={{ maxWidth: 980 }}>
@@ -94,7 +101,8 @@ function TeacherView() {
 
       <TelegramStatus students={students.length} linked={linked.size} />
 
-      <div className="tabs" style={{ margin: "22px 0 18px" }}>
+      <div style={{ margin: "22px 0 14px" }}><SpaceTabs value={space} onChange={setSpace} /></div>
+      <div className="tabs" style={{ margin: "0 0 18px" }}>
         <button className={tab === "check" ? "on" : ""} onClick={() => setTab("check")}>To check ({nCheck})</button>
         <button className={tab === "open" ? "on" : ""} onClick={() => setTab("open")}>Open</button>
         <button className={tab === "all" ? "on" : ""} onClick={() => setTab("all")}>All</button>
@@ -112,6 +120,7 @@ function TeacherView() {
                 <div style={{ minWidth: 0 }}>
                   <h3 className="hw-title">{r.title}</h3>
                   <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                    <CourseBadge courses={coursesOf(r)} />
                     <DuePill at={r.due_at} done={!isOpen(r)} />
                     {r.due_at && <span className="muted small">{fmtDate(r.due_at)}</span>}
                   </div>
@@ -137,7 +146,7 @@ function TeacherView() {
         </div>
       )}
 
-      {edit && <AssignmentEditor row={edit === "new" ? null : edit} students={students} lessons={lessons} mats={mats}
+      {edit && <AssignmentEditor row={edit === "new" ? null : edit} sc={sc} students={students.filter((s) => edit !== "new" || inSpace(space, sc[s.id] ?? []))} lessons={lessons} mats={mats}
         onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
       {review && <ReviewModal a={review.a} t={review.t} student={who.get(review.t.student_id)}
         onClose={() => setReview(null)} onSaved={() => { setReview(null); load(); }} />}
@@ -165,8 +174,8 @@ function TelegramStatus({ students, linked }: { students: number; linked: number
   );
 }
 
-function AssignmentEditor({ row, students, lessons, mats, onClose, onSaved }: {
-  row: Row | null; students: Profile[]; lessons: LessonLite[]; mats: MatLite[]; onClose: () => void; onSaved: () => void;
+function AssignmentEditor({ row, sc, students, lessons, mats, onClose, onSaved }: {
+  row: Row | null; sc: Record<string, CourseId[]>; students: Profile[]; lessons: LessonLite[]; mats: MatLite[]; onClose: () => void; onSaved: () => void;
 }) {
   const toast = useToast();
   const due = row?.due_at ? new Date(row.due_at) : null;
@@ -178,6 +187,8 @@ function AssignmentEditor({ row, students, lessons, mats, onClose, onSaved }: {
   const existing = useMemo(() => new Map((row?.assignment_targets ?? []).map((t) => [t.student_id, t])), [row]);
   const [picked, setPicked] = useState<Set<string>>(new Set(existing.keys()));
   const [busy, setBusy] = useState(false);
+  // only what every chosen student can open
+  const fits = (course?: string) => !picked.size || [...picked].every((id) => (sc[id] ?? []).includes((course ?? "ielts") as CourseId));
   const locked = (id: string) => !!existing.get(id)?.submitted_at;
 
   const toggle = (id: string) => {
@@ -258,13 +269,13 @@ function AssignmentEditor({ row, students, lessons, mats, onClose, onSaved }: {
           <label className="f">Attach a lesson <span className="hint">optional — the student gets access to it</span>
             <select className="input" value={f.lesson} onChange={(e) => setF({ ...f, lesson: e.target.value })}>
               <option value="">None</option>
-              {lessons.map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
+              {lessons.filter((l) => l.id === f.lesson || fits(l.course)).map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
             </select>
           </label>
           <label className="f">Attach a material <span className="hint">optional — from the Library</span>
             <select className="input" value={f.material} onChange={(e) => setF({ ...f, material: e.target.value })}>
               <option value="">None</option>
-              {mats.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {mats.filter((m) => m.id === f.material || fits(m.course)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </label>
         </div>

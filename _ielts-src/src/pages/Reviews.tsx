@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import type { Profile, Task, TaskAnswer } from "../lib/types";
+import { CourseBadge, SpaceTabs } from "../components/CourseTabs";
+import { coursesFor, inSpace, useStudentCourses, type SpaceFilter } from "../lib/space";
 import { Avatar, Empty, Icon, Spinner, fmtDate, useToast } from "../components/ui";
 
 export default function Reviews() {
   const toast = useToast();
-  const [docs, setDocs] = useState<any[] | null>(null);
-  const [checked, setChecked] = useState<any[]>([]);
+  const sc = useStudentCourses();
+  const [space, setSpace] = useState<SpaceFilter>("all");
+  const [lc, setLc] = useState<Record<string, string>>({}); // lesson -> course
+  const [allDocs, setDocs] = useState<any[] | null>(null);
+  const [allChecked, setChecked] = useState<any[]>([]);
   const [answers, setAnswers] = useState<(TaskAnswer & { review?: { feedback: string; published: boolean } })[]>([]);
   const [people, setPeople] = useState<Record<string, Profile>>({});
   const [tasks, setTasks] = useState<Record<string, Task>>({});
@@ -15,14 +20,16 @@ export default function Reviews() {
   const [fb, setFb] = useState<Record<string, string>>({});
 
   async function load() {
-    const [d, c, a, p, t, r] = await Promise.all([
+    const [d, c, a, p, t, r, ls] = await Promise.all([
       supabase.from("writing_docs").select("id,student_id,task_id,title,word_count,submitted_at").eq("status", "submitted").order("submitted_at"),
       supabase.from("writing_docs").select("id,student_id,task_id,title,updated_at, writing_reviews(band)").eq("status", "reviewed").order("updated_at", { ascending: false }).limit(30),
       supabase.from("task_answers").select("*").not("submitted_at", "is", null).order("submitted_at", { ascending: false }),
       supabase.from("profiles").select("*").eq("role", "student"),
       supabase.from("tasks").select("*"),
       supabase.from("answer_reviews").select("*"),
+      supabase.from("lessons").select("id,course"),
     ]);
+    setLc(Object.fromEntries((ls.data ?? []).map((x: any) => [x.id, x.course])));
     setDocs(d.data ?? []);
     setChecked(c.data ?? []);
     const rm = new Map((r.data ?? []).map((x: any) => [x.answer_id, x]));
@@ -42,8 +49,11 @@ export default function Reviews() {
     toast("Feedback sent"); load();
   }
 
-  if (!docs) return <Spinner />;
-  const pendingAnswers = answers.filter((a) => !a.review?.published);
+  if (!allDocs) return <Spinner />;
+  const courses = (x: { student_id: string; task_id?: string | null }) => coursesFor(sc[x.student_id], x.task_id ? lc[tasks[x.task_id]?.lesson_id ?? ""] : null);
+  const docs = allDocs.filter((d) => inSpace(space, courses(d)));
+  const checked = allChecked.filter((d) => inSpace(space, courses(d)));
+  const pendingAnswers = answers.filter((a) => !a.review?.published && inSpace(space, courses(a)));
   const name = (id: string) => people[id]?.full_name || people[id]?.username || "Student";
 
   return (
@@ -55,6 +65,7 @@ export default function Reviews() {
           <p className="lede">Submitted homework, oldest first. Students see your check only after you publish it.</p>
         </div>
       </div>
+      <div style={{ marginBottom: 14 }}><SpaceTabs value={space} onChange={setSpace} /></div>
       <div className="tabs" style={{ marginBottom: 20 }}>
         <button className={tab === "writing" ? "on" : ""} onClick={() => setTab("writing")}>Writing ({docs.length})</button>
         <button className={tab === "answers" ? "on" : ""} onClick={() => setTab("answers")}>Answers ({pendingAnswers.length})</button>
@@ -67,7 +78,7 @@ export default function Reviews() {
             <Link key={d.id} to={`/writing/${d.id}`}>
               <Avatar p={people[d.student_id] ?? null} />
               <span className="grow"><b>{name(d.student_id)} — {d.task_id ? tasks[d.task_id]?.title ?? d.title : "Notebook"}</b>
-                <span className="muted small">{d.word_count} words · submitted {fmtDate(d.submitted_at)}</span></span>
+                <span className="muted small"><CourseBadge courses={courses(d)} /> {d.word_count} words · submitted {fmtDate(d.submitted_at)}</span></span>
               <span className="btn sm">{Icon.pen} Check</span>
             </Link>
           ))}
@@ -83,6 +94,7 @@ export default function Reviews() {
                 <div className="row" style={{ marginBottom: 12 }}>
                   <Avatar p={people[a.student_id] ?? null} />
                   <div><b>{name(a.student_id)}</b><div className="muted small">{t?.title} · {fmtDate(a.submitted_at)}</div></div>
+                  <span style={{ marginLeft: "auto" }}><CourseBadge courses={courses(a)} /></span>
                 </div>
                 <div className="stack" style={{ gap: 10 }}>
                   {t?.questions.map((q, i) => (
@@ -104,7 +116,7 @@ export default function Reviews() {
           {checked.map((d) => (
             <Link key={d.id} to={`/writing/${d.id}`}>
               <Avatar p={people[d.student_id] ?? null} />
-              <span className="grow"><b>{name(d.student_id)} — {d.task_id ? tasks[d.task_id]?.title ?? d.title : "Notebook"}</b><span className="muted small">{fmtDate(d.updated_at)}</span></span>
+              <span className="grow"><b>{name(d.student_id)} — {d.task_id ? tasks[d.task_id]?.title ?? d.title : "Notebook"}</b><span className="muted small"><CourseBadge courses={courses(d)} /> {fmtDate(d.updated_at)}</span></span>
               {d.writing_reviews?.band && <span className="band sm">{Number(d.writing_reviews.band).toFixed(1)}</span>}
             </Link>
           ))}

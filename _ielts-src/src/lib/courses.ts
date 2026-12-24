@@ -17,7 +17,3 @@ export async function loadCourses(studentId: string): Promise<CourseId[]> {
   const have = new Set((data ?? []).map((x: any) => x.course));
   return COURSES.filter((c) => have.has(c.id)).map((c) => c.id);
 }
-
-/** The course the teacher looked at last, so that Lessons and Programme open on the same one. */
-export const lastCourse = (): CourseId => { try { return courseOf(localStorage.getItem("course-tab")).id; } catch { return "ielts"; } };
-export const rememberCourse = (id: CourseId) => { try { localStorage.setItem("course-tab", id); } catch { /* private mode */ } };

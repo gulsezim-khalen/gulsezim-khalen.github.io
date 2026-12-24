@@ -7,6 +7,9 @@ import { loadSessions, sessionEnd } from "../lib/sessions";
 import { sharedRoom } from "../lib/google";
 import { city, myTz, theirTime } from "../lib/tz";
 import MySchedule from "./MySchedule";
+import { SECTIONS } from "../lib/types";
+import { CourseBadge, SpaceTabs } from "../components/CourseTabs";
+import { coursesFor, inSpace, spacesOf, useStudentCourses, type SpaceFilter } from "../lib/space";
 import { Avatar, Empty, Icon, Modal, Spinner, useToast, HoldButton } from "../components/ui";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -40,6 +43,8 @@ function ClassCalendar() {
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<string>("all");
+  const sc = useStudentCourses();
+  const [space, setSpace] = useState<SpaceFilter>("all");
   const [toCheck, setToCheck] = useState<{ id: string; student_id: string; title: string; submitted_at: string }[]>([]);
   const [days, setDays] = useState(7);
   const [picked, setPicked] = useState<string | null>(null); // a day chosen in the calendar
@@ -62,7 +67,10 @@ function ClassCalendar() {
   const name = (id: string) => { const s = studentById.get(id); return s?.full_name || s?.username || ""; };
   const local = (id: string, at: string) => theirTime(at, studentById.get(id)?.timezone);
 
-  const shown = (sessions ?? []).filter((s) => filter === "all" || s.student_id === filter);
+  const coursesOf = (s: ClassSession) => coursesFor(sc[s.student_id], s.lesson_id ? lessonById.get(s.lesson_id)?.course : null);
+  const tint = (s: ClassSession) => { const x = spacesOf(coursesOf(s)); return x.length === 1 ? x[0] : ""; };
+  const pickable = students.filter((s) => inSpace(space, sc[s.id] ?? []));
+  const shown = (sessions ?? []).filter((s) => (filter === "all" || s.student_id === filter) && inSpace(space, coursesOf(s)));
   const byDay = useMemo(() => {
     const m = new Map<string, ClassSession[]>();
     shown.forEach((s) => { const k = dayKey(new Date(s.starts_at)); m.set(k, [...(m.get(k) ?? []), s]); });
@@ -83,7 +91,7 @@ function ClassCalendar() {
   const heading = range === "month" ? month.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : `${fmtD(cells[0])} – ${fmtD(cells[cells.length - 1])} ${cells[cells.length - 1].getFullYear()}`;
   const todayKey = dayKey(new Date());
   // homework to check is due by that student's next class after it was sent (or in 2 days if no class is planned)
-  const reviews = toCheck.filter((d) => filter === "all" || d.student_id === filter).map((d) => {
+  const reviews = toCheck.filter((d) => (filter === "all" || d.student_id === filter) && inSpace(space, sc[d.student_id] ?? [])).map((d) => {
     const after = new Date(d.submitted_at ?? Date.now()).getTime();
     const next = (sessions ?? []).filter((x) => x.student_id === d.student_id && new Date(x.starts_at).getTime() > after)
       .sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at))[0];
@@ -170,12 +178,13 @@ function ClassCalendar() {
         </div>
         {isAdmin && <div className="row">
           <select className="input" style={{ width: "auto" }} value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">All students</option>{students.map((s) => <option key={s.id} value={s.id}>{s.full_name || s.username}</option>)}
+            <option value="all">All students</option>{pickable.map((s) => <option key={s.id} value={s.id}>{s.full_name || s.username}</option>)}
           </select>
           <button className="btn fill" onClick={() => openNew()}>{Icon.plus} Schedule class</button>
         </div>}
       </div>
 
+      <div style={{ marginBottom: 16 }}><SpaceTabs value={space} onChange={(v) => { setSpace(v); setFilter("all"); }} /></div>
       <div className="cal-layout">
         <div className="card" style={{ padding: 18 }}>
           <div className="row between" style={{ marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
@@ -204,7 +213,7 @@ function ClassCalendar() {
                     const chips = [
                       ...items.map((s) => {
                         const l = s.lesson_id ? lessonById.get(s.lesson_id) : null;
-                        return <button key={s.id} className={`cal-ev ${l?.section ?? s.section ?? ""}`} onClick={(e) => { e.stopPropagation(); openEdit(s); }}
+                        return <button key={s.id} className={`cal-ev sp-${tint(s)}`} onClick={(e) => { e.stopPropagation(); openEdit(s); }}
                           title={`${time(s.starts_at)} ${name(s.student_id)} · ${s.section ?? l?.section ?? "class"}`}>
                           <b>{time(s.starts_at)}</b> {name(s.student_id).split(" ")[0]}</button>;
                       }),
@@ -236,7 +245,7 @@ function ClassCalendar() {
                   {cls.map((c) => (
                     <div key={c.id} className="ag-item cls">
                       <span className="ag-time">{time(c.starts_at)}</span>
-                      <div className="grow"><b>{name(c.student_id) || "Student"}</b><span className="muted small">{c.section ? `${c.section} class` : "Class"}{c.week ? ` · week ${c.week}` : ""}{local(c.student_id, c.starts_at) ? ` · ${local(c.student_id, c.starts_at)}` : ""}</span></div>
+                      <div className="grow"><b>{name(c.student_id) || "Student"} <CourseBadge courses={coursesOf(c)} /></b><span className="muted small">{c.section ? `${c.section} class` : "Class"}{c.week ? ` · week ${c.week}` : ""}{local(c.student_id, c.starts_at) ? ` · ${local(c.student_id, c.starts_at)}` : ""}</span></div>
                       {c.meet_url && <a className="icon-btn" href={c.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                       <button className="icon-btn" title="Edit" onClick={() => openEdit(c)}>{Icon.edit}</button>
                     </div>
@@ -262,7 +271,7 @@ function ClassCalendar() {
                   {its.map((a) => a.cls ? (
                     <div key={a.cls.id} className="ag-item cls">
                       <span className="ag-time">{time(a.cls.starts_at)}</span>
-                      <div className="grow"><b>{name(a.cls.student_id) || "Student"}</b>
+                      <div className="grow"><b>{name(a.cls.student_id) || "Student"} <CourseBadge courses={coursesOf(a.cls)} /></b>
                         <span className="muted small">{a.cls.section ? `${a.cls.section} class` : "Class"}{a.cls.week ? ` · week ${a.cls.week}` : ""}{local(a.cls.student_id, a.cls.starts_at) ? ` · ${local(a.cls.student_id, a.cls.starts_at)}` : ""}</span></div>
                       {a.cls.meet_url && <a className="icon-btn" href={a.cls.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
                       <button className="icon-btn" title="Edit" onClick={() => openEdit(a.cls!)}>{Icon.edit}</button>
@@ -294,11 +303,11 @@ function ClassCalendar() {
               <span style={{ fontSize: 11, letterSpacing: ".16em", textTransform: "uppercase", fontWeight: 700, color: "var(--ink-2)" }}>{form.id ? "Student" : "Students"}</span>
               {form.id ? <div className="row"><Avatar p={studentById.get(form.students[0]) ?? null} /> {name(form.students[0])}</div> : (
                 <div className="grid g2" style={{ gap: 4, maxHeight: 170, overflow: "auto" }}>
-                  {students.map((s) => (
+                  {pickable.map((s) => (
                     <label key={s.id} className={`check ${form.students.includes(s.id) ? "on" : ""}`}>
                       <input type="checkbox" checked={form.students.includes(s.id)}
                         onChange={() => setForm({ ...form, students: form.students.includes(s.id) ? form.students.filter((x) => x !== s.id) : [...form.students, s.id] })} />
-                      <span>{s.full_name || s.username}</span>
+                      <span>{s.full_name || s.username} <CourseBadge courses={sc[s.id] ?? []} /></span>
                     </label>
                   ))}
                   {!students.length && <span className="muted small">Create students first.</span>}
@@ -326,13 +335,14 @@ function ClassCalendar() {
             })()}
             <label className="f">Class type
               <select className="input" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })}>
-                <option value="Writing">Writing</option><option value="Speaking">Speaking</option><option value="">Any</option>
+                {SECTIONS.map((x) => <option key={x}>{x}</option>)}<option value="">Any</option>
               </select></label>
             <label className="f">Lesson<span className="hint">The student gets access to it and its files, and its homework is due before this class</span>
               <select className="input" value={form.lesson} onChange={(e) => setForm({ ...form, lesson: e.target.value })}>
                 <option value={AUTO}>Auto — attach the next {form.section || ""} lesson I open to this student</option>
                 <option value="">No lesson</option>
-                {lessons.map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
+                {[...lessons].filter((l) => l.id === form.lesson || !form.students.length || form.students.every((id) => (sc[id] ?? []).includes((l.course ?? "ielts") as any)))
+                  .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })).map((l) => <option key={l.id} value={l.id}>{l.section} · {l.title}</option>)}
               </select></label>
             <label className="f">Google Meet link<span className="hint">Leave empty to use the student’s permanent link</span>
               <input className="input" placeholder="https://meet.google.com/…" value={form.meet_url} onChange={(e) => setForm({ ...form, meet_url: e.target.value })} /></label>

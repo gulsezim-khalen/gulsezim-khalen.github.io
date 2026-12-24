@@ -1,3 +1,4 @@
+import { spaceOf, useEntitySpace } from "../lib/space";
 import { confetti } from "../lib/confetti";
 import { BOOKS, engnovateUrl, rawToBand, testForWeek, type Skill } from "../lib/practice";
 import { useEffect, useState } from "react";
@@ -70,6 +71,7 @@ export default function LessonView() {
   const who = isAdmin ? reviewId : profile?.id ?? null;
   const [reviewee, setReviewee] = useState<{ id: string; full_name: string | null; username: string | null } | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  useEntitySpace(lesson ? spaceOf(lesson.course) : null);
   const [links, setLinks] = useState<LessonLink[]>([]);
   const [mats, setMats] = useState<Material[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);

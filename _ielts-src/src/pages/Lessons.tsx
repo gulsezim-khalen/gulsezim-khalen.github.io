@@ -8,8 +8,9 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { dueFor, loadSchedule, weekOf, type Schedule } from "../lib/sessions";
 import { fuzzyMatch } from "../lib/fuzzy";
 import { workload } from "../lib/workload";
-import { courseTitle, lastCourse, type CourseId } from "../lib/courses";
-import { CourseTabs } from "../components/CourseTabs";
+import { courseTitle, type CourseId } from "../lib/courses";
+import { lastLevel, type Space } from "../lib/space";
+import { LevelTabs } from "../components/CourseTabs";
 
 const intro: Record<Section, string> = {
   Vocabulary: "Topic words for each week: pronunciation, translation, flashcards and a test before speaking class.",
@@ -21,7 +22,7 @@ const intro: Record<Section, string> = {
   Practice: "The third class of every week: we practise everything from the week together.",
 };
 
-export default function Lessons() {
+export default function Lessons({ space = "ielts" }: { space?: Space }) {
   const { section } = useParams<{ section?: Section }>();
   const { isAdmin, profile } = useAuth();
   const nav = useNavigate();
@@ -32,7 +33,7 @@ export default function Lessons() {
   const [sch, setSch] = useState<Schedule>({ sessions: [], access: [] });
   const [filter, setFilter] = useState<Section | "All">(section ?? "All");
   const [q, setQ] = useState("");
-  const [course, setCourse] = useState<CourseId>(lastCourse);
+  const [course, setCourse] = useState<CourseId>(space === "ge" ? lastLevel : "ielts");
   useEffect(() => setFilter(section ?? "All"), [section]);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function Lessons() {
         </div>
         {isAdmin && <button className="btn fill" onClick={() => create(filter === "All" ? "Writing" : filter)}>{Icon.plus} New lesson</button>}
       </div>
-      {isAdmin && <div style={{ marginBottom: 12 }}><CourseTabs value={course} onChange={setCourse} /></div>}
+      {isAdmin && space === "ge" && <div style={{ marginBottom: 12 }}><LevelTabs value={course} onChange={setCourse} /></div>}
       <div className="row" style={{ marginBottom: 24, gap: 12, flexWrap: "wrap" }}>
         {!section && (
           <div className="tabs">

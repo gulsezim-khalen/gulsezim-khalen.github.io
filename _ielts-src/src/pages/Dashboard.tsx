@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import { CourseBadge } from "../components/CourseTabs";
+import { coursesFor, spacesOf, useStudentCourses } from "../lib/space";
 import LiveWriting from "../components/LiveWriting";
 import { city, myTz, theirTime } from "../lib/tz";
 import type { ClassSession, Lesson, Profile, Task } from "../lib/types";
@@ -21,6 +23,7 @@ function greeting() { const h = new Date().getHours(); return h < 12 ? "Good mor
 function AdminDash() {
   const { profile } = useAuth();
   const [d, setD] = useState<any>(null);
+  const sc = useStudentCourses();
   useEffect(() => {
     (async () => {
       const [st, ls, sub, ses, recent, people, lessons] = await Promise.all([
@@ -43,6 +46,7 @@ function AdminDash() {
     })();
   }, []);
   if (!d) return <Spinner />;
+  const nIn = (s: "ielts" | "ge") => [...d.people.keys()].filter((id: any) => spacesOf(sc[id]).includes(s)).length;
   return (
     <div>
       <div className="page-head">
@@ -53,14 +57,14 @@ function AdminDash() {
         </div>
         <div className="row">
           <Link className="btn" to="/calendar">{Icon.clock} Schedule</Link>
-          <Link className="btn fill" to="/lessons">{Icon.plus} Build a lesson</Link>
+          <Link className="btn fill" to="/homework">{Icon.pen} Homework</Link>
         </div>
       </div>
       <LiveWriting />
       <RecentStrip uid={profile?.id} title="Recently opened" />
       <div className="grid g4" style={{ marginBottom: 30 }}>
-        <Link to="/students" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.students} digits={0} /></b><span>Students</span></Link>
-        <Link to="/lessons" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.lessons} digits={0} /></b><span>Lessons</span></Link>
+        <Link to="/students" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={nIn("ielts")} digits={0} /></b><span>IELTS students</span></Link>
+        <Link to="/ge/students" className="stat ge" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={nIn("ge")} digits={0} /></b><span>General English students</span></Link>
         <Link to="/reviews" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.toCheck} digits={0} /></b><span>To check</span></Link>
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b><Odometer value={d.week} digits={0} /></b><span>Classes in 7 days</span></Link>
       </div>
@@ -78,7 +82,7 @@ function AdminDash() {
                 <div key={s.id} className="ag-item cls">
                   <span className="ag-time">{at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span>
                   <Link className="grow" to={p ? `/students/${p.id}` : "/calendar"} style={{ textDecoration: "none", color: "inherit" }}>
-                    <b>{p?.full_name || p?.username}</b>
+                    <b>{p?.full_name || p?.username} <CourseBadge courses={coursesFor(sc[s.student_id], l?.course)} /></b>
                     <span className="muted small">{today ? "Today" : "Tomorrow"} · {sec ? `${sec} class` : "Class"}{s.week ? ` · week ${s.week}` : ""}{theirTime(s.starts_at, p?.timezone) ? ` · ${theirTime(s.starts_at, p?.timezone)}` : ""}</span>
                   </Link>
                   {s.meet_url && <a className="icon-btn" href={s.meet_url} target="_blank" rel="noreferrer" title="Open Meet">{Icon.ext}</a>}
@@ -91,7 +95,7 @@ function AdminDash() {
           <div className="row between" style={{ alignItems: "baseline" }}><h2>Just submitted</h2>{d.toCheck > 0 && <Link to="/reviews" className="small">All {d.toCheck} →</Link>}</div>
           {d.recent.length === 0 ? <Empty title="Nothing new">Submitted writing will appear here.</Empty> : (
             <div className="list">{d.recent.map((w: any) => (
-              <Link key={w.id} to={`/writing/${w.id}`}><Avatar p={w.profiles} /><span className="grow"><b>{w.profiles?.full_name || w.profiles?.username}</b><span className="muted small">{w.title} · {fmtDate(w.submitted_at)}</span></span><span className="pill warn">Check</span></Link>
+              <Link key={w.id} to={`/writing/${w.id}`}><Avatar p={w.profiles} /><span className="grow"><b>{w.profiles?.full_name || w.profiles?.username}</b><span className="muted small"><CourseBadge courses={sc[w.student_id] ?? []} /> {w.title} · {fmtDate(w.submitted_at)}</span></span><span className="pill warn">Check</span></Link>
             ))}</div>
           )}
         </div>

@@ -3,13 +3,13 @@ import ThemeButton from "./ThemeButton";
 import { WinterRow } from "./Winter";
 import CommandMenu, { cmdKey } from "./CommandMenu";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { supabase } from "../lib/supabase";
 import { Avatar, Icon, Modal } from "./ui";
 import { endPreview, resetPreview, startPreview } from "../lib/preview";
 import { useLiveDocs } from "./LiveWriting";
-import { useSpace } from "../lib/space";
+import { base, useSpace, type Space } from "../lib/space";
 
 export default function Layout() {
   const { profile, isAdmin, ielts, courses, signOut } = useAuth();
@@ -26,6 +26,20 @@ export default function Layout() {
   const [busy, setBusy] = useState(false);
   const live = useLiveDocs(undefined, isAdmin);
   const isPreview = !!profile?.preview_of;
+  // which half of the studio the menu shows; on shared pages it stays on the last one
+  const nav = useNavigate();
+  const [part, setPart] = useState<Space>(() => { try { return localStorage.getItem("nav-part") === "ge" ? "ge" : "ielts"; } catch { return "ielts"; } });
+  const keepPart = (p: Space) => { setPart(p); try { localStorage.setItem("nav-part", p); } catch { /* private mode */ } };
+  useEffect(() => { if (isAdmin && here) keepPart(here); }, [here, isAdmin]);
+  const page = (p: string) => space === part && (loc.pathname.startsWith(base(part) + p) || (p === "/students" ? loc.pathname.startsWith("/students/") : p === "/lessons" && loc.pathname.startsWith("/lessons/")));
+  const on = (p: string) => (page(p) ? "active" : "");
+  /** Inside a part: the same page of the other part. On a shared page only the menu changes. */
+  function switchPart(p: Space) {
+    if (p === part) return;
+    if (!space) return keepPart(p);
+    const same = ["/students", "/lessons", "/program", "/library"].find(page) ?? "/students";
+    nav(`${base(p)}${same}`);
+  }
   async function run(f: () => Promise<void>) {
     setBusy(true);
     try { await f(); } catch (e: any) { alert(e.message ?? String(e)); } finally { setBusy(false); }
@@ -61,19 +75,18 @@ export default function Layout() {
           <NavLink to="/homework">{Icon.pen} Homework {hwCount > 0 && <span className="count" title={isAdmin ? "Handed in, waiting for you" : "To do"}>{hwCount}</span>}</NavLink>
           {isAdmin ? <>
             <NavLink to="/reviews">{Icon.inbox} To review {toReview > 0 && <span className="count">{toReview}</span>}</NavLink>
-            {([["ielts", "IELTS", ""], ["ge", "General English", "/ge"]] as const).map(([id, label, b]) => {
-              const on = (p: string) => space === id && (loc.pathname.startsWith(b + p) || (p === "/students" ? loc.pathname.startsWith("/students/") : p === "/lessons" && loc.pathname.startsWith("/lessons/"))) ? "active" : "";
-              return (
-                <div key={id} className={`nav-space ${id} ${space === id ? "here" : ""}`}>
-                  <div className="nav-label">{label}</div>
-                  <Link className={on("/students")} to={`${b}/students`}>{Icon.users} Students</Link>
-                  <Link className={on("/lessons")} to={`${b}/lessons`}>{Icon.book} Lessons</Link>
-                  <Link className={on("/program")} to={`${b}/program`}>{Icon.layers} Programme</Link>
-                  <Link className={on("/library")} to={`${b}/library`}>{Icon.folder} Library</Link>
-                  {id === "ielts" && <Link className={on("/mocks")} to="/mocks">{Icon.check} Mock tests</Link>}
-                </div>
-              );
-            })}
+            <div className={`nav-space ${part}`}>
+              <div className="nav-switch" role="tablist" aria-label="Course">
+                {([["ielts", "IELTS"], ["ge", "General English"]] as const).map(([id, label]) => (
+                  <button key={id} role="tab" aria-selected={part === id} className={`${id} ${part === id ? "on" : ""}`} onClick={() => switchPart(id)}>{label}</button>
+                ))}
+              </div>
+              <Link className={on("/students")} to={`${base(part)}/students`}>{Icon.users} Students</Link>
+              <Link className={on("/lessons")} to={`${base(part)}/lessons`}>{Icon.book} Lessons</Link>
+              <Link className={on("/program")} to={`${base(part)}/program`}>{Icon.layers} Programme</Link>
+              <Link className={on("/library")} to={`${base(part)}/library`}>{Icon.folder} Library</Link>
+              {part === "ielts" && <Link className={on("/mocks")} to="/mocks">{Icon.check} Mock tests</Link>}
+            </div>
           </> : <>
             <div className="nav-gap" />
             <NavLink to="/my-writing">{Icon.pen} My writing</NavLink>

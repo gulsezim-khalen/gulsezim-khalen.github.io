@@ -24,7 +24,7 @@ type Item =
 const title = (l: Lesson) => l.title.replace(/^W\d+\.\s*/, "");
 
 export default function MySchedule() {
-  const { profile } = useAuth();
+  const { profile, ielts } = useAuth();
   const [sch, setSch] = useState<Schedule | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -59,7 +59,7 @@ export default function MySchedule() {
       const p = lessonProgress(tasks.filter((t) => t.lesson_id === l.id), work);
       out.push({ kind: "due", at: new Date(a.due_at), lesson: l, week: a.week, done: p.total ? p.done === p.total : !!a.completed });
     }
-    if (profile.course_start && profile.course_weeks) {
+    if (ielts && profile.course_start && profile.course_weeks) {
       for (let w = 1; w <= profile.course_weeks; w++) {
         const { end } = weekRange(profile.course_start, w);
         const at = new Date(end); at.setHours(23, 0, 0, 0);
@@ -69,7 +69,7 @@ export default function MySchedule() {
       }
     }
     return out.sort((a, b) => a.at.getTime() - b.at.getTime());
-  }, [sch, work, lessons, tasks, practice, profile]);
+  }, [sch, work, lessons, tasks, practice, profile, ielts]);
 
   if (!sch || !work) return <Spinner />;
 

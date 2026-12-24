@@ -6,7 +6,7 @@ import { fuzzyMatch } from "../lib/fuzzy";
 import { FileIcon, Icon, Modal, useToast } from "./ui";
 
 /** Choose materials from the library (and upload new ones on the spot). */
-export default function MaterialPicker({ selected, onClose, onSave }: { selected: string[]; onClose: () => void; onSave: (ids: string[]) => void }) {
+export default function MaterialPicker({ course = "ielts", selected, onClose, onSave }: { course?: string; selected: string[]; onClose: () => void; onSave: (ids: string[]) => void }) {
   const [all, setAll] = useState<Material[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set(selected));
   const [q, setQ] = useState("");
@@ -22,14 +22,14 @@ export default function MaterialPicker({ selected, onClose, onSave }: { selected
     setBusy(true);
     try {
       const ids: string[] = [];
-      for (const f of Array.from(files)) ids.push((await uploadMaterial(f)).id);
+      for (const f of Array.from(files)) ids.push((await uploadMaterial(f, "", course)).id);
       setSel(new Set([...sel, ...ids])); await load();
     } catch (e: any) { toast(e.message); }
     setBusy(false);
   }
   async function saveLink() {
     if (!link.url) return;
-    try { const m = await addLink(link.name, link.url); setSel(new Set([...sel, m.id])); setLink({ name: "", url: "" }); load(); }
+    try { const m = await addLink(link.name, link.url, "", course); setSel(new Set([...sel, m.id])); setLink({ name: "", url: "" }); load(); }
     catch (e: any) { toast(e.message); }
   }
   const toggle = (id: string) => { const s = new Set(sel); s.has(id) ? s.delete(id) : s.add(id); setSel(s); };

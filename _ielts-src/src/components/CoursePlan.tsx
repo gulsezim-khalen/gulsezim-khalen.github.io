@@ -6,6 +6,7 @@ import { loadSchedule, shortDate, weekRange, currentWeek, type Schedule } from "
 import { sharedRoom } from "../lib/google";
 import ClassBar from "./ClassBar";
 import { applyProgram } from "../lib/program";
+import { courseOf, courseTitle, loadCourses, type CourseId } from "../lib/courses";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
 
 const DEFAULT_ORDER: Section[] = ["Speaking", "Writing", "Practice"];
@@ -20,6 +21,9 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
   const toast = useToast();
   const [sch, setSch] = useState<Schedule | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [mine, setMine] = useState<CourseId[]>([]);
+  const [course, setCourse] = useState<CourseId>("ielts"); // whose programme fills the weeks
+  const pickCourse = (c: CourseId) => { setCourse(c); if (!student.course_weeks && c !== "ielts") setF((v) => ({ ...v, weeks: courseOf(c).weeks })); };
   const [setup, setSetup] = useState(!student.course_weeks);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
@@ -38,8 +42,9 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
   const days = Object.keys(slots).map(Number).sort((a, b) => a - b);
 
   async function load() {
-    const [s, l] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*").order("created_at")]);
-    setSch(s); setLessons((l.data ?? []) as Lesson[]);
+    const [cs, s, l] = await Promise.all([loadCourses(student.id), loadSchedule(student.id), supabase.from("lessons").select("*").order("created_at")]);
+    setMine(cs); if (cs.length && !cs.includes(course)) pickCourse(cs[0]);
+    setSch(s); setLessons(((l.data ?? []) as Lesson[]).filter((x) => cs.includes((x.course ?? "ielts") as CourseId)));
     const up = s.sessions.filter((x) => new Date(x.starts_at).getTime() > Date.now());
     if (up.length) {
       const seen: Record<number, string> = {};
@@ -74,7 +79,7 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
     toast(`${rows.length} classes planned over ${f.weeks} weeks`);
     try {
       const fresh = await supabase.from("class_sessions").select("*").eq("student_id", student.id);
-      await applyProgram({ ...student, course_weeks: f.weeks, course_start: start }, (fresh.data ?? []) as ClassSession[]);
+      await applyProgram({ ...student, course_weeks: f.weeks, course_start: start }, (fresh.data ?? []) as ClassSession[], course);
     } catch { /* programme may be empty — fine */ }
     setSetup(false); onChanged(); load();
   }
@@ -195,11 +200,13 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
           <h3 style={{ marginBottom: 4 }}>{weeks ? "Rebuild the course plan" : "Set up the course"}</h3>
           <p className="muted small" style={{ marginBottom: 16 }}>Each week\u2019s classes follow the order you set below. Listening and Reading are self-study — you add them to each week below.</p>
           <div className="grid g3">
+            <label className="f">Programme
+              <select className="input" value={course} onChange={(e) => pickCourse(e.target.value as CourseId)}>{mine.map((c) => <option key={c} value={c}>{courseTitle(c)}</option>)}</select></label>
             <label className="f">Number of weeks<input className="input" type="number" min={1} max={52} value={f.weeks} onChange={(e) => setF({ ...f, weeks: Math.max(1, Math.min(52, +e.target.value || 1)) })} /></label>
             <label className="f">Starts (week of)<input className="input" type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label>
           </div>
           <div style={{ marginTop: 16 }}>{slotPicker}</div>
-          <div style={{ marginTop: 16 }}>{typePicker}</div>
+          {course === "ielts" ? <div style={{ marginTop: 16 }}>{typePicker}</div> : <p className="hint" style={{ marginTop: 16 }}>The classes follow the programme: the 1st class of a week is its 1st lesson, the 2nd class its 2nd. With 2 classes a week the practice lesson is left out.</p>}
           <div className="grid g3" style={{ marginTop: 16 }}>
             <label className="f">Length
               <select className="input" value={f.duration} onChange={(e) => setF({ ...f, duration: +e.target.value })}>{[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
@@ -213,13 +220,14 @@ export default function CoursePlan({ student, onChanged }: { student: Profile; o
         </div>
       ) : (
         <div className="row between">
+          {mine.length > 1 && <select className="input sm" style={{ width: "auto" }} aria-label="Programme" value={course} onChange={(e) => pickCourse(e.target.value as CourseId)}>{mine.map((c) => <option key={c} value={c}>{courseTitle(c)}</option>)}</select>}
           <button className="btn fill sm" onClick={async () => {
-            try { const n = await applyProgram(student, sch?.sessions ?? []); toast(`Programme opened: ${n} lessons placed into weeks`); load(); onChanged(); }
+            try { const n = await applyProgram(student, sch?.sessions ?? [], course); toast(`Programme opened: ${n} lessons placed into weeks`); load(); onChanged(); }
             catch (e: any) { toast(e.message); }
           }}>Open the weekly programme to this student</button>
           <p className="muted">{weeks} weeks from {shortDate(`${student.course_start}T00:00`)} · now in week {cw}. Single classes can be changed in the Schedule tab or the <Link to="/calendar">Calendar</Link>.</p>
           <div className="row"><button className="btn sm" onClick={() => setTimes(!times)}>{Icon.edit} Change class times</button>
-          <button className="btn sm" onClick={() => setTypesOpen(!typesOpen)}>Class types</button>
+          {course === "ielts" && <button className="btn sm" onClick={() => setTypesOpen(!typesOpen)}>Class types</button>}
           <button className="btn quiet sm" onClick={() => setSetup(true)}>Rebuild plan</button></div>
         </div>
       )}

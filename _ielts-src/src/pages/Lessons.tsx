@@ -8,10 +8,12 @@ import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { dueFor, loadSchedule, weekOf, type Schedule } from "../lib/sessions";
 import { fuzzyMatch } from "../lib/fuzzy";
 import { workload } from "../lib/workload";
+import { courseTitle, lastCourse, type CourseId } from "../lib/courses";
+import { CourseTabs } from "../components/CourseTabs";
 
 const intro: Record<Section, string> = {
   Vocabulary: "Topic words for each week: pronunciation, translation, flashcards and a test before speaking class.",
-  Grammar: "Essential grammar for IELTS — explanation with examples and an auto-checked exercise.",
+  Grammar: "Essential grammar — explanation with examples and an auto-checked exercise.",
   Writing: "Task 1 reports and Task 2 essays — plan, draft and get band feedback.",
   Speaking: "Parts 1–3: ideas, vocabulary and fluent answers before we meet.",
   Listening: "Recordings, note-taking and question types to practise at home.",
@@ -30,6 +32,7 @@ export default function Lessons() {
   const [sch, setSch] = useState<Schedule>({ sessions: [], access: [] });
   const [filter, setFilter] = useState<Section | "All">(section ?? "All");
   const [q, setQ] = useState("");
+  const [course, setCourse] = useState<CourseId>(lastCourse);
   useEffect(() => setFilter(section ?? "All"), [section]);
 
   useEffect(() => {
@@ -45,7 +48,7 @@ export default function Lessons() {
   }, [isAdmin, profile]);
 
   async function create(sec: Section) {
-    const { data, error } = await supabase.from("lessons").insert({ section: sec, title: `New ${sec} lesson` }).select().single();
+    const { data, error } = await supabase.from("lessons").insert({ course, section: sec, title: `New ${sec} lesson` }).select().single();
     if (error) return toast(error.message);
     nav(`/lessons/${data.id}/edit`);
   }
@@ -54,18 +57,19 @@ export default function Lessons() {
   // in course order: week 1, week 2 … (then section order), lessons without a week number last, by name
   const wk = (t: string) => { const m = t.match(/^W(\d+)\./); return m ? +m[1] : 999; };
   const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Listening", "Practice"];
-  const shown = lessons.filter((l) => (filter === "All" || l.section === filter) && fuzzyMatch(q, `${l.title} ${l.topic ?? ""} ${l.section}`))
+  const shown = lessons.filter((l) => (!isAdmin || (l.course ?? "ielts") === course) && (filter === "All" || l.section === filter) && fuzzyMatch(q, `${l.title} ${l.topic ?? ""} ${l.section}`))
     .sort((a, b) => wk(a.title) - wk(b.title) || ORDER.indexOf(a.section) - ORDER.indexOf(b.section) || a.title.localeCompare(b.title));
   return (
     <div>
       <div className="page-head">
         <div>
-          <div className="eyebrow">{section ? "Section" : "Lesson library"}</div>
+          <div className="eyebrow">{section ? "Section" : isAdmin ? courseTitle(course) : "Lesson library"}</div>
           <h1>{section ? <>{section} <em>lessons</em></> : <>All <em>lessons</em></>}</h1>
           <p className="lede">{section ? intro[section] : "Every lesson follows one format: before-class study, materials, homework — then we meet."}</p>
         </div>
         {isAdmin && <button className="btn fill" onClick={() => create(filter === "All" ? "Writing" : filter)}>{Icon.plus} New lesson</button>}
       </div>
+      {isAdmin && <div style={{ marginBottom: 12 }}><CourseTabs value={course} onChange={setCourse} /></div>}
       <div className="row" style={{ marginBottom: 24, gap: 12, flexWrap: "wrap" }}>
         {!section && (
           <div className="tabs">

@@ -8,9 +8,11 @@ const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Liste
 type L = Pick<Lesson, "id" | "title" | "section" | "position">;
 
 /** The lessons in the order they are done: a student's own weeks, or the weekly programme for the teacher. */
-async function lessonOrder(studentId: string | null): Promise<L[]> {
-  const { data: ls } = await supabase.from("lessons").select("id,title,section,position");
-  const byId = new Map(((ls ?? []) as L[]).map((l) => [l.id, l]));
+async function lessonOrder(studentId: string | null, lessonId: string): Promise<L[]> {
+  const { data: ls } = await supabase.from("lessons").select("id,title,section,position,course");
+  // previous and next stay inside the same course
+  const course = (ls ?? []).find((l: any) => l.id === lessonId)?.course;
+  const byId = new Map(((ls ?? []) as (L & { course: string })[]).filter((l) => l.course === course).map((l) => [l.id, l as L]));
   const rank = (l: L) => ORDER.indexOf(l.section) * 1000 + l.position;
   let rows: { id: string; week: number | null; pos: number }[];
   if (studentId) {
@@ -31,7 +33,7 @@ export default function LessonNav({ lessonId, top, studentId, studentName }: { l
   const [list, setList] = useState<L[] | null>(null);
   // a teacher looking at a student's work moves through that student's lessons and goes back to the student
   const forStudent = isAdmin && studentId ? studentId : null;
-  useEffect(() => { if (profile) lessonOrder(forStudent ?? (isAdmin ? null : profile.id)).then(setList); }, [profile?.id, isAdmin, forStudent]);
+  useEffect(() => { if (profile) lessonOrder(forStudent ?? (isAdmin ? null : profile.id), lessonId).then(setList); }, [profile?.id, isAdmin, forStudent, lessonId]);
   const back = forStudent ? { to: `/students/${forStudent}`, label: studentName || "The student" }
     : isAdmin ? { to: "/program", label: "Weekly programme" } : { to: "/course", label: "My course" };
   const href = (id: string) => forStudent ? `/lessons/${id}?student=${forStudent}` : `/lessons/${id}`;

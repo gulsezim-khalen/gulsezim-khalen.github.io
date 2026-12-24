@@ -10,6 +10,8 @@ import { Avatar, FileIcon, Icon, Modal, SectionPill, Spinner, fmtDate, useToast,
 import { genPassword } from "./Students";
 import { InviteBox, type Invite } from "../components/InviteBox";
 import CoursePlan from "../components/CoursePlan";
+import { loadCourses, courseTitle, type CourseId } from "../lib/courses";
+import { CoursePicker } from "../components/CourseTabs";
 import { useAuth } from "../auth";
 import ScheduleTable from "../components/ScheduleTable";
 import MyCourse from "./MyCourse";
@@ -28,6 +30,7 @@ export default function StudentDetail() {
   const [lessonMats, setLessonMats] = useState<Record<string, string[]>>({});
   const [la, setLa] = useState<Set<string>>(new Set());
   const [ma, setMa] = useState<Set<string>>(new Set());
+  const [courses, setCourses] = useState<CourseId[]>([]);
   const [allMode, setAllMode] = useState(false);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [tab, setTab] = useState<"course" | "table" | "plan" | "access" | "work" | "mock">("course");
@@ -63,9 +66,11 @@ export default function StudentDetail() {
       setS(p.data as Profile);
       addRecent(me?.id, { path: `/students/${id}`, title: (p.data as Profile).full_name || (p.data as Profile).username || "Student", kind: "student" });
       setAllMode(!!(p.data as Profile).all_materials);
-      setLessons((l.data ?? []) as Lesson[]);
+      const cs = await loadCourses(id!);
+      setCourses(cs);
+      setLessons(((l.data ?? []) as Lesson[]).filter((x) => cs.includes((x.course ?? "ielts") as CourseId)));
       setTasks((t.data ?? []) as Task[]);
-      setMats((m.data ?? []) as Material[]);
+      setMats(((m.data ?? []) as Material[]).filter((x) => cs.includes((x.course ?? "ielts") as CourseId)));
       const lmm: Record<string, string[]> = {};
       (lm.data ?? []).forEach((x: any) => (lmm[x.lesson_id] ??= []).push(x.material_id));
       setLessonMats(lmm);
@@ -78,6 +83,16 @@ export default function StudentDetail() {
   const toggle = (set: Set<string>, fn: (s: Set<string>) => void, k: string, on?: boolean) => {
     const n = new Set(set); (on ?? !n.has(k)) ? n.add(k) : n.delete(k); fn(n); setDirty(true);
   };
+
+  async function toggleCourse(c: CourseId, on: boolean) {
+    if (dirty) return toast("Save the access changes first");
+    if (!on && !confirm(`Close ${courseTitle(c)} for this student? Its lessons and files stop opening, also by a link. Their work is kept.`)) return;
+    const { error } = on ? await supabase.from("student_courses").insert({ student_id: id, course: c })
+      : await supabase.from("student_courses").delete().eq("student_id", id).eq("course", c);
+    if (error) return toast(error.message);
+    toast(on ? `${courseTitle(c)} is open. Set up the weeks on the Course plan tab.` : `${courseTitle(c)} is closed`);
+    setReload((x) => x + 1);
+  }
 
   async function saveAccess() {
     setSaving(true);
@@ -99,6 +114,7 @@ export default function StudentDetail() {
 
   if (missing) return <div className="empty"><h3>Student not found</h3><p>This student was removed, or is assigned to another teacher.</p><Link to="/students" className="btn sm">← All students</Link></div>;
   if (!s || !work) return <Spinner />;
+  const mine = new Set(lessons.map((l) => l.id));
   const docs = [...(work.docs as WritingDoc[])].sort((a, b) => +new Date(b.updated_at) - +new Date(a.updated_at));
   const liveIds = new Set(live.map((d) => d.id));
   const folders = [...new Set(mats.map((m) => m.folder || ""))].sort();
@@ -126,6 +142,7 @@ export default function StudentDetail() {
               <span>· Time zone: <b>{s.timezone ? `${city(s.timezone)} (${offset(s.timezone)})` : "not known yet — set when the student first signs in"}</b>{s.timezone && s.timezone !== myTz() ? ` · now ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: s.timezone })} there` : ""}</span>
               {s.target_band && <span>· Target {Number(s.target_band).toFixed(1)}</span>}
               {s.current_band && <span>· Latest {Number(s.current_band).toFixed(1)}</span>}</div>
+            <div className="row small" style={{ marginTop: 10, gap: 8 }}><span className="muted">Courses:</span><CoursePicker value={courses} onToggle={toggleCourse} /></div>
             <div className="row small" style={{ marginTop: 6, gap: 8 }}>
               <span className="muted">Teacher:</span>
               {me?.is_owner ? (
@@ -171,7 +188,7 @@ export default function StudentDetail() {
             <div className="row between" style={{ marginBottom: 14 }}>
               <p className="muted small" style={{ margin: 0 }}>Ticked lessons appear in the student's sections.</p>
               {lessons.length > 0 && (() => { const allL = lessons.every((l) => la.has(l.id)); return (
-                <button className="btn quiet sm" onClick={() => { setLa(allL ? new Set() : new Set(lessons.map((l) => l.id))); if (!allL) { const n = new Set(ma); Object.values(lessonMats).flat().forEach((m) => n.add(m)); setMa(n); } setDirty(true); }}>{allL ? "Untick every lesson" : "Open every lesson"}</button>); })()}
+                <button className="btn quiet sm" onClick={() => { setLa(allL ? new Set() : new Set(lessons.map((l) => l.id))); if (!allL) { const n = new Set(ma); Object.entries(lessonMats).forEach(([l, ms]) => { if (mine.has(l)) ms.forEach((m) => n.add(m)); }); setMa(n); } setDirty(true); }}>{allL ? "Untick every lesson" : "Open every lesson"}</button>); })()}
             </div>
             {SECTIONS.map((sec) => {
               const ls = lessons.filter((l) => l.section === sec);
@@ -201,7 +218,7 @@ export default function StudentDetail() {
           <div className="card">
             <h3 style={{ marginBottom: 4 }}>Files & links</h3>
             <div className="tabs sm" style={{ margin: "8px 0 10px" }}>
-              <button className={allMode ? "on" : ""} onClick={() => { if (!allMode) { setAllMode(true); setMa(new Set(mats.map((m) => m.id))); setDirty(true); } }}>All materials</button>
+              <button className={allMode ? "on" : ""} onClick={() => { if (!allMode) { setAllMode(true); setMa(new Set([...ma, ...mats.map((m) => m.id)])); setDirty(true); } }}>All materials</button>
               <button className={!allMode ? "on" : ""} onClick={() => { if (allMode) { setAllMode(false); setDirty(true); } }}>Only chosen</button>
             </div>
             <p className="muted small" style={{ marginBottom: 14 }}>{allMode

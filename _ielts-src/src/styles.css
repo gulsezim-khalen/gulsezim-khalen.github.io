@@ -1261,3 +1261,14 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 @media print{.winter{display:none}}
 /* the account menu closes when you click anywhere on the page */
 @media (min-width:901px){.side:has(.acct-menu){z-index:50}}
+
+/* courses */
+.course-tabs{max-width:100%}
+.course-pick .chip{border:1px solid var(--line);background:transparent;cursor:pointer;min-height:32px;padding:4px 12px;font:inherit;font-size:12.5px}
+.course-pick .chip.on{background:var(--plum,#5b2384);border-color:transparent;color:#fff}
+.course-pick .chip.on small{color:#eadcf5}
+.course-field{display:flex;flex-direction:column;gap:8px}
+.course-field b{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.course-field .hint{font-size:12.5px;color:var(--ink-2)}
+.pill.topic{white-space:normal;text-align:left;max-width:100%;border-radius:14px}
+.dash-cols>*{min-width:0}

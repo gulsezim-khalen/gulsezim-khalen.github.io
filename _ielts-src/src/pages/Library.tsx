@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Material, MaterialKind } from "../lib/types";
+import { lastCourse, type CourseId } from "../lib/courses";
+import { CourseTabs } from "../components/CourseTabs";
 import { uploadMaterial, addLink, deleteMaterial, fmtSize } from "../lib/materials";
 import FileViewer from "../components/FileViewer";
 import { fuzzyMatch } from "../lib/fuzzy";
@@ -22,6 +24,7 @@ export default function Library() {
   const [over, setOver] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState({ name: "", url: "", folder: "" });
+  const [course, setCourse] = useState<CourseId>(lastCourse);
   const [folder, setFolder] = useState("");
   const [order, setOrder] = useState<Record<string, number>>({});
   const fileRef = useRef<HTMLInputElement>(null);
@@ -51,15 +54,16 @@ export default function Library() {
     if (!files || !files.length) return;
     const arr = Array.from(files);
     try {
-      for (const [i, f] of arr.entries()) { setBusy(`Uploading ${i + 1}/${arr.length}: ${f.name}`); await uploadMaterial(f, folder.trim()); }
+      for (const [i, f] of arr.entries()) { setBusy(`Uploading ${i + 1}/${arr.length}: ${f.name}`); await uploadMaterial(f, folder.trim(), course); }
       toast(`${arr.length} file${arr.length > 1 ? "s" : ""} uploaded`);
     } catch (e: any) { toast(e.message); }
     setBusy(null); load();
   }
 
   if (!items) return <Spinner />;
-  const folders = [...new Set(items.map((m) => m.folder).filter(Boolean))];
-  const shown = items.filter((m) => (filter === "all" || m.kind === filter) && fuzzyMatch(q, `${m.name} ${m.folder ?? ""}`));
+  const here = items.filter((m) => !isAdmin || (m.course ?? "ielts") === course);
+  const folders = [...new Set(here.map((m) => m.folder).filter(Boolean))];
+  const shown = here.filter((m) => (filter === "all" || m.kind === filter) && fuzzyMatch(q, `${m.name} ${m.folder ?? ""}`));
   const groups = new Map<string, Material[]>();
   const key = (m: Material) => order[m.id] ?? 1e9;
   const natural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
@@ -82,6 +86,7 @@ export default function Library() {
         </div>}
       </div>
 
+      {isAdmin && <div style={{ marginBottom: 14 }}><CourseTabs value={course} onChange={setCourse} /></div>}
       {isAdmin && (
         <div className={`drop ${over ? "over" : ""}`} style={{ marginBottom: 22 }}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
@@ -132,7 +137,7 @@ export default function Library() {
           foot={<><button className="btn quiet sm" onClick={() => setLinkOpen(false)}>Cancel</button>
             <button className="btn fill sm" onClick={async () => {
               if (!link.url) return;
-              try { await addLink(link.name, link.url, link.folder); setLinkOpen(false); setLink({ name: "", url: "", folder: "" }); load(); } catch (e: any) { toast(e.message); }
+              try { await addLink(link.name, link.url, link.folder, course); setLinkOpen(false); setLink({ name: "", url: "", folder: "" }); load(); } catch (e: any) { toast(e.message); }
             }}>Add</button></>}>
           <div className="stack">
             <label className="f">Title<input className="input" value={link.name} onChange={(e) => setLink({ ...link, name: e.target.value })} /></label>

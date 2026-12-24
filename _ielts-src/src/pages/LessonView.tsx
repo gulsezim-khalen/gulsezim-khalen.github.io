@@ -224,7 +224,7 @@ export default function LessonView() {
       )}
       <div className="lesson-hero">
         <div className="row between">
-          <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost">{lesson.topic}</span>}</div>
+          <div className="row"><SectionPill s={lesson.section} />{lesson.topic && <span className="pill ghost topic">{lesson.topic}</span>}</div>
           {isAdmin ? (!reviewId && <Link className="btn sm" to={`/lessons/${lesson.id}/edit`}>{Icon.edit} Edit lesson</Link>) : <Deadline date={due} done={allDone} />}
         </div>
         <h1 style={{ marginTop: 16 }}>{lesson.title}</h1>

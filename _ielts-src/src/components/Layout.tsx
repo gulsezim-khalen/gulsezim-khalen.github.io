@@ -11,7 +11,7 @@ import { endPreview, resetPreview, startPreview } from "../lib/preview";
 import { useLiveDocs } from "./LiveWriting";
 
 export default function Layout() {
-  const { profile, isAdmin, signOut } = useAuth();
+  const { profile, isAdmin, ielts, signOut } = useAuth();
   const [askOut, setAskOut] = useState(false);
   const [open, setOpen] = useState(false);
   const [cmd, setCmd] = useState(false);
@@ -48,7 +48,7 @@ export default function Layout() {
       </div>
       <aside className={`side ${open ? "open" : ""}`}>
         <NavLink to="/" className="mark" aria-label="Julie, home"><Logo /></NavLink>
-        <div className="mark-sub">IELTS Studio</div>
+        <div className="mark-sub">{ielts ? "IELTS Studio" : "English Studio"}</div>
         <button className="search-btn" onClick={() => setCmd(true)}>{Icon.search}<span>Search</span><kbd>{cmdKey}</kbd></button>
         <nav className="nav">
           <NavLink to="/" end>{Icon.home} {isAdmin ? "Dashboard" : "My week"}{isAdmin && live.length > 0 && <span className="count live-count" title="Students writing now"><span className="live-dot" /> {live.length}</span>}</NavLink>
@@ -95,7 +95,7 @@ export default function Layout() {
       {askOut && <Modal title="Sign out?" onClose={() => setAskOut(false)}
         foot={<><button className="btn quiet sm" onClick={() => setAskOut(false)}>Stay</button>
           <button className="btn fill sm" onClick={async () => { setAskOut(false); await signOut(); }}>Sign out</button></>}>
-        <p style={{ margin: 0 }}>Are you sure you want to sign out of IELTS Studio?</p>
+        <p style={{ margin: 0 }}>Are you sure you want to sign out?</p>
       </Modal>}
       <main className="main">
         {isPreview && (

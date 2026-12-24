@@ -6,6 +6,7 @@ import type { Lesson, Material, PracticeResult, Profile, Task, VocabItem } from 
 import { loadWork, lessonProgress, taskDone, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { testForWeek } from "../lib/practice";
+import { loadCourses, type CourseId } from "../lib/courses";
 import ClassBar, { camIcon } from "../components/ClassBar";
 import ScheduleTable from "../components/ScheduleTable";
 import { PracticeItem } from "../components/Practice";
@@ -19,6 +20,8 @@ const ORDER = ["Vocabulary", "Grammar", "Writing", "Speaking", "Reading", "Liste
 /** The student's course, week by week (also used by the teacher on a student's page). */
 export default function MyCourse({ student: forStudent }: { student?: Profile }) {
   const { profile } = useAuth();
+  const [mine, setMine] = useState<CourseId[]>([]);
+  const ielts = mine.includes("ielts");
   const student = forStudent ?? profile;
   const [sch, setSch] = useState<Schedule | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -64,6 +67,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
     const lastRev = (rev.data ?? []).at(-1) as any;
     const lastMock = (mock.data ?? []).filter((m: any) => m.speaking_band != null).at(-1) as any;
     setSkills({ writing: lastRev ? Number(lastRev.band) : null, speaking: lastMock ? Number(lastMock.speaking_band) : null, vocab: pct("vocab"), grammar: pct("quiz") });
+    setMine(await loadCourses(student.id));
     const cw = currentWeek(student.course_start, student.course_weeks);
     setOpen((o) => (o.size ? o : new Set([cw])));
   }
@@ -84,13 +88,13 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
 
   const weekData = (w: number) => {
     const acc = sch.access.filter((a) => a.week === w && lessonMap.has(a.lesson_id))
-      .sort((a, b) => ORDER.indexOf(lessonMap.get(a.lesson_id)!.section) - ORDER.indexOf(lessonMap.get(b.lesson_id)!.section));
+      .sort((a, b) => (a.due_at ?? "").localeCompare(b.due_at ?? "") || ORDER.indexOf(lessonMap.get(a.lesson_id)!.section) - ORDER.indexOf(lessonMap.get(b.lesson_id)!.section));
     const classes = sch.sessions.filter((s) => s.week === w);
     const ct = testForWeek(w);
     const pr = (skill: string) => practice.find((p) => p.book === ct.book && p.test === ct.test && p.skill === skill);
     const lessonDone = (id: string) => { const p = progress(id); return p.total > 0 ? p.done === p.total : !!sch.access.find((a) => a.lesson_id === id)?.completed; };
-    const total = acc.length + 2;
-    const done = acc.filter((a) => lessonDone(a.lesson_id)).length + (pr("reading") ? 1 : 0) + (pr("listening") ? 1 : 0);
+    const total = acc.length + (ielts ? 2 : 0);
+    const done = acc.filter((a) => lessonDone(a.lesson_id)).length + (ielts ? (pr("reading") ? 1 : 0) + (pr("listening") ? 1 : 0) : 0);
     const mats_ = [...new Set(lm.filter((x) => acc.some((a) => a.lesson_id === x.lesson_id)).map((x) => x.material_id))].filter((id) => mats.has(id));
     return { acc, classes, ct, pr, lessonDone, total, done, mats: mats_ };
   };
@@ -140,7 +144,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                       <div className="week-sum">
                         <span><b>{d.acc.length}</b> lessons</span>
                         <span><b>{d.acc.reduce((n, a) => n + vocab.filter((v) => v.lesson_id === a.lesson_id).length, 0)}</b> words</span>
-                        <span><b>2</b> practice tests</span>
+                        {ielts && <span><b>2</b> practice tests</span>}
                         <span><b>{d.classes.length}</b> {d.classes.length === 1 ? "class" : "classes"}</span>
                         <span><b>{d.mats.length}</b> materials</span>
                       </div>
@@ -200,8 +204,8 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                         );
                       })}
 
-                      <div className="wk-label">Cambridge practice — do it on your own</div>
-                      {(["reading", "listening"] as const).map((sk) => (
+                      {ielts && <div className="wk-label">Cambridge practice — do it on your own</div>}
+                      {ielts && (["reading", "listening"] as const).map((sk) => (
                         <PracticeItem key={sk} studentId={student.id} week={w} skill={sk} book={d.ct.book} test={d.ct.test} result={d.pr(sk)} readOnly={staff} onSaved={load} />
                       ))}
                     </div>
@@ -211,7 +215,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
             })}
           </div>
           <aside className="stack">
-            <div className="card" style={{ textAlign: "center" }}>
+            {ielts && <div className="card" style={{ textAlign: "center" }}>
               <h3 style={{ marginBottom: 4 }}>Progress</h3>
               <p className="muted small">Latest band in each skill</p>
               <Radar values={[
@@ -220,10 +224,10 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
                 { label: "Grammar", value: skills.grammar }, { label: "Vocabulary", value: skills.vocab },
               ]} />
               <p className="muted small">Grammar and Vocabulary: test results on a 0–9 scale.</p>
-            </div>
+            </div>}
             <div className="grid g2" style={{ gap: 10 }}>
               <div className="stat"><b>{cw}</b><span>Week now</span></div>
-              <div className="stat"><b><Odometer value={practice.length} digits={0} /></b><span>Practice tests</span></div>
+              {ielts && <div className="stat"><b><Odometer value={practice.length} digits={0} /></b><span>Practice tests</span></div>}
             </div>
           </aside>
         </div>

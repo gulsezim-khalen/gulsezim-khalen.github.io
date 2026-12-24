@@ -6,7 +6,7 @@ import { BANDS, type Profile as P } from "../lib/types";
 import { Avatar, Icon, Spinner, useToast } from "../components/ui";
 
 export default function Profile() {
-  const { profile, isAdmin, refreshProfile } = useAuth();
+  const { profile, isAdmin, ielts, refreshProfile } = useAuth();
   const toast = useToast();
   const [f, setF] = useState<Partial<P>>({});
   const [pw, setPw] = useState({ a: "", b: "" });
@@ -60,7 +60,7 @@ export default function Profile() {
                 <select className="input" value={f.timezone ?? myTz()} onChange={(e) => setF({ ...f, timezone: e.target.value })}>
                   {ZONES.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")} ({offset(z)})</option>)}
                 </select></label>
-              {!isAdmin && <label className="f">Target band
+              {!isAdmin && ielts && <label className="f">Target band
                 <select className="input" value={f.target_band ?? ""} onChange={(e) => setF({ ...f, target_band: e.target.value ? +e.target.value : null })}>
                   <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
                 </select></label>}
@@ -70,7 +70,7 @@ export default function Profile() {
           </div>
         </div>
       </div>
-      {!isAdmin && profile.current_band && (
+      {!isAdmin && ielts && profile.current_band && (
         <div className="card plain row" style={{ marginBottom: 22 }}>
           <span className="band">{Number(profile.current_band).toFixed(1)}</span>
           <div><b>Latest writing band</b><div className="muted small">{profile.target_band ? `Target ${Number(profile.target_band).toFixed(1)}` : "Set a target band above"}</div></div>

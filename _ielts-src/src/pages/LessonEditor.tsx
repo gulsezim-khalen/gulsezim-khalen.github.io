@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useUnsavedGuard } from "../lib/unsaved";
 import { supabase } from "../lib/supabase";
+import { COURSES, courseTitle } from "../lib/courses";
 import { SECTIONS, type Lesson, type LessonLink, type Material, type Profile, type Task, type TaskKind } from "../lib/types";
 import RichEditor from "../components/RichEditor";
 import MaterialPicker from "../components/MaterialPicker";
@@ -77,7 +78,7 @@ export default function LessonEditor() {
     setSaving(true);
     try {
       const { error: e1 } = await supabase.from("lessons").update({
-        section: lesson.section, title: lesson.title, topic: lesson.topic, summary: lesson.summary,
+        course: lesson.course ?? "ielts", section: lesson.section, title: lesson.title, topic: lesson.topic, summary: lesson.summary,
         body: lesson.body, class_date: lesson.class_date, meet_url: lesson.meet_url ?? "", duration_min: lesson.duration_min || 60, updated_at: new Date().toISOString(),
       }).eq("id", lesson.id);
       if (e1) throw e1;
@@ -115,7 +116,7 @@ export default function LessonEditor() {
   async function duplicate() {
     if (!lesson) return;
     const { data, error } = await supabase.from("lessons").insert({
-      section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, meet_url: lesson.meet_url, duration_min: lesson.duration_min, summary: lesson.summary, body: lesson.body,
+      course: lesson.course ?? "ielts", section: lesson.section, title: `${lesson.title} (copy)`, topic: lesson.topic, meet_url: lesson.meet_url, duration_min: lesson.duration_min, summary: lesson.summary, body: lesson.body,
     }).select().single();
     if (error || !data) return toast(error?.message ?? "Error");
     if (tasks.length) await supabase.from("tasks").insert(tasks.map((t, i) => ({ lesson_id: data.id, kind: t.kind, title: t.title, instructions: t.instructions, questions: t.questions, min_words: t.min_words, position: i, images: t.images ?? [], quiz: t.quiz ?? [], skill: t.kind === "score" ? (t.skill ?? "reading") : null })));
@@ -152,7 +153,11 @@ export default function LessonEditor() {
       <div className="card">
         <div className="step-label"><i>01</i><h3>About the lesson</h3></div>
         <div className="grid g2">
-          <label className="f" style={{ gridColumn: "1 / -1" }}>Section
+          <label className="f">Course
+            <select className="input" value={lesson.course ?? "ielts"} onChange={(e) => upd("course", e.target.value)}>
+              {COURSES.map((c) => <option key={c.id} value={c.id}>{courseTitle(c.id)}</option>)}
+            </select></label>
+          <label className="f">Section
             <select className="input" value={lesson.section} onChange={(e) => upd("section", e.target.value as Lesson["section"])}>
               {SECTIONS.map((s) => <option key={s}>{s}</option>)}
             </select></label>
@@ -299,7 +304,7 @@ export default function LessonEditor() {
         <button className={`btn fill ${saving ? "working" : ""}`} onClick={save} disabled={saving}>{saving ? "Saving…" : dirty ? "Save lesson" : "Saved"}</button>
       </div>
 
-      {picker && <MaterialPicker selected={mats.map((m) => m.id)} onClose={() => setPicker(false)}
+      {picker && <MaterialPicker course={lesson.course ?? "ielts"} selected={mats.map((m) => m.id)} onClose={() => setPicker(false)}
         onSave={async (ids) => {
           const { data } = await supabase.from("materials").select("*").in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
           const byId = new Map((data ?? []).map((m: any) => [m.id, m]));

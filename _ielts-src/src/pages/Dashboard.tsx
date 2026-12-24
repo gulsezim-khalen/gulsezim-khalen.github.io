@@ -101,7 +101,7 @@ function AdminDash() {
 }
 
 function StudentDash() {
-  const { profile } = useAuth();
+  const { profile, ielts } = useAuth();
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [work, setWork] = useState<StudentWork | null>(null);
@@ -177,7 +177,7 @@ function StudentDash() {
       <div className="grid g3" style={{ marginBottom: 30 }}>
         <div className="stat"><b><Odometer value={soon.length} digits={0} /></b><span>Lessons due this week</span></div>
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{sch.sessions.filter((s) => sessionEnd(s) > Date.now()).length}</b><span>Upcoming classes</span></Link>
-        <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? <Odometer value={Number(latest.band)} /> : "—"}</b><span>Latest writing band</span></Link>
+        {ielts && <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? <Odometer value={Number(latest.band)} /> : "—"}</b><span>Latest writing band</span></Link>}
       </div>
       <div className="dash-cols">
         <div>

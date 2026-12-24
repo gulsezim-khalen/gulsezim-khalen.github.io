@@ -8,6 +8,7 @@ export interface Profile {
   phone: string | null; created_at: string; course_weeks: number | null; course_start: string | null; mock_enabled: boolean; preview_of?: string | null; timezone?: string | null; is_owner?: boolean; teacher_id?: string | null; can_preview?: boolean; julyera_telegram_id?: number | null; password_set_at?: string | null; all_materials?: boolean;
 }
 export interface Lesson {
+  course?: string;
   id: string; section: Section; title: string; topic: string; summary: string; body: string;
   class_date: string | null; meet_url: string | null; duration_min: number; position: number; created_at: string; updated_at: string;
 }
@@ -20,6 +21,7 @@ export interface Task {
 }
 export type MaterialKind = "pdf" | "image" | "url" | "pptx" | "xlsx" | "docx" | "other" | "page";
 export interface Material {
+  course?: string;
   id: string; name: string; kind: MaterialKind; storage_path: string | null; url: string | null;
   size: number | null; mime: string | null; folder: string; created_at: string; html?: string | null;
 }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import type { ClassSession, Lesson, LessonAccess, PracticeResult, Profile, Task } from "../lib/types";
 import { testForWeek } from "../lib/practice";
+import { loadCourses } from "../lib/courses";
 import { loadWork, lessonProgress, type StudentWork } from "../lib/progress";
 import { currentWeek, loadSchedule, shortDate, weekRange, type Schedule } from "../lib/sessions";
 import { Icon, SectionPill, Spinner, useToast } from "./ui";
@@ -22,17 +23,18 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
   const [sch, setSch] = useState<Schedule | null>(null);
   const [lessons, setLessons] = useState<Map<string, Lesson>>(new Map());
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [ielts, setIelts] = useState(true);
   const [work, setWork] = useState<StudentWork | null>(null);
   const [rec, setRec] = useState<Record<string, string>>({});
   const [practice, setPractice] = useState<PracticeResult[]>([]);
   const [edit, setEdit] = useState<{ session?: ClassSession | null; date?: Date } | null>(null);
 
   async function load() {
-    const [s, l, t, w] = await Promise.all([loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id)]);
-    setSch(s);
+    const [mine, s, l, t, w] = await Promise.all([loadCourses(student.id), loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id)]);
+    setIelts(mine.includes("ielts")); setSch(s);
     const { data: pr } = await supabase.from("practice_results").select("*").eq("student_id", student.id);
     setPractice((pr ?? []) as PracticeResult[]);
-    setLessons(new Map((l.data ?? []).map((x: any) => [x.id, x])));
+    setLessons(new Map((l.data ?? []).filter((x: any) => mine.includes(x.course)).map((x: any) => [x.id, x])));
     setTasks((t.data ?? []) as Task[]); setWork(w);
   }
   useEffect(() => { load(); }, [student.id]);
@@ -43,7 +45,7 @@ export default function ScheduleTable({ student, editable }: { student: Profile;
     ...sch.sessions.map((s): Row => ({ kind: "class", week: s.week, date: s.starts_at, s, lesson: s.lesson_id ? lessons.get(s.lesson_id) ?? null : null })),
     ...sch.access.filter((a) => !inClass.has(a.lesson_id) && lessons.has(a.lesson_id))
       .map((a): Row => ({ kind: "self", week: a.week, date: a.due_at, a, lesson: lessons.get(a.lesson_id)! })),
-    ...(student.course_weeks && student.course_start ? Array.from({ length: student.course_weeks }, (_, i) => i + 1).flatMap((w) => {
+    ...(ielts && student.course_weeks && student.course_start ? Array.from({ length: student.course_weeks }, (_, i) => i + 1).flatMap((w) => {
       const ct = testForWeek(w);
       const end = weekRange(student.course_start!, w).end.toISOString();
       return (["reading", "listening"] as const).map((skill): Row => ({ kind: "practice", week: w, date: end, skill, book: ct.book, test: ct.test, lesson: null,

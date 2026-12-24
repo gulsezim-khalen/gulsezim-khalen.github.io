@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { SECTIONS, type Lesson, type Section } from "../lib/types";
 import { loadProgram } from "../lib/program";
+import { courseTitle, lastCourse, type CourseId } from "../lib/courses";
+import { CourseTabs } from "../components/CourseTabs";
 import { testForWeek } from "../lib/practice";
 import { useUnsavedGuard } from "../lib/unsaved";
 import { fuzzyMatch } from "../lib/fuzzy";
@@ -16,6 +18,8 @@ const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
 /** The course programme: which lessons every student gets in week 1, 2, 3… Edited as a draft, then saved. */
 export default function Program() {
   const toast = useToast();
+  const [course, setCourse] = useState<CourseId>(lastCourse);
+  const ielts = course === "ielts";
   const [saved, setSaved] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -28,12 +32,12 @@ export default function Program() {
   const refs = useRef<Record<number, HTMLDivElement | null>>({});
 
   async function load() {
-    const [p, l] = await Promise.all([loadProgram(), supabase.from("lessons").select("*")]);
+    const [p, l] = await Promise.all([loadProgram(course), supabase.from("lessons").select("*").eq("course", course)]);
     const n = Math.max(1, ...p.map((x) => x.week));
     const d: Draft = Array.from({ length: n }, (_, i) => p.filter((x) => x.week === i + 1).sort((a, b) => a.position - b.position).map((x) => x.lesson_id));
     setSaved(d); setDraft(d.map((w) => [...w])); setLessons((l.data ?? []) as Lesson[]);
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { setSaved(null); setDraft(null); load(); }, [course]);
 
   const dirty = !!saved && !!draft && !same(saved, draft);
   useUnsavedGuard(dirty);
@@ -76,7 +80,7 @@ export default function Program() {
   async function save() {
     setBusy(true);
     const items = draft!.flatMap((w, i) => w.map((lesson_id, position) => ({ week: i + 1, lesson_id, position })));
-    const { error } = await supabase.rpc("save_program", { items });
+    const { error } = await supabase.rpc("save_course_program", { p_course: course, items });
     setBusy(false);
     if (error) return toast(error.message);
     setSaved(draft!.map((w) => [...w]));
@@ -87,12 +91,14 @@ export default function Program() {
     <div style={{ maxWidth: 980, paddingBottom: dirty ? 90 : 0 }}>
       <div className="page-head">
         <div>
-          <div className="eyebrow">Course programme</div>
+          <div className="eyebrow">{courseTitle(course)}</div>
           <h1>Weekly <em>programme</em></h1>
-          <p className="lede">The lessons every student does each week. Change it here, then press <b>Save</b>. Cambridge Reading & Listening practice is added to every week automatically. Open the programme to a student on their Course plan.</p>
+          <p className="lede">The lessons every student does each week. Change it here, then press <b>Save</b>.{ielts && " Cambridge Reading & Listening practice is added to every week automatically."} Open the programme to a student on their Course plan.</p>
         </div>
         <button className="btn" onClick={addWeek}>{Icon.plus} Add week</button>
       </div>
+
+      <div style={{ marginBottom: 20 }}><CourseTabs value={course} onChange={(c) => { if (!dirty || confirm("Leave without saving the changes in this programme?")) setCourse(c); }} /></div>
 
       <div className="stack">
         {draft.map((ids, w) => {
@@ -102,7 +108,7 @@ export default function Program() {
               <div className="row between" style={{ marginBottom: 10 }}>
                 <h3>Week {w + 1}</h3>
                 <div className="row" style={{ gap: 8 }}>
-                  <span className="muted small">{ids.length} lesson{ids.length === 1 ? "" : "s"} + Cambridge {ct.book} Test {ct.test} Reading & Listening</span>
+                  <span className="muted small">{ids.length} lesson{ids.length === 1 ? "" : "s"}{ielts && ` + Cambridge ${ct.book} Test ${ct.test} Reading & Listening`}</span>
                   <HoldButton className="icon" title={`Hold to delete week ${w + 1} (lessons stay in the library)`} onConfirm={() => deleteWeek(w)}>{Icon.trash}</HoldButton>
                 </div>
               </div>
@@ -136,7 +142,7 @@ export default function Program() {
           );
         })}
       </div>
-      <p className="muted small" style={{ marginTop: 16 }}><SectionPill s="Reading" /> <SectionPill s="Listening" /> Cambridge practice goes in order: week 1 = Cambridge 10 Test 1, week 5 = Cambridge 11 Test 1, … up to Cambridge 21.</p>
+      {ielts && <p className="muted small" style={{ marginTop: 16 }}><SectionPill s="Reading" /> <SectionPill s="Listening" /> Cambridge practice goes in order: week 1 = Cambridge 10 Test 1, week 5 = Cambridge 11 Test 1, … up to Cambridge 21.</p>}
 
       {dirty && (
         <div className="save-bar">

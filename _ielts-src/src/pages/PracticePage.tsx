@@ -11,7 +11,7 @@ import { Spinner } from "../components/ui";
 export default function PracticePage() {
   const { week = "1" } = useParams();
   const [sp] = useSearchParams();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, ielts } = useAuth();
   const sid = isAdmin ? sp.get("student") : profile?.id;
   const w = Math.max(1, Number(week) || 1);
   const ct = testForWeek(w);
@@ -24,6 +24,7 @@ export default function PracticePage() {
     if (isAdmin) { const { data: p } = await supabase.from("profiles").select("*").eq("id", sid).maybeSingle(); setStudent(p as Profile); }
   };
   useEffect(() => { load(); }, [sid, w]);
+  if (!ielts) return <div className="empty"><h3>This page is part of the IELTS course</h3><p>Your teacher can open that course for you.</p><Link to="/">Back</Link></div>;
   if (!res) return <Spinner />;
   const r = (s: Skill) => res.find((x) => x.skill === s);
   return (

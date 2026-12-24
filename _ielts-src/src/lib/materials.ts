@@ -1,20 +1,20 @@
 import { supabase } from "./supabase";
 import { kindFromName, type Material } from "./types";
 
-export async function uploadMaterial(file: File, folder = ""): Promise<Material> {
+export async function uploadMaterial(file: File, folder = "", course = "ielts"): Promise<Material> {
   const safe = file.name.replace(/[^\w.\-]+/g, "_");
   const path = `${crypto.randomUUID()}/${safe}`;
   const up = await supabase.storage.from("materials").upload(path, file, { contentType: file.type || undefined });
   if (up.error) throw up.error;
   const { data, error } = await supabase.from("materials").insert({
-    name: file.name, kind: kindFromName(file.name, file.type), storage_path: path, size: file.size, mime: file.type, folder,
+    name: file.name, kind: kindFromName(file.name, file.type), storage_path: path, size: file.size, mime: file.type, folder, course,
   }).select().single();
   if (error) throw error;
   return data as Material;
 }
 
-export async function addLink(name: string, url: string, folder = ""): Promise<Material> {
-  const { data, error } = await supabase.from("materials").insert({ name: name || url, kind: "url", url, folder }).select().single();
+export async function addLink(name: string, url: string, folder = "", course = "ielts"): Promise<Material> {
+  const { data, error } = await supabase.from("materials").insert({ name: name || url, kind: "url", url, folder, course }).select().single();
   if (error) throw error;
   return data as Material;
 }

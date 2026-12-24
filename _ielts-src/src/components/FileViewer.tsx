@@ -69,11 +69,11 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
 
   return (
     <Modal wide title={m.name} onClose={onClose}
-      foot={m.kind === "page" ? (m.storage_path ? <>
-        <span className="muted small" style={{ marginRight: "auto" }}>Want it offline? Download the original presentation.</span>
-        {dl ? <a className="btn sm fill" href={dl} download>⬇ Download PDF</a> : <span className="btn sm fill" aria-disabled>Preparing PDF…</span>}
+      foot={m.kind === "page" ? <>
+        {document.fullscreenEnabled && <button className="btn sm" style={{ marginRight: "auto" }} onClick={() => { frame.current?.requestFullscreen().then(() => frame.current?.contentWindow?.focus()).catch(() => {}); }}>⛶ Full screen</button>}
+        {m.storage_path && (dl ? <a className="btn sm fill" href={dl} download>⬇ Download PDF</a> : <span className="btn sm fill" aria-disabled>Preparing PDF…</span>)}
         <button className="btn sm quiet" onClick={onClose}>Close</button>
-      </> : undefined) : <>
+      </> : <>
         {m.kind === "url" && <span className="muted small" style={{ marginRight: "auto" }}>{googleEmbed(m.url ?? "") ? "Not showing? The file must be shared as “Anyone with the link”." : "Some websites block previews — open them in a new tab."}</span>}
         {url && <a className="btn sm" href={url} target="_blank" rel="noreferrer">{Icon.ext} Open</a>}
         <button className="btn sm quiet" onClick={onClose}>Close</button>

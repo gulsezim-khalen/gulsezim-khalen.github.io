@@ -18,8 +18,37 @@ mark.hl-mark.hl-on{background:#f9d65b;box-shadow:0 0 0 2px #e9b949}
 .hl-panel .it{display:block;width:100%;text-align:left;border:0;border-left:3px solid #f9d65b;background:#fdfaf0;padding:8px 10px;margin:0 0 8px;font:14px/1.45 Georgia,serif;color:#24142f;cursor:pointer}
 .hl-panel .it small{display:block;font:600 10px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#7d6e89;margin-top:4px}
 .hl-panel .empty{font:13px/1.5 Manrope,sans-serif;color:#7d6e89}
+/* full screen: every page is enlarged to fill the screen and stands in the middle */
+body.fs .page{padding:20px 0;overflow-x:hidden;display:flex;flex-direction:column}
+body.fs .page>*{flex:none;width:820px;margin:auto}
+body.fs .bar{padding:12px 4vw}
+body.fs .bar button{font-size:14px;padding:12px 22px}
+body.fs .count{font-size:14px}
+body.fs .hl-open:not(:hover):not(:focus-visible) .hl-lab{display:none}
 </style>
 <script>
+(function(){
+  // The platform tells the page when it is shown on the whole screen.
+  var COL = 820, on = false, timer;
+  function fit(){
+    var stage = document.querySelector(".stage"); if (!stage) return;
+    [].forEach.call(stage.querySelectorAll(".page"), function(p){
+      var el = p.firstElementChild; if (!el) return;
+      el.style.zoom = ""; if (!on) return;
+      var byWidth = stage.clientWidth * 0.92 / COL, byHeight = (stage.clientHeight - 40) / el.offsetHeight;
+      // a long page keeps a readable size and scrolls
+      el.style.zoom = Math.max(1, Math.min(byWidth, Math.max(byHeight, 1.25))).toFixed(3);
+    });
+  }
+  function later(){ clearTimeout(timer); timer = setTimeout(fit, 60); }
+  window.addEventListener("message", function(e){
+    if (!e.data || !e.data.__hl || e.data.type !== "full") return;
+    on = !!e.data.on; document.body.classList.toggle("fs", on); fit();
+  });
+  window.addEventListener("resize", later);
+  document.addEventListener("load", function(e){ if (on && e.target.tagName === "IMG") later(); }, true);
+  if (document.fonts) document.fonts.ready.then(later);
+})();
 (function(){
   var items = [], pages = [], pop, panel, openBtn, cur = null;
   function send(m){ m.__hl = 1; parent.postMessage(m, "*"); }
@@ -50,7 +79,7 @@ mark.hl-mark.hl-on{background:#f9d65b;box-shadow:0 0 0 2px #e9b949}
   }
   function save(){ send({ type: "save", items: items }); render(); }
   function render(){
-    openBtn.textContent = "★ My highlights" + (items.length ? " (" + items.length + ")" : "");
+    openBtn.innerHTML = "★<span class=\"hl-lab\"> My highlights" + (items.length ? " (" + items.length + ")" : "") + "</span>"; openBtn.setAttribute("aria-label", "My highlights");
     var sorted = items.slice().sort(function(a, b){ return a.p - b.p || a.s - b.s; });
     panel.innerHTML = "<h4>My highlights</h4>" + (sorted.length ? "" : '<div class="empty">Select any text on a page and press “Highlight”. Only you can see your highlights.</div>');
     sorted.forEach(function(h){

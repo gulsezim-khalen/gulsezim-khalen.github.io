@@ -53,6 +53,14 @@ export default function FileViewer({ m, onClose }: { m: Material; onClose: () =>
     return () => { window.removeEventListener("message", onMsg); clearTimeout(timer); };
   }, [m]);
 
+  // on the whole screen a guide enlarges its pages, so it needs to know
+  useEffect(() => {
+    if (m.kind !== "page") return;
+    const tell = () => frame.current?.contentWindow?.postMessage({ __hl: 1, type: "full", on: document.fullscreenElement === frame.current }, "*");
+    document.addEventListener("fullscreenchange", tell);
+    return () => document.removeEventListener("fullscreenchange", tell);
+  }, [m]);
+
   let body = <div className="center" style={{ minHeight: 0, flex: 1 }}><div className="spin" /></div>;
   if (err) body = <div className="center" style={{ flex: 1, color: "#fff" }}>{err}</div>;
   else if (url) {

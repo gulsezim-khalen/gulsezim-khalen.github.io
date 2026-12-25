@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { MARK_COLS, markOf, scoreText } from "../lib/marks";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import { CourseBadge } from "../components/CourseTabs";
@@ -123,7 +124,7 @@ function StudentDash() {
         (profile.teacher_id || profile.preview_of)
           ? supabase.from("profiles").select("*").eq("id", (profile.teacher_id || profile.preview_of)!).maybeSingle()
           : supabase.from("profiles").select("*").eq("role", "admin").eq("is_owner", true).limit(1).maybeSingle(),
-        supabase.from("writing_reviews").select("band, published_at, doc_id").eq("published", true).order("published_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("writing_reviews").select(`${MARK_COLS}, published_at, doc_id`).eq("published", true).order("published_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
       setLessons((l.data ?? []) as Lesson[]); setTasks((t.data ?? []) as Task[]); setWork(w); setSch(s);
       setTeacher(te.data as Profile); setLatest(r.data);
@@ -181,7 +182,7 @@ function StudentDash() {
       <div className="grid g3" style={{ marginBottom: 30 }}>
         <div className="stat"><b><Odometer value={soon.length} digits={0} /></b><span>Lessons due this week</span></div>
         <Link to="/calendar" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{sch.sessions.filter((s) => sessionEnd(s) > Date.now()).length}</b><span>Upcoming classes</span></Link>
-        {ielts && <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? <Odometer value={Number(latest.band)} /> : "—"}</b><span>Latest writing band</span></Link>}
+        {(ielts || scoreText(latest)) && <Link to="/results" className="stat" style={{ textDecoration: "none", color: "inherit" }}><b>{latest?.band ? <Odometer value={Number(latest.band)} /> : scoreText(latest) || "—"}</b><span>{markOf(latest) != null ? "Latest writing mark" : "Latest writing band"}</span></Link>}
       </div>
       <div className="dash-cols">
         <div>

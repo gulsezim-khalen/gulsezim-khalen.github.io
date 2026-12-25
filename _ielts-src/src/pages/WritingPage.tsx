@@ -6,6 +6,9 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import { dueFor, loadSchedule } from "../lib/sessions";
 import { BANDS, type Lesson, type Profile, type Task, type WritingDoc, type WritingReview } from "../lib/types";
+import { GE_CRITERIA, IELTS_CRITERIA, MARKS, MARK_WORDS, markOf } from "../lib/marks";
+import { loadCourses } from "../lib/courses";
+import { spaceOf, spacesOf, type Space } from "../lib/space";
 import CollabEditor from "../components/CollabEditor";
 import { createNotebook, renameNotebook } from "../lib/notebook";
 import { TaskImages } from "../components/TaskImages";
@@ -14,14 +17,9 @@ import { HL } from "../components/RichEditor";
 import { addRecent } from "../lib/recent";
 import { Avatar, Deadline, Icon, Spinner, fmtDate, useToast, Odometer } from "../components/ui";
 
-const CRITERIA: [keyof WritingReview, string][] = [
-  ["task_response", "Task response / achievement"], ["coherence", "Coherence & cohesion"],
-  ["lexical", "Lexical resource"], ["grammar", "Grammatical range & accuracy"],
-];
-
 /** Overall Writing band = average of the 4 criteria, rounded the IELTS way: .25 goes up to .5, .75 up to the next whole band (null until all 4 are set). */
 function withOverall(r: Partial<WritingReview>): Partial<WritingReview> {
-  const v = CRITERIA.map(([k]) => r[k] as number | null | undefined);
+  const v = IELTS_CRITERIA.map(([k]) => r[k] as number | null | undefined);
   if (v.some((x) => x == null)) return { ...r, band: null };
   const avg = (v as number[]).reduce((a, b) => a + b, 0) / 4;
   return { ...r, band: Math.round(avg * 2 + 1e-9) / 2 };
@@ -42,17 +40,20 @@ export default function WritingPage() {
   const [words, setWords] = useState(0);
   const api = useRef<{ editor: Editor; provider: SupabaseYProvider } | null>(null);
   const [title, setTitle] = useState("");
+  const [scale, setScale] = useState<Space>("ielts"); // IELTS band, or a General English mark from 1 to 5
+  const [canSwitch, setCanSwitch] = useState(false);  // a notebook of a student with both courses: the teacher chooses
 
   async function load() {
     const { data: d } = await supabase.from("writing_docs").select("*").eq("id", id).maybeSingle();
     if (!d) { setMissing(true); return; }
     setDoc(d as WritingDoc);
+    let course: string | null = (d as any).mock_id ? "ielts" : null;
     addRecent(profile?.id, { path: `/writing/${id}`, title: d.title || "Writing", kind: "writing" });
     if (d.task_id) {
       const { data: t } = await supabase.from("tasks").select("*").eq("id", d.task_id).single();
       setTask(t as Task);
       if (t) {
-        const { data: l } = await supabase.from("lessons").select("*").eq("id", t.lesson_id).single(); setLesson(l as Lesson);
+        const { data: l } = await supabase.from("lessons").select("*").eq("id", t.lesson_id).single(); setLesson(l as Lesson); course = (l as Lesson | null)?.course ?? course;
         setDue(dueFor(t.lesson_id, await loadSchedule(d.student_id)));
       }
     }
@@ -67,6 +68,10 @@ export default function WritingPage() {
     const { data: r } = await supabase.from("writing_reviews").select("*").eq("doc_id", id).maybeSingle();
     setReview(r ? (r as WritingReview) : { feedback: "" });
     setTitle(d.title ?? "");
+    const spaces = course ? [spaceOf(course)] : isAdmin ? spacesOf(await loadCourses(d.student_id)) : [];
+    const marked: Space | null = r?.band != null ? "ielts" : GE_CRITERIA.some(([k]) => r?.[k] != null && Number(r[k]) < 4.5) || markOf(r) != null ? "ge" : null;
+    setCanSwitch(!course && spaces.length > 1);
+    setScale(course ? spaces[0] : marked ?? (spaces.length === 1 ? spaces[0] : "ielts"));
     if (isAdmin) { const { data: s } = await supabase.from("profiles").select("*").eq("id", d.student_id).single(); setStudent(s as Profile); }
   }
   useEffect(() => { load(); }, [id, isAdmin]);
@@ -75,6 +80,8 @@ export default function WritingPage() {
   if (!doc || !profile) return <Spinner />;
   const me = { name: profile.full_name || profile.username || "User", role: isAdmin ? "teacher" : "student" };
 
+  const ge = scale === "ge";
+  const mark = markOf(review);
   const isNotebook = !doc.task_id && !(doc as any).mock_id;
   async function newNotebook(copyText: boolean) {
     try {
@@ -113,10 +120,10 @@ export default function WritingPage() {
 
   async function saveReview(publish: boolean) {
     if (!api.current) return;
-    if (publish && review.band == null) return toast("Set all 4 criteria first — the overall band is their average");
+    if (publish && (ge ? mark : review.band) == null) return toast(`Set all 4 criteria first — the overall ${ge ? "mark" : "band"} is their average`);
     await api.current.provider.save();
     const row = {
-      doc_id: doc!.id, band: review.band ?? null, task_response: review.task_response ?? null, coherence: review.coherence ?? null,
+      doc_id: doc!.id, band: ge ? null : review.band ?? null, task_response: review.task_response ?? null, coherence: review.coherence ?? null,
       lexical: review.lexical ?? null, grammar: review.grammar ?? null, feedback: review.feedback ?? "",
       reviewed_html: api.current.editor.getHTML(), updated_at: new Date().toISOString(),
       ...(publish ? { published: true, published_at: new Date().toISOString() } : {}),
@@ -125,7 +132,7 @@ export default function WritingPage() {
     if (error) return toast(error.message);
     if (publish) {
       await supabase.from("writing_docs").update({ status: "reviewed" }).eq("id", doc!.id);
-      if (student) await supabase.from("profiles").update({ current_band: review.band }).eq("id", student.id);
+      if (student && !ge) await supabase.from("profiles").update({ current_band: review.band }).eq("id", student.id);
       toast("Check published — the student can see it now");
     } else toast("Review draft saved (not visible to the student)");
     load();
@@ -186,16 +193,40 @@ export default function WritingPage() {
             <CollabEditor docId={doc.id} me={me} editable highlight onReady={onEditorReady} onWords={setWords} />
           </div>
           <aside className="card" style={{ position: "sticky", top: 20 }}>
-            <h3 style={{ marginBottom: 14 }}>Band score</h3>
+            <h3 style={{ marginBottom: 14 }}>{ge ? "Mark" : "Band score"}</h3>
             <div className="stack">
-              {CRITERIA.map(([k, label]) => (
+              {canSwitch && (
+                <div className="tabs" role="group" aria-label="How to mark this work">
+                  {([["ielts", "IELTS band"], ["ge", "Mark 1–5"]] as const).map(([v, t]) => (
+                    <button key={v} className={scale === v ? "on" : ""} aria-pressed={scale === v}
+                      onClick={() => { if (v === scale) return; setScale(v); setReview({ ...review, band: null, task_response: null, coherence: null, lexical: null, grammar: null }); }}>{t}</button>
+                  ))}
+                </div>
+              )}
+              {ge && GE_CRITERIA.map(([k, label]) => (
+                <div className="mark-row" key={k} role="group" aria-label={label}>
+                  <span>{label}</span>
+                  <div>{MARKS.map((m) => (
+                    <button key={m} type="button" aria-pressed={Number(review[k]) === m} title={MARK_WORDS[m]} className={review[k] != null && Number(review[k]) === m ? "on" : ""}
+                      onClick={() => setReview({ ...review, band: null, [k]: Number(review[k]) === m ? null : m })}>{m}</button>
+                  ))}</div>
+                </div>
+              ))}
+              {ge && (
+                <div className="overall-box">
+                  <span>Overall mark</span>
+                  <b>{mark != null ? `${mark} / 5` : "—"}</b>
+                  <small>{mark != null ? `${MARK_WORDS[mark]}. The average of the 4 criteria, half goes up.` : "Set all 4 criteria — the mark is their average."}</small>
+                </div>
+              )}
+              {!ge && IELTS_CRITERIA.map(([k, label]) => (
                 <label className="f" key={k}><span style={{ fontSize: 10 }}>{label}</span>
                   <select className="input" value={(review[k] as number) ?? ""} onChange={(e) => setReview(withOverall({ ...review, [k]: e.target.value ? +e.target.value : null }))}>
                     <option value="">—</option>{BANDS.map((b) => <option key={b} value={b}>{b.toFixed(1)}</option>)}
                   </select></label>
               ))}
-              {(() => {
-                const vals = CRITERIA.map(([k]) => review[k] as number | null | undefined);
+              {!ge && (() => {
+                const vals = IELTS_CRITERIA.map(([k]) => review[k] as number | null | undefined);
                 const all = vals.every((v) => v != null);
                 const avg = all ? (vals as number[]).reduce((a, b) => a + b, 0) / 4 : null;
                 return (
@@ -210,7 +241,7 @@ export default function WritingPage() {
                 <textarea className="input" style={{ minHeight: 140 }} value={review.feedback ?? ""} onChange={(e) => setReview({ ...review, feedback: e.target.value })} /></label>
               <button className="btn quiet sm" onClick={() => saveReview(false)}>Save draft</button>
               <button className="btn fill" onClick={() => saveReview(true)}>{review.published ? "Update published check" : "Publish check"}</button>
-              <p className="muted small">{review.published ? `Published ${fmtDate(review.published_at ?? null)}. The student sees the highlights, band and comment.` : "Nothing is visible to the student until you publish."}</p>
+              <p className="muted small">{review.published ? `Published ${fmtDate(review.published_at ?? null)}. The student sees the highlights, ${ge ? "mark" : "band"} and comment.` : "Nothing is visible to the student until you publish."}</p>
             </div>
           </aside>
         </div>
@@ -259,7 +290,7 @@ export default function WritingPage() {
       <div>
         {header}
         {instructions}
-        <div className="note" style={{ marginBottom: 18 }}>Submitted. Your teacher will check it — the band score and corrections will appear here.</div>
+        <div className="note" style={{ marginBottom: 18 }}>Submitted. Your teacher will check it — your result and corrections will appear here.</div>
         <div className="paper"><div className="static prose" dangerouslySetInnerHTML={{ __html: doc.submitted_html || doc.content_html }} /></div>
       </div>
     );
@@ -269,10 +300,13 @@ export default function WritingPage() {
       {header}
       <div className="card" style={{ marginBottom: 22 }}>
         <div className="row" style={{ gap: 22, alignItems: "flex-start" }}>
-          <div className="band">{review.band?.toFixed(1)}</div>
+          {mark != null
+            ? <div style={{ textAlign: "center" }}><div className="band">{mark}</div><div className="muted small" style={{ marginTop: 6 }}>out of 5</div></div>
+            : <div className="band">{review.band != null ? Number(review.band).toFixed(1) : "—"}</div>}
           <div className="stack" style={{ flex: 1, gap: 10 }}>
+            {mark != null && <b>{MARK_WORDS[mark]}</b>}
             <div className="row" style={{ gap: 8 }}>
-              {CRITERIA.filter(([k]) => review[k] != null).map(([k, label]) => <span key={k} className="pill ghost">{label}: {(review[k] as number).toFixed(1)}</span>)}
+              {(mark != null ? GE_CRITERIA : IELTS_CRITERIA).filter(([k]) => review[k] != null).map(([k, label]) => <span key={k} className="pill ghost">{label}: {mark != null ? Number(review[k]) : Number(review[k]).toFixed(1)}</span>)}
             </div>
             {review.feedback && <div className="prose" style={{ whiteSpace: "pre-wrap" }}>{review.feedback}</div>}
           </div>

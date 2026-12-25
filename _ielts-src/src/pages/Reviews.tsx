@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import type { Profile, Task, TaskAnswer } from "../lib/types";
+import { MARK_COLS, scoreText } from "../lib/marks";
 import { CourseBadge, SpaceTabs } from "../components/CourseTabs";
 import { coursesFor, inSpace, useStudentCourses, type SpaceFilter } from "../lib/space";
 import { Avatar, Empty, Icon, Spinner, fmtDate, useToast } from "../components/ui";
@@ -22,7 +23,7 @@ export default function Reviews() {
   async function load() {
     const [d, c, a, p, t, r, ls] = await Promise.all([
       supabase.from("writing_docs").select("id,student_id,task_id,title,word_count,submitted_at").eq("status", "submitted").order("submitted_at"),
-      supabase.from("writing_docs").select("id,student_id,task_id,title,updated_at, writing_reviews(band)").eq("status", "reviewed").order("updated_at", { ascending: false }).limit(30),
+      supabase.from("writing_docs").select(`id,student_id,task_id,title,updated_at, writing_reviews(${MARK_COLS})`).eq("status", "reviewed").order("updated_at", { ascending: false }).limit(30),
       supabase.from("task_answers").select("*").not("submitted_at", "is", null).order("submitted_at", { ascending: false }),
       supabase.from("profiles").select("*").eq("role", "student"),
       supabase.from("tasks").select("*"),
@@ -117,7 +118,7 @@ export default function Reviews() {
             <Link key={d.id} to={`/writing/${d.id}`}>
               <Avatar p={people[d.student_id] ?? null} />
               <span className="grow"><b>{name(d.student_id)} — {d.task_id ? tasks[d.task_id]?.title ?? d.title : "Notebook"}</b><span className="muted small"><CourseBadge courses={courses(d)} /> {fmtDate(d.updated_at)}</span></span>
-              {d.writing_reviews?.band && <span className="band sm">{Number(d.writing_reviews.band).toFixed(1)}</span>}
+              {scoreText(d.writing_reviews) && <span className="band sm">{scoreText(d.writing_reviews)}</span>}
             </Link>
           ))}
         </div>

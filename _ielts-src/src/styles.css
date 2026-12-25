@@ -1319,3 +1319,12 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .side .side-foot{position:sticky;bottom:0;z-index:6;margin-inline:-18px;padding:10px 18px 12px;border-radius:0;background:var(--paper-2)}
 :root[data-theme="dark"] .side .side-foot{background:#160f1b}
 @media(max-height:900px){.side{padding-top:18px}.mark-sub{margin-bottom:14px!important}.nav a{padding:7px 12px}.nav-space{margin-top:8px;padding-top:10px}}
+
+/* General English: marks from 1 to 5 */
+.mark-row{display:flex;flex-direction:column;gap:6px}
+.mark-row>span{font-size:13px;font-weight:700}
+.mark-row>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mark-row button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+.mark-row button:hover{border-color:var(--plum-t)}
+.mark-row button.on{background:var(--plum);border-color:var(--plum);color:#fff}
+.band.sm{padding:0 7px;border-radius:999px}

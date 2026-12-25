@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { MARK_COLS, markOf, scoreText } from "../lib/marks";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
 import type { Task, WritingDoc } from "../lib/types";
@@ -60,32 +61,40 @@ export function MyWriting() {
   );
 }
 
+function OverTime({ title, values, ticks, y }: { title: string; values: number[]; ticks: number[]; y: (v: number) => number }) {
+  if (values.length < 2) return null;
+  return (
+    <div className="card" style={{ marginBottom: 24 }}>
+      <div className="small muted" style={{ marginBottom: 10 }}>{title}</div>
+      <svg viewBox={`0 0 ${(values.length - 1) * 80 + 40} 130`} style={{ width: "100%", height: 140 }}>
+        {ticks.map((b) => <g key={b}><line x1="20" x2="100%" y1={y(b)} y2={y(b)} stroke="var(--line)" /><text x="0" y={y(b) + 4} fontSize="10" fill="#7d6e89">{b}</text></g>)}
+        <polyline fill="none" stroke="var(--magenta)" strokeWidth="2.5" points={values.map((b, i) => `${30 + i * 80},${y(b)}`).join(" ")} />
+        {values.map((b, i) => <circle key={i} cx={30 + i * 80} cy={y(b)} r="5" fill="var(--plum)" />)}
+      </svg>
+    </div>
+  );
+}
+
 export function Results() {
   const [rows, setRows] = useState<any[] | null>(null);
   useEffect(() => {
-    supabase.from("writing_reviews").select("doc_id,band,feedback,published_at, writing_docs(title,task_id)").eq("published", true).order("published_at", { ascending: false })
+    supabase.from("writing_reviews").select(`doc_id,${MARK_COLS},feedback,published_at, writing_docs(title,task_id)`).eq("published", true).order("published_at", { ascending: false })
       .then(({ data }) => setRows(data ?? []));
   }, []);
   if (!rows) return <Spinner />;
-  const bands = rows.map((r) => Number(r.band)).filter(Boolean).reverse();
+  const old = [...rows].reverse();
+  const bands = old.filter((r) => r.band != null).map((r) => Number(r.band));
+  const marks = old.map((r) => markOf(r)).filter((m): m is number => m != null);
   return (
     <div style={{ maxWidth: 900 }}>
       <div className="page-head"><div><div className="eyebrow">Feedback</div><h1>My <em>results</em></h1>
-        <p className="lede">Every checked piece of writing, with your band and your teacher's corrections.</p></div></div>
-      {bands.length > 1 && (
-        <div className="card" style={{ marginBottom: 24 }}>
-          <div className="small muted" style={{ marginBottom: 10 }}>Band over time</div>
-          <svg viewBox={`0 0 ${Math.max(1, bands.length - 1) * 80 + 40} 130`} style={{ width: "100%", height: 140 }}>
-            {[5, 6, 7, 8, 9].map((b) => <g key={b}><line x1="20" x2="100%" y1={120 - (b - 4) * 22} y2={120 - (b - 4) * 22} stroke="var(--line)" /><text x="0" y={124 - (b - 4) * 22} fontSize="10" fill="#7d6e89">{b}</text></g>)}
-            <polyline fill="none" stroke="#b2328f" strokeWidth="2.5" points={bands.map((b, i) => `${30 + i * 80},${120 - (b - 4) * 22}`).join(" ")} />
-            {bands.map((b, i) => <circle key={i} cx={30 + i * 80} cy={120 - (b - 4) * 22} r="5" fill="#5b2384" />)}
-          </svg>
-        </div>
-      )}
+        <p className="lede">Every checked piece of writing, with your result and your teacher's corrections.</p></div></div>
+      <OverTime title={marks.length > 1 ? "IELTS band over time" : "Band over time"} values={bands} ticks={[5, 6, 7, 8, 9]} y={(b) => 120 - (b - 4) * 22} />
+      <OverTime title="Mark over time" values={marks} ticks={[1, 2, 3, 4, 5]} y={(m) => 120 - (m - 1) * 26} />
       {rows.length === 0 ? <Empty title="No checked work yet">When your teacher checks your writing, it shows up here.</Empty> : (
         <div className="list">{rows.map((r) => (
           <Link key={r.doc_id} to={`/writing/${r.doc_id}`}>
-            <span className="band sm">{Number(r.band).toFixed(1)}</span>
+            <span className="band sm">{scoreText(r)}</span>
             <span className="grow"><b>{r.writing_docs?.title}</b><span className="muted small">{fmtDate(r.published_at)} · {(r.feedback || "").slice(0, 90)}</span></span>
             {Icon.eye}
           </Link>

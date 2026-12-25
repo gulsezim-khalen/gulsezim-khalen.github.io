@@ -41,7 +41,7 @@ export default function MyCourse({ student: forStudent }: { student?: Profile })
     const [s, l, t, w, p, rev, mock] = await Promise.all([
       loadSchedule(student.id), supabase.from("lessons").select("*"), supabase.from("tasks").select("*"), loadWork(student.id),
       supabase.from("practice_results").select("*").eq("student_id", student.id).order("created_at"),
-      supabase.from("writing_reviews").select("band, published_at, writing_docs!inner(student_id)").eq("published", true).eq("writing_docs.student_id", student.id).order("published_at"),
+      supabase.from("writing_reviews").select("band, published_at, writing_docs!inner(student_id)").eq("published", true).not("band", "is", null).eq("writing_docs.student_id", student.id).order("published_at"),
       supabase.from("mock_tests").select("speaking_band, created_at").eq("student_id", student.id).eq("published", true).order("created_at"),
     ]);
     const ts = (t.data ?? []) as Task[];

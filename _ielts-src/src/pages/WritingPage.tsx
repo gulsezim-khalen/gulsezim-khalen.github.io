@@ -1,5 +1,6 @@
 import { confetti } from "../lib/confetti";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { readShortcuts, showCombo } from "../lib/shortcuts";
 import { Link, useParams } from "react-router-dom";
 import type { Editor } from "@tiptap/react";
 import { supabase } from "../lib/supabase";
@@ -27,7 +28,8 @@ function withOverall(r: Partial<WritingReview>): Partial<WritingReview> {
 
 export default function WritingPage() {
   const { id } = useParams<{ id: string }>();
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, session } = useAuth();
+  const keys = useMemo(() => readShortcuts(session?.user.user_metadata), [session]);
   const toast = useToast();
   const [doc, setDoc] = useState<WritingDoc | null>(null);
   const [task, setTask] = useState<Task | null>(null);
@@ -188,9 +190,9 @@ export default function WritingPage() {
               <span><i style={{ background: HL.yellow }} />Yellow — word choice / style</span>
               <span><i style={{ background: HL.red }} />Red — grammar / spelling errors</span>
               <span><i style={{ background: HL.green }} />Green — well done</span>
-              <span className="muted">Select text, then click a colour in the toolbar.</span>
+              <span className="muted">Select text, then click a mark in the toolbar{keys.strike && <> or press <kbd>{showCombo(keys.strike)}</kbd> to strike it out</>}. <Link to="/profile">Shortcuts</Link></span>
             </div>
-            <CollabEditor docId={doc.id} me={me} editable highlight onReady={onEditorReady} onWords={setWords} />
+            <CollabEditor docId={doc.id} me={me} editable highlight keys={keys} onReady={onEditorReady} onWords={setWords} />
           </div>
           <aside className="card" style={{ position: "sticky", top: 20 }}>
             <h3 style={{ marginBottom: 14 }}>{ge ? "Mark" : "Band score"}</h3>

@@ -10,6 +10,8 @@ import * as Y from "yjs";
 import { SupabaseYProvider, type Peer } from "../lib/yprovider";
 import { Toolbar } from "./RichEditor";
 import { wordCount } from "./ui";
+import { ACTIONS, comboOf, type Shortcuts } from "../lib/shortcuts";
+import { mark } from "../lib/marking";
 
 interface Props {
   docId: string;
@@ -18,11 +20,12 @@ interface Props {
   highlight?: boolean;        // show yellow/red highlighter (admin)
   onReady?: (api: { editor: Editor; provider: SupabaseYProvider }) => void;
   onWords?: (n: number) => void;
+  keys?: Shortcuts;           // the teacher's keyboard shortcuts for marking
 }
 
 const COLORS = ["#7c3aa6", "#b2328f", "#2f6f9f", "#c2551f", "#2f7d5b"];
 
-export default function CollabEditor({ docId, me, editable, highlight, onReady, onWords }: Props) {
+export default function CollabEditor({ docId, me, editable, highlight, onReady, onWords, keys }: Props) {
   const ydoc = useMemo(() => new Y.Doc(), [docId]);
   const providerRef = useRef<SupabaseYProvider | null>(null);
   const [status, setStatus] = useState<"connecting" | "live" | "offline">("connecting");
@@ -31,6 +34,7 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
   const [words, setWords] = useState(0);
   const [uploading, setUploading] = useState(0);
   const edRef = useRef<Editor | null>(null);
+  const keysRef = useRef(keys); keysRef.current = keys;
   async function addImages(files: File[]) {
     const imgs = files.filter((f) => f.type.startsWith("image/"));
     if (!imgs.length) return false;
@@ -54,6 +58,11 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
       Image.configure({ inline: false, resize: { enabled: editable, directions: ["top-left", "top-right", "bottom-left", "bottom-right"], minWidth: 80, minHeight: 40, alwaysPreserveAspectRatio: true } }),
     ],
     editorProps: {
+      handleKeyDown: (_v, e) => {
+        const k = keysRef.current, c = k && comboOf(e), a = c && ACTIONS.find((x) => k![x.id] === c);
+        if (!a || !edRef.current) return false;
+        e.preventDefault(); mark(edRef.current, a.id); return true;
+      },
       handlePaste: (_v, e) => { const f = [...(e.clipboardData?.files ?? [])]; if (f.some((x) => x.type.startsWith("image/"))) { addImages(f); return true; } return false; },
       handleDrop: (_v, e) => { const f = [...((e as DragEvent).dataTransfer?.files ?? [])]; if (f.some((x) => x.type.startsWith("image/"))) { e.preventDefault(); addImages(f); return true; } return false; },
     },
@@ -112,7 +121,7 @@ export default function CollabEditor({ docId, me, editable, highlight, onReady, 
         </span>}
       </div>
       <div className="paper">
-        {(editable || highlight) && <Toolbar editor={editor} highlight={highlight} onImage={editable ? addImages : undefined} uploading={uploading > 0} />}
+        {(editable || highlight) && <Toolbar editor={editor} highlight={highlight} onImage={editable ? addImages : undefined} uploading={uploading > 0} keys={keys} />}
         <EditorContent editor={editor} />
       </div>
     </div>

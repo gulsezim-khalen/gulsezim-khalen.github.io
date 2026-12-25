@@ -1329,3 +1329,15 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 .mark-row button:hover{border-color:var(--plum-t)}
 .mark-row button.on{background:var(--plum);border-color:var(--plum);color:#fff}
 .band.sm{padding:0 7px;border-radius:999px}
+
+/* corrections: struck-out text, and the shortcut settings */
+.ProseMirror s,.prose s{text-decoration:line-through;text-decoration-color:color-mix(in srgb,#c2334d 85%,currentColor);text-decoration-thickness:2px}
+.ed-bar button s{text-decoration-thickness:1.5px}
+.keys-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.keys-row:first-child{border-top:0}
+.keys-row>div{min-width:0}
+.keys-btn{flex:none;min-width:132px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:.04em;white-space:nowrap;cursor:pointer}
+.keys-btn:hover{border-color:var(--plum-t)}
+.keys-btn.rec{border-color:var(--plum-t);box-shadow:0 0 0 3px color-mix(in srgb,var(--plum-t) 22%,transparent);letter-spacing:0;font-size:13px}
+.sw.sw-x{position:relative}
+.sw.sw-x::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2px;margin-top:-1px;background:#a3203a}

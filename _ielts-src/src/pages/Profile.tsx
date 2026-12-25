@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth";
+import ShortcutsCard from "../components/ShortcutsCard";
 import { ZONES, myTz, offset } from "../lib/tz";
 import { BANDS, type Profile as P } from "../lib/types";
 import { Avatar, Icon, Spinner, useToast } from "../components/ui";
@@ -12,7 +13,7 @@ export default function Profile() {
   const [pw, setPw] = useState({ a: "", b: "" });
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (profile) setF(profile); }, [profile]);
+  useEffect(() => { if (profile) setF(profile); }, [profile?.id]); // not on every refresh, or unsaved fields would be lost
   if (!profile) return <Spinner />;
 
   async function save() {
@@ -76,6 +77,7 @@ export default function Profile() {
           <div><b>Latest writing band</b><div className="muted small">{profile.target_band ? `Target ${Number(profile.target_band).toFixed(1)}` : "Set a target band above"}</div></div>
         </div>
       )}
+      {isAdmin && <ShortcutsCard />}
       {isAdmin && <JulYeraCard />}
       <div className="card plain">
         <h3 style={{ marginBottom: 12 }}>Change password</h3>

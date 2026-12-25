@@ -3,17 +3,18 @@ import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import { Placeholder } from "@tiptap/extensions";
 import { useEffect } from "react";
+import { HL, mark } from "../lib/marking";
+import { showCombo, type MarkAction, type Shortcuts } from "../lib/shortcuts";
 
-export const HL = { yellow: "#fde68a", red: "#fca5a5", green: "#bbf7d0" };
+export { HL };
 
-export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Editor | null; highlight?: boolean; onImage?: (files: File[]) => unknown; uploading?: boolean }) {
+export function Toolbar({ editor, highlight, onImage, uploading, keys }: { keys?: Shortcuts; editor: Editor | null; highlight?: boolean; onImage?: (files: File[]) => unknown; uploading?: boolean }) {
   if (!editor) return null;
   const b = (label: string, on: boolean, run: () => void, title?: string) => (
     <button type="button" className={on ? "on" : ""} title={title ?? label} onMouseDown={(e) => { e.preventDefault(); run(); }}>{label}</button>
   );
   const c = () => editor.chain().focus();
-  // colour the selected text and collapse the selection, so the colour is visible straight away
-  const paint = (color: string) => { const to = editor.state.selection.to; c().toggleHighlight({ color }).setTextSelection(to).run(); };
+  const tip = (t: string, a: MarkAction) => (keys?.[a] ? `${t} (${showCombo(keys[a])})` : t);
   const addLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("Link URL", prev ?? "https://");
@@ -25,6 +26,8 @@ export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Edi
       {b("B", editor.isActive("bold"), () => c().toggleBold().run(), "Bold")}
       {b("I", editor.isActive("italic"), () => c().toggleItalic().run(), "Italic")}
       {b("U", editor.isActive("underline"), () => c().toggleUnderline().run(), "Underline")}
+      <button type="button" className={editor.isActive("strike") ? "on" : ""} title={tip("Strikethrough", "strike")} aria-label="Strikethrough"
+        onMouseDown={(e) => { e.preventDefault(); mark(editor, "strike"); }}><s>S</s></button>
       <span className="sep" />
       {b("H2", editor.isActive("heading", { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), "Heading")}
       {b("H3", editor.isActive("heading", { level: 3 }), () => c().toggleHeading({ level: 3 }).run(), "Subheading")}
@@ -53,16 +56,13 @@ export function Toolbar({ editor, highlight, onImage, uploading }: { editor: Edi
       </>}
       {highlight && <>
         <span className="sep" />
-        <button type="button" title="Highlight yellow" className={editor.isActive("highlight", { color: HL.yellow }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); paint(HL.yellow); }}>
-          <span className="sw" style={{ background: HL.yellow }} /></button>
-        <button type="button" title="Highlight red" className={editor.isActive("highlight", { color: HL.red }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); paint(HL.red); }}>
-          <span className="sw" style={{ background: HL.red }} /></button>
-        <button type="button" title="Highlight green (praise)" className={editor.isActive("highlight", { color: HL.green }) ? "on" : ""}
-          onMouseDown={(e) => { e.preventDefault(); paint(HL.green); }}>
-          <span className="sw" style={{ background: HL.green }} /></button>
-        <button type="button" title="Remove highlight" onMouseDown={(e) => { e.preventDefault(); { const to = editor.state.selection.to; c().unsetHighlight().setTextSelection(to).run(); } }}>⌫</button>
+        {([["yellow", "Yellow"], ["red", "Red"], ["green", "Green (praise)"]] as const).map(([k, t]) => (
+          <button key={k} type="button" title={tip(t, k)} className={editor.isActive("highlight", { color: HL[k] }) ? "on" : ""}
+            onMouseDown={(e) => { e.preventDefault(); mark(editor, k); }}><span className="sw" style={{ background: HL[k] }} /></button>
+        ))}
+        <button type="button" title={tip("Cross out in red", "cross")} aria-label="Cross out in red" onMouseDown={(e) => { e.preventDefault(); mark(editor, "cross"); }}>
+          <span className="sw sw-x" style={{ background: HL.red }} /></button>
+        <button type="button" title={tip("Remove marks", "clear")} aria-label="Remove marks" onMouseDown={(e) => { e.preventDefault(); mark(editor, "clear"); }}>⌫</button>
       </>}
     </div>
   );

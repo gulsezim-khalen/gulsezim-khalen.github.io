@@ -1258,7 +1258,8 @@ button.done-dot.on:hover{filter:none;color:var(--ok);background:color-mix(in srg
 
 /* winter mode: one canvas above the page, below pop-ups */
 .winter{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
-@media print{.winter{display:none}}
+.trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:46}
+@media print{.winter,.trail{display:none}}
 /* the account menu closes when you click anywhere on the page */
 @media (min-width:901px){.side:has(.acct-menu){z-index:50}}
 

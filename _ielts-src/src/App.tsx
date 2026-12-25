@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth";
 import { LoadWords, ToastProvider } from "./components/ui";
 import Winter from "./components/Winter";
+import Trail from "./components/Trail";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Welcome from "./pages/Welcome";
@@ -86,6 +87,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider><Gate /></AuthProvider>
         <Winter />
+        <Trail />
       </ToastProvider>
     </HashRouter>
   );

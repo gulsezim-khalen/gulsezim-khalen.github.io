@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { inSeason, setWinter, startWinter, winterOn } from "../lib/winter";
 
 // no snow where a student writes, answers or sits a test, and where a teacher edits a lesson
-const QUIET = /^\/(writing|mock|practice)\/|\/edit$/;
+export const QUIET = /^\/(writing|mock|practice)\/|\/edit$/;
 
 /** Snow over the whole platform, in December and January only. */
 export default function Winter() {
